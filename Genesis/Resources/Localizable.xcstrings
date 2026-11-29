@@ -14134,18 +14134,18 @@
         }
       }
     },
-    "Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and not shown when Reduce Motion is on.": {
+    "Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and still when Reduce Motion is on.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hojas, nieve, flores o luz de verano cruzan suavemente la página mientras lees. Se pausa en Modo de bajo consumo y no se muestra si Reducir movimiento está activado."
+            "value": "Hojas, nieve, flores o luz de verano cruzan suavemente la página mientras lees. Se pausa en Modo de bajo consumo y se queda quieto con Reducir movimiento."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folhas, neve, flores ou a luz do verão passam suavemente pela página enquanto você lê. Pausa no Modo de Pouca Energia e não aparece quando Reduzir Movimento está ativado."
+            "value": "Folhas, neve, flores ou a luz do verão passam suavemente pela página enquanto você lê. Pausa no Modo de Pouca Energia e fica parado com Reduzir Movimento."
           }
         }
       }
@@ -14860,6 +14860,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bíblias em espanhol muito queridas, também gratuitas, junto com a Reina-Valera."
+          }
+        }
+      }
+    },
+    "Low Power Mode is on, so the picture holds still until it's off.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Modo de bajo consumo está activado, así que la imagen se queda quieta hasta que lo desactives."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Modo de Pouca Energia está ativado, então a imagem fica parada até você desativá-lo."
           }
         }
       }
@@ -22831,6 +22847,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não foi possível começar a gravar. Tente de novo."
+          }
+        }
+      }
+    },
+    "Reduce Motion is on in Settings › Accessibility › Motion, so pages slide instead of curling.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir movimiento está activado en Ajustes › Accesibilidad › Movimiento, así que las páginas se deslizan en lugar de pasar como papel."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduzir Movimento está ativado em Ajustes › Acessibilidade › Movimento, então as páginas deslizam em vez de virar como papel."
+          }
+        }
+      }
+    },
+    "Reduce Motion is on in Settings › Accessibility › Motion, so the picture holds still.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir movimiento está activado en Ajustes › Accesibilidad › Movimiento, así que la imagen se queda quieta."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduzir Movimento está ativado em Ajustes › Acessibilidade › Movimento, então a imagem fica parada."
           }
         }
       }
