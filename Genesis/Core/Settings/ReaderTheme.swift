@@ -235,6 +235,21 @@ struct ThemePalette: Equatable, Sendable {
     var secondaryText: Color { Color(uiColor: uiSecondaryText) }
     var accent: Color { Color(uiColor: uiAccent) }
     var separator: Color { Color(uiColor: uiSeparator) }
+
+    /// A dark page (its background darker than mid-grey), so system controls
+    /// drawn over it (navigation titles, text field prompts, segmented
+    /// controls) use their dark appearance. Matches `ReaderTheme.isDark`.
+    var isDark: Bool {
+        func channel(_ shift: UInt32) -> Double {
+            let value = Double((backgroundHex >> shift) & 0xFF) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+        return luminance < 0.18
+    }
+
+    /// The colour scheme that matches the page.
+    var colorScheme: ColorScheme { isDark ? .dark : .light }
 }
 
 /// Highlight colours. Each has a name so meaning never depends on colour alone.
