@@ -230,6 +230,20 @@ struct SupporterTests {
         #expect(left.headerY >= headTop)
     }
 
+    /// A page curl's moving scene is asked once with no width before it's
+    /// laid out: no slices, never a crash.
+    @Test func noRoomDrawsNothing() {
+        #expect(LeatherBound.strip(lead: 0.1...0.3, flex: 0.3...0.62, tail: 0.62...1, x: 0, width: -29.9, unit: 0.74).isEmpty)
+        #expect(LeatherBound.strip(lead: 0.1...0.3, flex: 0.3...0.62, tail: 0.62...1, x: 0, width: 100, unit: 0).isEmpty)
+        for size in [CGSize(width: 0, height: 1), CGSize(width: 0, height: 0), CGSize(width: 10, height: 400), CGSize(width: 400, height: 0)] {
+            for openBook in [true, false] {
+                let book = LeatherBound.book(in: size, safeTop: 47, safeBottom: 34, openBook: openBook)
+                let bad = book.picture.slices.filter { $0.x.upperBound < $0.x.lowerBound }
+                #expect(bad.isEmpty)
+            }
+        }
+    }
+
     @Test func theGlintSweepsThenRests() {
         let start = LeatherBound.glint(at: 0)
         let middle = LeatherBound.glint(at: LeatherBound.glintSweep / 2)
