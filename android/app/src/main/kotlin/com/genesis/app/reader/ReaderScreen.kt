@@ -267,7 +267,14 @@ fun ReaderScreen(
         val preferences = LocalReaderPreferences.current
         val notedVerses = state.notedVerses
         val playing = listening?.playing
-        val marks = remember(state.highlights, state.selection, notedVerses, playing, state.chapter) { VerseMarks(state.highlights, state.selection, notedVerses, playing, footnoteMarks(state.chapter)) }
+        val chosenWords = state.chosenWords
+        // Chosen words are drawn over the text (LocalWordChoosing), so their verses aren't underlined.
+        val markedSelection = if (chosenWords != null) emptySet() else state.selection
+        val wordMarks = state.wordMarks
+        val marks = remember(state.highlights, markedSelection, notedVerses, playing, state.chapter, wordMarks) {
+            VerseMarks(state.highlights, markedSelection, notedVerses, playing, footnoteMarks(state.chapter), wordMarks)
+        }
+        val wordChoosing = viewModel?.let { model -> WordChoosing(chosenWords, colors.accent) { words, _ -> model.selectWords(words) } }
         val scripture = scriptureStyle(preferences, Entitlements.isPremium)
         val textOptions = TextOptions(
             verseNumbers = preferences.showsVerseNumbers,
@@ -317,6 +324,7 @@ fun ReaderScreen(
                     onTap = onToggleControls,
                 )
                 state.chapter != null && preferences.readingMode == ReadingMode.PAGE -> key(state.chapter.id, state.chapter.translation.id) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalWordChoosing provides wordChoosing) {
                     val text = remember(state.chapter, colors, marks, textOptions) { chapterText(state.chapter, colors, marks, textOptions) }
                     PagedChapter(
                         chapter = state.chapter,
@@ -345,21 +353,25 @@ fun ReaderScreen(
                             if (preferences.pageTurnSound) turnFeedback.playSound(preferences.pageTurnVolume)
                             if (preferences.pageTurnHaptic) turnFeedback.haptic(preferences.pageTurnHapticStrength)
                         },
+                        selectingWords = chosenWords != null,
+                    )
+                    }
+                }
+                state.chapter != null -> androidx.compose.runtime.CompositionLocalProvider(LocalWordChoosing provides wordChoosing) {
+                    ChapterText(
+                        state.chapter, scripture, marks, state.focus, playing, selection.onVerseTap, selection.onNoteTap,
+                        options = textOptions,
+                        margin = preferences.margins.points.dp,
+                        onReachEnd = reachedEnd,
+                        onTap = { verse, x ->
+                            when (val action = com.genesis.core.domain.reader.ReaderTap.action(x, 0f, 0f, 0f, verse, state.selection.isNotEmpty(), turnsPages = false, isSelectingWords = chosenWords != null)) {
+                                is com.genesis.core.domain.reader.ReaderTap.Action.ToggleSelection -> selection.onVerseTap(action.verse)
+                                com.genesis.core.domain.reader.ReaderTap.Action.ClearSelection -> selection.onDone()
+                                else -> onToggleControls()
+                            }
+                        },
                     )
                 }
-                state.chapter != null -> ChapterText(
-                    state.chapter, scripture, marks, state.focus, playing, selection.onVerseTap, selection.onNoteTap,
-                    options = textOptions,
-                    margin = preferences.margins.points.dp,
-                    onReachEnd = reachedEnd,
-                    onTap = { verse, x ->
-                        when (val action = com.genesis.core.domain.reader.ReaderTap.action(x, 0f, 0f, 0f, verse, state.selection.isNotEmpty(), turnsPages = false)) {
-                            is com.genesis.core.domain.reader.ReaderTap.Action.ToggleSelection -> selection.onVerseTap(action.verse)
-                            com.genesis.core.domain.reader.ReaderTap.Action.ClearSelection -> selection.onDone()
-                            else -> onToggleControls()
-                        }
-                    },
-                )
                 state.failed -> Text(
                     stringResource(R.string.chapter_load_failed),
                     color = colors.secondaryText,

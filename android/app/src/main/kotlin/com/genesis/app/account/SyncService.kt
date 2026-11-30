@@ -186,6 +186,11 @@ class SyncService(
         pull(SyncTable.HIGHLIGHTS, RemoteHighlight.serializer(), client, token, userId) { rows ->
             database.sync.applyHighlights(rows.mapNotNull { it.record() })
         }
+        if (com.genesis.core.domain.study.WordHighlights.SYNCS) {
+            pull(SyncTable.WORD_HIGHLIGHTS, com.genesis.core.cloud.RemoteWordHighlight.serializer(), client, token, userId) { rows ->
+                database.sync.applyWordHighlights(rows.mapNotNull { it.record() })
+            }
+        }
         pull(SyncTable.BOOKMARKS, RemoteBookmark.serializer(), client, token, userId) { rows ->
             database.sync.applyBookmarks(rows.mapNotNull { it.record() })
         }
@@ -213,6 +218,9 @@ class SyncService(
         // Everything edited since the last successful push, deletions included.
         val since = prefs.getLong(key("lastPushedAt", userId), 0)
         push(SyncTable.HIGHLIGHTS, RemoteHighlight.serializer(), database.sync.highlightsChanged(since).map { it.remote(userId) }, client, token)
+        if (com.genesis.core.domain.study.WordHighlights.SYNCS) {
+            push(SyncTable.WORD_HIGHLIGHTS, com.genesis.core.cloud.RemoteWordHighlight.serializer(), database.sync.wordHighlightsChanged(since).map { it.remote(userId) }, client, token)
+        }
         push(SyncTable.BOOKMARKS, RemoteBookmark.serializer(), database.sync.bookmarksChanged(since).map { it.remote(userId) }, client, token)
         // Notes: the page (Versely Ink) only when there's one or it changed here, and then the
         // server's PencilKit copy is cleared, since this phone can't update it. Each key set in its own request.
@@ -304,6 +312,18 @@ private fun RemoteHighlight.record(): HighlightRecord? {
     val updated = millis(updatedAt) ?: return null
     return HighlightRecord(id.lowercase(), verse, color, millis(createdAt) ?: updated, updated, millis(deletedAt))
 }
+
+private fun com.genesis.core.cloud.RemoteWordHighlight.record(): com.genesis.core.data.WordHighlightRecord? {
+    val updated = millis(updatedAt) ?: return null
+    return com.genesis.core.data.WordHighlightRecord(
+        id.lowercase(), verse, translation, firstWord, lastWord, color, millis(createdAt) ?: updated, updated, millis(deletedAt),
+    )
+}
+
+private fun com.genesis.core.data.WordHighlightRecord.remote(userId: String) = com.genesis.core.cloud.RemoteWordHighlight(
+    id, userId, verse, translation, firstWord, lastWord, color,
+    Timestamps.string(createdAt), Timestamps.string(updatedAt), deletedAt?.let(Timestamps::string),
+)
 
 private fun RemoteBookmark.record(): BookmarkRecord? {
     val updated = millis(updatedAt) ?: return null

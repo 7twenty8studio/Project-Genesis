@@ -12,6 +12,25 @@ data class HighlightRecord(
     val deletedAt: Long?,
 )
 
+/** Some words of a verse in one Bible (VRS-20): positions only, never the words. */
+data class WordHighlightRecord(
+    val id: String,
+    val verse: Int,
+    val translation: String,
+    val firstWord: Int,
+    val lastWord: Int,
+    val color: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+) {
+    val mark: com.genesis.core.domain.study.WordMark
+        get() = com.genesis.core.domain.study.WordMark(
+            com.genesis.core.domain.study.WordRange.between(firstWord, lastWord),
+            com.genesis.core.domain.study.HighlightColor.withId(color),
+        )
+}
+
 data class BookmarkRecord(
     val id: String,
     val verse: Int,

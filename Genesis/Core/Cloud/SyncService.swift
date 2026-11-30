@@ -130,6 +130,7 @@ final class SyncService {
     func eraseLocalData() {
         do {
             try context.delete(model: Highlight.self)
+            try context.delete(model: WordHighlight.self)
             try context.delete(model: HighlightCollection.self)
             try context.delete(model: Bookmark.self)
             try context.delete(model: Note.self)
@@ -156,6 +157,9 @@ final class SyncService {
         // Pull, parents before children.
         try await pull(SyncTable.highlightCollections, RemoteCollection.self, client, token, user, apply: apply)
         try await pull(SyncTable.highlights, RemoteHighlight.self, client, token, user, apply: apply)
+        if WordHighlight.syncs {
+            try await pull(SyncTable.wordHighlights, RemoteWordHighlight.self, client, token, user, apply: apply)
+        }
         try await pull(SyncTable.bookmarks, RemoteBookmark.self, client, token, user, apply: apply)
         try await pull(SyncTable.notes, RemoteNote.self, client, token, user, apply: apply)
         try await pull(SyncTable.readingPlans, RemotePlan.self, client, token, user, apply: apply)
@@ -170,6 +174,13 @@ final class SyncService {
         let since = defaults.object(forKey: key("lastPushedAt", user.id)) as? Date ?? .distantPast
         try await push(changed(HighlightCollection.self, since).map { RemoteCollection($0, userID: user.id) }, SyncTable.highlightCollections, client, token)
         try await push(changed(Highlight.self, since).map { RemoteHighlight($0, userID: user.id) }, SyncTable.highlights, client, token)
+        // Word highlights keep their own push time: made before they synced
+        // (`WordHighlight.syncs`), they all go up the first time they do.
+        let wordsPushedKey = key("lastPushedAt.\(SyncTable.wordHighlights)", user.id)
+        if WordHighlight.syncs {
+            let wordsSince = defaults.object(forKey: wordsPushedKey) as? Date ?? .distantPast
+            try await push(changed(WordHighlight.self, wordsSince).map { RemoteWordHighlight($0, userID: user.id) }, SyncTable.wordHighlights, client, token)
+        }
         try await push(changed(Bookmark.self, since).map { RemoteBookmark($0, userID: user.id) }, SyncTable.bookmarks, client, token)
         try await pushNotes(notesToPush(since, user).map { RemoteNote($0, userID: user.id) }, client, token)
         try await push(changed(PlanEnrollment.self, since).map { RemotePlan($0, userID: user.id) }, SyncTable.readingPlans, client, token)
@@ -186,6 +197,7 @@ final class SyncService {
         try await pushDeletions(client, token)
 
         defaults.set(pushStartedAt, forKey: key("lastPushedAt", user.id))
+        if WordHighlight.syncs { defaults.set(pushStartedAt, forKey: wordsPushedKey) }
         if VerselyInk.syncs { defaults.set(true, forKey: key(NoteInkBackfill.key, user.id)) }
         // Files go up once their rows are on the server; failures retry later
         // without failing the sync.
@@ -252,7 +264,9 @@ final class SyncService {
 
     private func pushDeletions(_ client: SupabaseClient, _ token: String) async throws {
         let tombstones = (try? context.fetch(FetchDescriptor<Tombstone>())) ?? []
-        let byTable = Dictionary(grouping: tombstones, by: \.table)
+        // Word highlights' deletions wait, like the rows, until they sync.
+        let sendable = tombstones.filter { WordHighlight.syncs || $0.table != SyncTable.wordHighlights }
+        let byTable = Dictionary(grouping: sendable, by: \.table)
         for (table, group) in byTable {
             try await client.markDeleted(ids: group.map(\.recordID), in: table, at: .now, accessToken: token)
             for tombstone in group { context.delete(tombstone) }
@@ -367,6 +381,37 @@ final class SyncService {
             }()
             highlight.colorRaw = row.color
             highlight.collection = row.collectionId.flatMap { existing(HighlightCollection.self, id: $0) }
+            highlight.createdAt = row.createdAt
+            highlight.updatedAt = row.updatedAt
+        }
+    }
+
+    private func existing(_ type: WordHighlight.Type, id: UUID) -> WordHighlight? {
+        first(FetchDescriptor<WordHighlight>(predicate: #Predicate { $0.id == id }))
+    }
+
+    /// Word highlights are separate records (positions only), so two
+    /// devices' marks on the same words can meet; the reader draws them in
+    /// word order and the next paint over them tidies them (`WordMarks`).
+    private func apply(_ row: RemoteWordHighlight) {
+        let local = existing(WordHighlight.self, id: row.id)
+        switch decision(for: row, local: local?.updatedAt) {
+        case .keepLocal: return
+        case .deleteLocal: if let local { context.delete(local) }
+        case .applyRemote:
+            let range = WordRange(first: row.firstWord, last: row.lastWord)
+            let color = HighlightColor(rawValue: row.color) ?? .yellow
+            let highlight = local ?? {
+                let created = WordHighlight(verse: VerseID(rawValue: row.verse), translationID: row.translation, range: range, color: color)
+                created.id = row.id
+                context.insert(created)
+                return created
+            }()
+            highlight.verseRaw = row.verse
+            highlight.translationID = row.translation
+            highlight.firstWord = range.first
+            highlight.lastWord = range.last
+            highlight.colorRaw = color.rawValue
             highlight.createdAt = row.createdAt
             highlight.updatedAt = row.updatedAt
         }
@@ -601,6 +646,7 @@ protocol SyncTimestamped: AnyObject {
 
 extension Bookmark: SyncTimestamped {}
 extension Highlight: SyncTimestamped {}
+extension WordHighlight: SyncTimestamped {}
 extension HighlightCollection: SyncTimestamped {}
 extension Note: SyncTimestamped {}
 extension PlanEnrollment: SyncTimestamped {}

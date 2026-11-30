@@ -20,13 +20,23 @@ struct AccountView: View {
             .themedScreen()
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(palette.colorScheme, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Account")
+                        .font(.headline)
+                        .foregroundStyle(palette.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
                         .accessibilityIdentifier("account.done")
                 }
             }
         }
+        // The sheet's own controls follow the theme's page, light or dark,
+        // so nothing is drawn black on a dark page (or white on a light one).
+        .themedColorScheme()
     }
 }
 
@@ -42,7 +52,6 @@ private struct SignInView: View {
     @Environment(AuthService.self) private var auth
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @State private var mode: Mode = .signIn
     @State private var email = ""
     @State private var password = ""
@@ -88,7 +97,7 @@ private struct SignInView: View {
                         } onCompletion: { result in
                             handleApple(result)
                         }
-                        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                        .signInWithAppleButtonStyle(palette.isDark ? .white : .black)
                         .frame(height: 50)
                         .clipShape(.capsule)
                         .disabled(!auth.isAvailable || auth.isWorking)
@@ -108,14 +117,11 @@ private struct SignInView: View {
                 }
 
                 Section {
-                    Picker("Mode", selection: $mode) {
-                        ForEach(Mode.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    SignInModeSwitch(mode: $mode)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
 
-                    TextField("Email", text: $email)
+                    TextField(text: $email, prompt: prompt("Email")) { Text("Email") }
                         .textContentType(.emailAddress)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -124,7 +130,7 @@ private struct SignInView: View {
                         .submitLabel(.next)
                         .onSubmit { focused = .password }
                         .accessibilityIdentifier("account.email")
-                    SecureField(mode == .signIn ? "Password" : "Password (6+ characters)", text: $password)
+                    SecureField(text: $password, prompt: prompt(passwordTitle)) { Text(passwordTitle) }
                         .textContentType(mode == .signIn ? .password : .newPassword)
                         .focused($focused, equals: .password)
                         .submitLabel(.go)
@@ -134,11 +140,18 @@ private struct SignInView: View {
                     Button(action: submit) {
                         HStack {
                             Spacer()
-                            if auth.isWorking { ProgressView() } else { Text(mode.title).bold() }
+                            if auth.isWorking {
+                                ProgressView().tint(palette.background)
+                            } else {
+                                Text(mode.title).bold()
+                            }
                             Spacer()
                         }
                     }
+                    .buttonStyle(SignInSubmitButtonStyle())
                     .disabled(!canSubmit || !auth.isAvailable)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .accessibilityIdentifier("account.submit")
 
                     if mode == .signIn {
@@ -146,27 +159,40 @@ private struct SignInView: View {
                             Task { await auth.sendPasswordReset(email: email) }
                         }
                         .font(.footnote)
+                        .foregroundStyle(email.contains("@") ? palette.accent : palette.secondaryText)
                         .disabled(!email.contains("@"))
                     }
                 } footer: {
                     if let message = auth.errorMessage {
                         Text(message).foregroundStyle(.red)
                     } else if let message = auth.infoMessage {
-                        Text(message)
+                        Text(message).foregroundStyle(palette.secondaryText)
                     }
                 }
 
                 Section {
                     Button("Continue as Guest") { dismiss() }
+                        .foregroundStyle(palette.accent)
                         .accessibilityIdentifier("account.guest")
                 } footer: {
                     Text("As a guest, everything stays on this device. You can sign in any time and your notes will come with you.")
+                        .foregroundStyle(palette.secondaryText)
                 }
             }
         }
         .onChange(of: auth.isSignedIn) { _, signedIn in
             if signedIn { password = "" }
         }
+    }
+
+    private var passwordTitle: LocalizedStringKey {
+        mode == .signIn ? "Password" : "Password (6+ characters)"
+    }
+
+    /// A text field's placeholder in the theme's secondary colour, readable
+    /// on the row's surface in every theme.
+    private func prompt(_ title: LocalizedStringKey) -> Text {
+        Text(title).foregroundStyle(palette.secondaryText)
     }
 
     private func submit() {
@@ -215,8 +241,11 @@ private struct SignedInView: View {
         Form {
             ThemedRows {
                 Section {
-                    LabeledContent("Signed in as", value: user.email ?? String(localized: "Apple ID"))
-                        .accessibilityIdentifier("account.signedInAs")
+                    LabeledContent("Signed in as") {
+                        Text(user.email ?? String(localized: "Apple ID"))
+                            .foregroundStyle(palette.secondaryText)
+                    }
+                    .accessibilityIdentifier("account.signedInAs")
                 }
 
                 Section {
@@ -229,16 +258,19 @@ private struct SignedInView: View {
                     Button("Sync Now") {
                         Task { await sync.syncNow() }
                     }
+                    .foregroundStyle(sync.status == .syncing ? palette.secondaryText : palette.accent)
                     .disabled(sync.status == .syncing)
                     .accessibilityIdentifier("account.syncNow")
                 } header: {
-                    Text("Cloud Sync")
+                    Text("Cloud Sync").foregroundStyle(palette.secondaryText)
                 } footer: {
                     Text("Highlights, notes, bookmarks, reading plans, prayers and memory verses sync automatically, free. Prayers are private to your account.")
+                        .foregroundStyle(palette.secondaryText)
                 }
 
                 Section {
                     Button("Change Password", systemImage: "key") { showsPasswordChange = true }
+                        .foregroundStyle(palette.accent)
                         .accessibilityIdentifier("account.changePassword")
                     if let message = auth.infoMessage {
                         Text(message)
@@ -246,9 +278,10 @@ private struct SignedInView: View {
                             .foregroundStyle(palette.secondaryText)
                     }
                 } header: {
-                    Text("Security")
+                    Text("Security").foregroundStyle(palette.secondaryText)
                 } footer: {
                     Text("Signed in with Apple or Google? Setting a password lets you also sign in with your email.")
+                        .foregroundStyle(palette.secondaryText)
                 }
 
                 Section {
@@ -267,6 +300,7 @@ private struct SignedInView: View {
                     }
                 } footer: {
                     Text("Deletes your account and everything saved with it in the cloud: highlights, notes, plans, prayers, memory verses and group posts. A Premium subscription is managed by Apple: cancel it in Settings › Apple Account › Subscriptions.")
+                        .foregroundStyle(palette.secondaryText)
                 }
             }
         }
@@ -364,17 +398,21 @@ private struct ChangePasswordView: View {
             Form {
                 ThemedRows {
                     Section {
-                        SecureField("New password (6+ characters)", text: $password)
+                        SecureField(text: $password, prompt: Text("New password (6+ characters)").foregroundStyle(palette.secondaryText)) {
+                            Text("New password (6+ characters)")
+                        }
                             .textContentType(.newPassword)
                             .accessibilityIdentifier("password.new")
-                        SecureField("Confirm new password", text: $confirmation)
+                        SecureField(text: $confirmation, prompt: Text("Confirm new password").foregroundStyle(palette.secondaryText)) {
+                            Text("Confirm new password")
+                        }
                             .textContentType(.newPassword)
                             .accessibilityIdentifier("password.confirm")
                     } footer: {
                         if !confirmation.isEmpty && password != confirmation {
-                            Text("The passwords don't match.")
+                            Text("The passwords don't match.").foregroundStyle(palette.secondaryText)
                         } else if let error = auth.errorMessage {
-                            Text(error)
+                            Text(error).foregroundStyle(.red)
                         }
                     }
                 }
@@ -383,7 +421,14 @@ private struct ChangePasswordView: View {
             .onAppear { auth.errorMessage = nil }
             .navigationTitle("Change Password")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(palette.colorScheme, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Change Password")
+                        .font(.headline)
+                        .foregroundStyle(palette.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") { dismiss() }
                 }
@@ -396,5 +441,68 @@ private struct ChangePasswordView: View {
                 }
             }
         }
+        .themedColorScheme()
+    }
+}
+
+// MARK: - Sign-in controls
+
+/// Sign In / Create Account, drawn in the theme's colours: the chosen side
+/// is a pill in the text colour with the page colour on it, the other side
+/// the text colour on the row's surface. (The system segmented control
+/// keeps its own greys, which vanish on some theme pages.)
+private struct SignInModeSwitch: View {
+    @Binding var mode: SignInView.Mode
+
+    @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var thumb
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(SignInView.Mode.allCases) { item in
+                let isSelected = item == mode
+                Button {
+                    withAnimation(Motion.change(reduceMotion: reduceMotion)) { mode = item }
+                } label: {
+                    Text(item.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isSelected ? palette.background : palette.text)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(palette.text)
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier(item == .signIn ? "account.mode.signIn" : "account.mode.createAccount")
+            }
+        }
+        .padding(4)
+        .background(palette.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(palette.separator))
+    }
+}
+
+/// The email form's Sign In / Create Account button: a full-width capsule in
+/// the theme's accent with the page colour on it, so it reads as a button
+/// on every theme; dimmed (still a button) until the form can be sent.
+private struct SignInSubmitButtonStyle: ButtonStyle {
+    @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body)
+            .foregroundStyle(palette.background)
+            .frame(minHeight: 50)
+            .background(palette.accent, in: Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .contentShape(Capsule())
     }
 }

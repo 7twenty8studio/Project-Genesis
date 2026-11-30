@@ -97,6 +97,33 @@ struct RemoteHighlight: SyncRow, Equatable {
     }
 }
 
+/// Some words of a verse in one Bible (`WordHighlight`): positions only, never the words.
+struct RemoteWordHighlight: SyncRow, Equatable {
+    var id: UUID
+    var userId: UUID
+    var verse: Int
+    var translation: String
+    var firstWord: Int
+    var lastWord: Int
+    var color: String
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var serverUpdatedAt: String?
+
+    init(_ highlight: WordHighlight, userID: UUID) {
+        id = highlight.id
+        userId = userID
+        verse = highlight.verseRaw
+        translation = highlight.translationID
+        firstWord = highlight.firstWord
+        lastWord = highlight.lastWord
+        color = highlight.colorRaw
+        createdAt = highlight.createdAt
+        updatedAt = highlight.updatedAt
+    }
+}
+
 struct RemoteNote: SyncRow, Equatable {
     var id: UUID
     var userId: UUID

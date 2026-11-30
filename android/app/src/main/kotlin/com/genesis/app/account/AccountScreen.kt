@@ -169,11 +169,16 @@ private fun SignedOut(account: AccountService, state: AccountUiState, onApple: (
                     account.clearMessage()
                 },
                 shape = SegmentedButtonDefaults.itemShape(index, 2),
+                // As on iOS (SignInModeSwitch): the chosen side in the text
+                // colour with the page colour on it, the other the text
+                // colour on the surface, so both read on every theme.
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = colors.accent.copy(alpha = 0.16f),
-                    activeContentColor = colors.text,
+                    activeContainerColor = colors.text,
+                    activeContentColor = colors.background,
+                    activeBorderColor = colors.separator,
                     inactiveContainerColor = colors.surface,
-                    inactiveContentColor = colors.secondaryText,
+                    inactiveContentColor = colors.text,
+                    inactiveBorderColor = colors.separator,
                 ),
                 icon = {},
             ) { Text(stringResource(if (mode) R.string.create_account else R.string.sign_in)) }
@@ -187,6 +192,10 @@ private fun SignedOut(account: AccountService, state: AccountUiState, onApple: (
         cursorColor = colors.accent,
         focusedLabelColor = colors.accent,
         unfocusedLabelColor = colors.secondaryText,
+        focusedPlaceholderColor = colors.secondaryText,
+        unfocusedPlaceholderColor = colors.secondaryText,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
     )
     OutlinedTextField(
         value = email,
@@ -211,18 +220,26 @@ private fun SignedOut(account: AccountService, state: AccountUiState, onApple: (
     Button(
         onClick = ::submit,
         enabled = canSubmit,
-        colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
+        // The accent with the page colour on it; dimmed (still a button)
+        // until the form can be sent, never Material's grey on the page.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.accent,
+            contentColor = colors.background,
+            disabledContainerColor = colors.accent.copy(alpha = 0.45f),
+            disabledContentColor = colors.background.copy(alpha = 0.85f),
+        ),
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 50.dp),
     ) {
         if (state.isWorking) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(20.dp), color = colors.background, strokeWidth = 2.dp)
         } else {
             Text(stringResource(if (creating) R.string.create_account else R.string.sign_in), fontWeight = FontWeight.SemiBold)
         }
     }
     if (!creating) {
-        TextButton(onClick = { account.sendPasswordReset(email) }, enabled = enabled && "@" in email) {
-            Text(stringResource(R.string.forgot_password), color = colors.accent)
+        val canReset = enabled && "@" in email
+        TextButton(onClick = { account.sendPasswordReset(email) }, enabled = canReset) {
+            Text(stringResource(R.string.forgot_password), color = if (canReset) colors.accent else colors.secondaryText)
         }
     }
     state.message?.let { message ->

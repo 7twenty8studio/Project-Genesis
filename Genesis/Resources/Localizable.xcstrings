@@ -12039,6 +12039,22 @@
         }
       }
     },
+    "Highlight just the words you want": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resalta solo las palabras que quieras"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destaque só as palavras que você quiser"
+          }
+        }
+      }
+    },
     "Highlight, note, share": {
       "localizations": {
         "es": {
@@ -13195,6 +13211,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Itálico"
+          }
+        }
+      }
+    },
+    "Its own color": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su propio color"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma cor só delas"
           }
         }
       }
@@ -15923,22 +15955,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Misturas"
-          }
-        }
-      }
-    },
-    "Mode": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modo"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modo"
           }
         }
       }
@@ -19524,38 +19540,6 @@
         }
       }
     },
-    "Password": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contraseña"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senha"
-          }
-        }
-      }
-    },
-    "Password (6+ characters)": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contraseña (6 caracteres o más)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senha (6 caracteres ou mais)"
-          }
-        }
-      }
-    },
     "Path": {
       "comment": "Kind of Bible place",
       "localizations": {
@@ -19875,6 +19859,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotos, gravações, PDFs e páginas com o Pencil são salvos no seu dispositivo e depois sincronizados pelo seu próprio iCloud particular. Adicione quantos quiser."
+          }
+        }
+      }
+    },
+    "Pick a color and only those words are highlighted, on top of the verse's own highlight. A tap still selects the whole verse.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un color y solo esas palabras quedan resaltadas, sobre el resaltado del propio versículo. Un toque sigue seleccionando el versículo entero."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha uma cor e só essas palavras ficam destacadas, por cima do destaque do próprio versículo. Um toque continua selecionando o versículo inteiro."
           }
         }
       }
@@ -21085,6 +21085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Presente"
+          }
+        }
+      }
+    },
+    "Press and hold a word": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una palabra"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque e segure uma palavra"
           }
         }
       }
@@ -31517,6 +31533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temas no seu idioma"
+          }
+        }
+      }
+    },
+    "Touch and hold a word to select it, then drag the handles to take in more, even into the next verse.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una palabra para seleccionarla y arrastra los tiradores para abarcar más, incluso hasta el versículo siguiente."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque e segure uma palavra para selecioná-la e arraste as alças para incluir mais, até no versículo seguinte."
           }
         }
       }

@@ -8,7 +8,7 @@ sent.
 
 ## 1. Database (once)
 
-Run `supabase/migrations/20261130000000_android_premium_push.sql`. It adds
+Run `supabase/migrations/20261201000000_android_premium_push.sql`. It adds
 `premium_entitlements.store` ('app_store' or 'google_play') and the
 `android_push_tokens` table (RLS on, each person sees only their own rows).
 Run it before deploying the functions below.
