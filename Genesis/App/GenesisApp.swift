@@ -30,6 +30,7 @@ struct GenesisApp: App {
     private let groupChallenges: any GroupChallengeBackend
     private let churchSermons: any ChurchSermonBackend
     @State private var hiddenChurches: HiddenChurches
+    @State private var feedbackReplies: FeedbackReplies
     private let studyData = StudyRepository.bundled()
     private let wordStudy = WordStudyRepository.bundled()
     private let topics = TopicRepository.bundled()
@@ -206,6 +207,8 @@ struct GenesisApp: App {
             churchSermons = UnavailableChurchSermonBackend()
         }
         _hiddenChurches = State(initialValue: HiddenChurches())
+        // Replies to feedback (VRS-25); never asked in UI tests.
+        _feedbackReplies = State(initialValue: FeedbackReplies(auth: auth, isEnabled: !testing.isEnabled))
         // Finishing a chapter in the reader ticks it in running reading
         // challenges (the in-memory server in UI tests; nothing signed out).
         let challengeAutoTick = ChallengeAutoTick(
@@ -270,6 +273,7 @@ struct GenesisApp: App {
                 .environment(\.groupChallenges, groupChallenges)
                 .environment(\.churchSermons, churchSermons)
                 .environment(hiddenChurches)
+                .environment(feedbackReplies)
                 .environment(\.studyData, studyData)
                 .environment(\.wordStudy, wordStudy)
                 .environment(\.topics, topics)

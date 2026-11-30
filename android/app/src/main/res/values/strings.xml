@@ -1447,6 +1447,7 @@
     <string name="reset_to_defaults">Reset to Defaults</string>
     <string name="send_feedback">Send Feedback</string>
     <string name="rate_versely">Rate Versely</string>
+    <string name="reset_rating_prompt">Reset Rating Prompt</string>
     <string name="help_and_support">Help &amp; Support</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="theme_and_reading">Theme &amp; Reading</string>
@@ -1840,4 +1841,13 @@
     <string name="purchase_failed_android">The purchase didn\'t go through. Please try again.</string>
     <string name="premium_unavailable_android">Versely Premium isn\'t available from Google Play yet. Please check again soon.</string>
     <string name="play_terms">Payment is charged to your Google Play account. The subscription renews automatically unless canceled before the end of the current period. Manage or cancel it in Google Play › Payments &amp; subscriptions › Subscriptions.</string>
+    <string name="feedback_reply_note">If we reply, you\'ll find it on Home and in Settings › Replies to Your Feedback.</string>
+    <string name="feedback_replies">Replies to Your Feedback</string>
+    <string name="feedback_replies_empty_title">No replies yet</string>
+    <string name="feedback_replies_empty_message">When the Versely team answers something you sent from Send Feedback, you\'ll find it here.</string>
+    <string name="feedback_you_wrote">You wrote · %s</string>
+    <string name="feedback_versely_team">Versely team</string>
+    <string name="feedback_reply_new">New</string>
+    <string name="feedback_team_replied">The Versely team replied</string>
+    <string name="feedback_reply_card_message">Thank you for your feedback. Tap to read our reply.</string>
 </resources>

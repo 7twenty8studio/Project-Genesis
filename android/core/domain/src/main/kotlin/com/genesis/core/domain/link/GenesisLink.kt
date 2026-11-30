@@ -33,6 +33,9 @@ sealed interface GenesisLink {
     /** versely://insights: Insights (the weekly recap). */
     data object Insights : GenesisLink
 
+    /** versely://feedback: replies to the person's feedback (VRS-25). */
+    data object FeedbackReplies : GenesisLink
+
     /** versely://group/<id>: one of the person's groups (the Group Progress widget). */
     data class Group(val id: String) : GenesisLink
 
@@ -52,6 +55,7 @@ sealed interface GenesisLink {
         const val MEMORISE = "$SCHEME://memorise"
         const val SERMONS = "$SCHEME://sermons"
         const val INSIGHTS = "$SCHEME://insights"
+        const val FEEDBACK = "$SCHEME://feedback"
 
         fun read(verse: VerseId): String = "$SCHEME://read/${verse.rawValue}"
 
@@ -73,6 +77,7 @@ sealed interface GenesisLink {
                 "memorise" -> Memorise
                 "sermons" -> Sermons
                 "insights" -> Insights
+                "feedback" -> FeedbackReplies
                 "group" -> parts.getOrNull(1)?.takeIf { it.isNotBlank() }?.let { Group(it.lowercase()) }
                 else -> null
             }

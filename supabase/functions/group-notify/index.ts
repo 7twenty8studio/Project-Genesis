@@ -17,23 +17,19 @@
 //   project). Without either it does nothing and says so; with one, only
 //   that platform is sent to.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { apnsHost, apnsToken, fcmMessage, fcmURL, isDeadFcmToken, isDeadToken, notificationPayload, NotifyError, nudgePayload, parseNotifyRequest, parseNudgeRequest } from "./lib.ts";
+import { chunks, pushConfigured, pushToAccounts } from "../_shared/apnsPush.ts";
 import { FCM_SCOPE, GoogleTokens, parseServiceAccount } from "../_shared/google.ts";
+import { fcmMessage, fcmURL, isDeadFcmToken, notificationPayload, NotifyError, nudgePayload, parseNotifyRequest, parseNudgeRequest } from "./lib.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const APNS_KEY = Deno.env.get("APNS_KEY");
-const APNS_KEY_ID = Deno.env.get("APNS_KEY_ID");
-const APNS_TEAM_ID = Deno.env.get("APNS_TEAM_ID");
-const BUNDLE_ID = Deno.env.get("GENESIS_BUNDLE_ID") ?? "com.7twenty8studio.versely";
 
 const FIREBASE = parseServiceAccount(Deno.env.get("FIREBASE_SERVICE_ACCOUNT"));
 const firebaseTokens = FIREBASE?.project_id ? new GoogleTokens(FIREBASE, FCM_SCOPE) : undefined;
-const APNS_READY = Boolean(APNS_KEY && APNS_KEY_ID && APNS_TEAM_ID);
+const APNS_READY = pushConfigured();
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-let cachedToken: { value: string; issuedAt: number } | undefined;
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
@@ -161,62 +157,9 @@ async function deliverToAndroid(userIDs: string[], payload: Record<string, unkno
   return { sent, removed: dead.length };
 }
 
-/** iPhones, through APNs. */
-async function deliverToApple(userIDs: string[], payload: Record<string, unknown>): Promise<{ sent: number; removed: number }> {
-  // In batches, so a large group doesn't make an over-long request.
-  const tokens: { user_id: string; token: string; environment: string }[] = [];
-  for (const batch of chunks(userIDs, 100)) {
-    const { data, error } = await admin.from("push_tokens").select("user_id, token, environment").in("user_id", batch);
-    if (error) throw error;
-    tokens.push(...(data ?? []));
-  }
-  const body = JSON.stringify(payload);
-  const providerToken = await currentProviderToken();
-
-  let sent = 0;
-  const dead: { user_id: string; token: string }[] = [];
-  // A few at a time keeps a large group from opening hundreds of connections.
-  const queue = [...tokens];
-  const send = (environment: string, token: string) =>
-    fetch(`${apnsHost(environment)}/3/device/${token}`, {
-      method: "POST",
-      headers: {
-        authorization: `bearer ${providerToken}`,
-        "apns-topic": BUNDLE_ID,
-        "apns-push-type": "alert",
-        "apns-priority": "10",
-        "content-type": "application/json",
-      },
-      body,
-    });
-  await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
-    for (let item = queue.shift(); item; item = queue.shift()) {
-      let response = await send(item.environment, item.token);
-      let reason = response.ok ? undefined : (await response.json().catch(() => ({})))?.reason;
-      // A token from a differently signed build (e.g. a Release build run
-      // from Xcode) belongs to the other service: try it there once.
-      if (reason === "BadDeviceToken") {
-        const other = item.environment === "sandbox" ? "production" : "sandbox";
-        response = await send(other, item.token);
-        reason = response.ok ? undefined : (await response.json().catch(() => ({})))?.reason;
-        if (response.ok) {
-          await admin.from("push_tokens").update({ environment: other }).eq("user_id", item.user_id).eq("token", item.token);
-        }
-      }
-      if (response.ok) {
-        sent += 1;
-      } else if (isDeadToken(response.status, reason)) {
-        dead.push({ user_id: item.user_id, token: item.token });
-      } else {
-        console.warn(`group-notify: APNs ${response.status} ${reason ?? ""}`);
-      }
-    }
-  }));
-
-  for (const item of dead) {
-    await admin.from("push_tokens").delete().eq("user_id", item.user_id).eq("token", item.token);
-  }
-  return { sent, removed: dead.length };
+/** iPhones, through APNs (shared with the other functions that push). */
+function deliverToApple(userIDs: string[], payload: Record<string, unknown>): Promise<{ sent: number; removed: number }> {
+  return pushToAccounts(admin, userIDs, payload, "group-notify");
 }
 
 /** A nudge: claimed once by its sender, pushed to the one member it's for. */
@@ -246,21 +189,6 @@ async function sendNudge(nudgeID: string, senderID: string): Promise<Record<stri
     return { sent: 0, removed: 0, reason: "not_allowed" };
   }
   return await deliver([claimed.to_user], nudgePayload(group.name, claimed.group_id, sender.display_name));
-}
-
-/** Provider tokens last an hour; Apple asks for reuse rather than one per push. */
-async function currentProviderToken(): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  if (cachedToken && now - cachedToken.issuedAt < 45 * 60) return cachedToken.value;
-  const value = await apnsToken(APNS_KEY!, APNS_KEY_ID!, APNS_TEAM_ID!, now);
-  cachedToken = { value, issuedAt: now };
-  return value;
-}
-
-function chunks<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let index = 0; index < items.length; index += size) result.push(items.slice(index, index + size));
-  return result;
 }
 
 function json(body: unknown, status = 200): Response {

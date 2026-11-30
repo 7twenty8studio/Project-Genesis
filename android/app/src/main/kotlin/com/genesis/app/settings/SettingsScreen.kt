@@ -65,6 +65,7 @@ fun SettingsScreen(
     showsGoals: Boolean = true,
     onBibles: () -> Unit = {},
     onFeedback: () -> Unit = {},
+    onFeedbackReplies: () -> Unit = {},
     onAppIcon: () -> Unit = {},
     showsListening: Boolean = true,
     onAmbient: (() -> Unit)? = null,
@@ -156,6 +157,16 @@ fun SettingsScreen(
             Group {
                 Row_(stringResource(R.string.send_feedback), onClick = onFeedback, trailing = "›", icon = "✉")
                 Divider_()
+                // Once something was sent (or an answer arrived): the replies, with the unread count (VRS-25).
+                val replyStore = (context.applicationContext as com.genesis.app.VerselyApplication).feedbackReplies
+                val replies by replyStore.replies.collectAsStateWithLifecycle()
+                val repliesSeen by replyStore.seen.collectAsStateWithLifecycle()
+                val sentFeedback by replyStore.hasSentFeedback.collectAsStateWithLifecycle()
+                if (sentFeedback || replies.isNotEmpty()) {
+                    val unseen = replyStore.unseen(replies, repliesSeen)
+                    Row_(stringResource(R.string.feedback_replies), onClick = onFeedbackReplies, trailing = "›", icon = "✉", value = unseen.takeIf { it > 0 }?.toString())
+                    Divider_()
+                }
                 // Counts as an answer to the rating prompt for this version.
                 val rateContext = androidx.compose.ui.platform.LocalContext.current
                 Row_(stringResource(R.string.rate_versely), onClick = {
@@ -184,6 +195,12 @@ fun SettingsScreen(
                             colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                         )
                     }
+                    Divider_()
+                    Row_(
+                        stringResource(R.string.reset_rating_prompt),
+                        onClick = { com.genesis.app.review.ReviewPrompter.resetTestRecord(context) },
+                        icon = "★",
+                    )
                 }
             }
 

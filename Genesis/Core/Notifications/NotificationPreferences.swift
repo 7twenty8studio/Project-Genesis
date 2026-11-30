@@ -25,13 +25,16 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
     case nudges
     /// The day a prayer was answered, a year (or more) later.
     case prayerAnniversary
+    /// The Versely team answered something sent from Send Feedback (push,
+    /// signed in only; asked for with each message, VRS-25).
+    case feedbackReplies
 
     var id: String { rawValue }
 
     /// Kinds with a time of day the person chooses.
     var hasTime: Bool {
         switch self {
-        case .prayer, .groups, .nudges: false
+        case .prayer, .groups, .nudges, .feedbackReplies: false
         default: true
         }
     }
@@ -40,7 +43,7 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
     /// asked for elsewhere (a prayer's reminder, joining a group).
     var isOnByDefault: Bool {
         switch self {
-        case .prayer, .groups, .nudges, .prayerAnniversary: true
+        case .prayer, .groups, .nudges, .prayerAnniversary, .feedbackReplies: true
         default: false
         }
     }
@@ -55,7 +58,7 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
         case .sermons: 8 * 60 + 30
         case .weeklyRecap: 18 * 60
         case .prayerAnniversary: 9 * 60
-        case .prayer, .groups, .nudges: 0
+        case .prayer, .groups, .nudges, .feedbackReplies: 0
         }
     }
 
@@ -71,6 +74,7 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
         case .groups: String(localized: "Group Announcements")
         case .nudges: String(localized: "Nudges from Friends")
         case .prayerAnniversary: String(localized: "Answered Prayer Anniversaries")
+        case .feedbackReplies: String(localized: "Replies to Your Feedback")
         }
     }
 
@@ -86,6 +90,7 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
         case .groups: String(localized: "Announcements from your groups' leaders.")
         case .nudges: String(localized: "When someone in your group invites you to read with them today. Turn this off and no one can nudge you.")
         case .prayerAnniversary: String(localized: "On the day a prayer was answered, a year later, a moment to remember and give thanks.")
+        case .feedbackReplies: String(localized: "When the Versely team answers something you sent from Send Feedback while signed in.")
         }
     }
 
@@ -101,6 +106,7 @@ enum ReminderKind: String, CaseIterable, Identifiable, Sendable {
         case .groups: "person.3"
         case .nudges: "hand.wave"
         case .prayerAnniversary: "gift"
+        case .feedbackReplies: "envelope.badge"
         }
     }
 }

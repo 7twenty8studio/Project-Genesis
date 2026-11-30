@@ -1446,6 +1446,7 @@
     <string name="reset_to_defaults">Restaurar padrões</string>
     <string name="send_feedback">Enviar comentários</string>
     <string name="rate_versely">Avaliar o Versely</string>
+    <string name="reset_rating_prompt">Redefinir o pedido de avaliação</string>
     <string name="help_and_support">Ajuda e suporte</string>
     <string name="privacy_policy">Política de privacidade</string>
     <string name="theme_and_reading">Tema e leitura</string>
@@ -1839,4 +1840,13 @@
     <string name="purchase_failed_android">A compra não foi concluída. Tente novamente.</string>
     <string name="premium_unavailable_android">O Versely Premium ainda não está disponível no Google Play. Volte a verificar em breve.</string>
     <string name="play_terms">O pagamento é cobrado na sua conta do Google Play. A assinatura é renovada automaticamente, a menos que seja cancelada antes do fim do período atual. Gerencie ou cancele em Google Play › Pagamentos e assinaturas › Assinaturas.</string>
+    <string name="feedback_reply_note">Se respondermos, você a encontrará em Início e em Ajustes › Respostas aos seus comentários.</string>
+    <string name="feedback_replies">Respostas aos seus comentários</string>
+    <string name="feedback_replies_empty_title">Ainda não há respostas</string>
+    <string name="feedback_replies_empty_message">Quando a equipe Versely responder algo que você enviou em Enviar comentários, você encontrará aqui.</string>
+    <string name="feedback_you_wrote">Você escreveu · %s</string>
+    <string name="feedback_versely_team">Equipe Versely</string>
+    <string name="feedback_reply_new">Novo</string>
+    <string name="feedback_team_replied">A equipe Versely respondeu</string>
+    <string name="feedback_reply_card_message">Obrigado pelo seu comentário. Toque para ler nossa resposta.</string>
 </resources>

@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var premium: PremiumFeature?
     @Environment(EntitlementService.self) private var entitlements
     @Environment(FeaturePreferences.self) private var features
+    @Environment(FeedbackReplies.self) private var feedbackReplies
 
     var body: some View {
         NavigationStack {
@@ -153,6 +154,16 @@ struct SettingsView: View {
                             Label("Send Feedback", systemImage: "envelope")
                         }
                         .accessibilityIdentifier("settings.feedback")
+                        // Once something was sent (or an answer arrived): the replies, with a badge.
+                        if feedbackReplies.hasSentFeedback || !feedbackReplies.replies.isEmpty {
+                            NavigationLink {
+                                FeedbackRepliesView()
+                            } label: {
+                                Label("Replies to Your Feedback", systemImage: "envelope.open")
+                            }
+                            .badge(feedbackReplies.unseenCount)
+                            .accessibilityIdentifier("settings.feedbackReplies")
+                        }
                         // Counts as an answer to the rating prompt for this version.
                         Link(destination: ReviewPrompter.writeReviewURL) {
                             Label("Rate Versely", systemImage: "star")
@@ -195,10 +206,16 @@ struct SettingsView: View {
                         Toggle("Test as Premium", isOn: Binding(get: { entitlements.isTestingPremium }, set: { entitlements.isTestingPremium = $0 }))
                             .tint(palette.accent)
                             .accessibilityIdentifier("settings.testPremium")
+                        Button {
+                            ReviewPrompter.shared.resetTestRecord()
+                        } label: {
+                            Text(verbatim: "Reset Rating Prompt")
+                        }
+                        .accessibilityIdentifier("settings.resetReviewPrompt")
                     } header: {
                         Text(verbatim: "Developer")
                     } footer: {
-                        Text(verbatim: "Development builds only: turns on every Premium feature without a purchase. Release builds don't include this switch.")
+                        Text(verbatim: "Development builds only: turns on every Premium feature without a purchase, and lets the rating prompt ask again (it keeps its own record here, apart from the App Store's). Release builds don't include these.")
                     }
                     .listRowBackground(palette.surface)
                     .foregroundStyle(palette.text)

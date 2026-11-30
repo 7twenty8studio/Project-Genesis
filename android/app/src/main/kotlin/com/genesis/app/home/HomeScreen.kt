@@ -105,6 +105,8 @@ fun HomeScreen(
     onInsights: () -> Unit,
     onGoals: () -> Unit = {},
     onYearInReview: () -> Unit = {},
+    /** Replies to the person's feedback (VRS-25). */
+    onFeedbackReplies: () -> Unit = {},
     /** Signed in: the morning welcome's name, else the sign-in's first name (HomeGreeting on iOS). */
     greetingName: String? = null,
     modifier: Modifier = Modifier,
@@ -311,6 +313,9 @@ fun HomeScreen(
             Text("\u203A", style = MaterialTheme.typography.titleLarge, color = colors.secondaryText)
         }
         }
+
+        // A reply to the person's feedback, until it's read (VRS-25).
+        com.genesis.app.settings.FeedbackReplyCard(onOpen = onFeedbackReplies)
 
         // A milestone just reached, once.
         if (shows(OptionalFeature.GOALS)) com.genesis.app.goals.MilestoneBanner()

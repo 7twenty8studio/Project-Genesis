@@ -222,3 +222,74 @@ test("church sermon reports group per sermon and never name the reporter", () =>
   assert.equal(item.meta?.group_id, "g1");
   assert.equal(item.detail, "• Spam\n• Off topic");
 });
+
+// MARK: Replies to feedback (VRS-25)
+
+import {
+  feedbackReach,
+  parseReplyRequest,
+  replyEmail,
+  replyLanguage,
+  replyPushPayload,
+  REPLY_LINK,
+  REPLY_PUSH_KEY,
+  withReplies,
+} from "./ops.ts";
+
+test("a reply reaches the app by account or reply key; push needs an account and consent", () => {
+  assert.deepEqual(feedbackReach({ user_id: "u", reply_key: null, notify: true, contact_email: null }), { app: true, push: true, email: true });
+  assert.deepEqual(feedbackReach({ user_id: "u", reply_key: null, notify: false, contact_email: null }), { app: true, push: false, email: true });
+  assert.deepEqual(feedbackReach({ user_id: null, reply_key: "k", notify: true, contact_email: null }), { app: true, push: false, email: false });
+  assert.deepEqual(feedbackReach({ user_id: null, reply_key: null, notify: false, contact_email: " a@b.c " }), { app: false, push: false, email: true });
+  // Feedback sent before the migration.
+  assert.deepEqual(feedbackReach({ contact_email: null }), { app: false, push: false, email: false });
+});
+
+test("feedback items carry their reach but never the address or account", () => {
+  const item = feedbackItem(feedback({ user_id: "u1", reply_key: "k", notify: true } as Partial<FeedbackRow>));
+  assert.deepEqual(item.reach, { app: true, push: true, email: true });
+  assert.ok(!JSON.stringify(item).includes("u1"));
+});
+
+test("replies attach to their feedback, oldest first", () => {
+  const items = [feedbackItem(feedback({ id: "f1" })), feedbackItem(feedback({ id: "f2" }))];
+  const rows = [
+    { id: "r2", feedback_id: "f1", created_at: "2026-12-02T10:00:00Z", message: "Second", sent_by: "a@x", pushed_at: null, emailed_at: "2026-12-02T10:00:01Z" },
+    { id: "r1", feedback_id: "f1", created_at: "2026-12-01T10:00:00Z", message: "First", sent_by: "a@x", pushed_at: "2026-12-01T10:00:01Z", emailed_at: null },
+  ];
+  const result = withReplies(items, rows);
+  assert.deepEqual(result[0].replies?.map((r) => [r.id, r.pushed, r.emailed]), [["r1", true, false], ["r2", false, true]]);
+  assert.deepEqual(result[1].replies, []);
+});
+
+test("a reply request needs an id and a message within the limit", () => {
+  assert.deepEqual(parseReplyRequest({ id: "not-an-id", message: "Hi" }), { error: "Unknown feedback." });
+  assert.deepEqual(parseReplyRequest({ id: "0F2B5C3E-1111-4222-8333-944455556666", message: "  \r\n " }), { error: "Write a reply first." });
+  assert.ok("error" in parseReplyRequest({ id: "0f2b5c3e-1111-4222-8333-944455556666", message: "x".repeat(2001) }));
+  assert.deepEqual(parseReplyRequest({ id: "0F2B5C3E-1111-4222-8333-944455556666", message: " Thanks!\r\nFixed. ", email: true }), {
+    id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Thanks!\nFixed.", email: true,
+  });
+  assert.equal((parseReplyRequest({ id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Hi", email: "yes" }) as { email: boolean }).email, false);
+});
+
+test("the reply push is the app's own sentence and opens the replies", () => {
+  const payload = replyPushPayload("f1") as { aps: { alert: Record<string, string> }; link: string };
+  assert.equal(payload.aps.alert["loc-key"], REPLY_PUSH_KEY);
+  assert.equal(payload.aps.alert.body, undefined);
+  assert.equal(payload.link, REPLY_LINK);
+  assert.equal(REPLY_LINK, "versely://feedback");
+});
+
+test("reply emails follow the feedback's language and escape everything", () => {
+  assert.equal(replyLanguage("es"), "es");
+  assert.equal(replyLanguage("pt-BR"), "pt");
+  assert.equal(replyLanguage(null), "en");
+  assert.equal(replyLanguage("fr"), "en");
+  const mail = replyEmail("Fixed in 1.0.10 <b>now</b>.\n\nThanks!", "Can I <highlight> one word?", "es");
+  assert.equal(mail.subject, "Versely: una respuesta a tus comentarios");
+  assert.ok(mail.html.includes("Fixed in 1.0.10 &lt;b&gt;now&lt;/b&gt;."));
+  assert.ok(mail.html.includes("Can I &lt;highlight&gt; one word?"));
+  assert.ok(!mail.html.includes("<highlight>"));
+  assert.ok(mail.text.includes("> Can I <highlight> one word?"));
+  assert.ok(mail.text.startsWith("Gracias por escribirnos."));
+});

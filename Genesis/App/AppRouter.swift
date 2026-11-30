@@ -39,6 +39,8 @@ enum HomeRoute: Hashable {
     case sermons
     /// Goals & Streaks: the daily goal, streak shields and milestones.
     case goals
+    /// Replies to the person's feedback (VRS-25): Home's card, the push.
+    case feedbackReplies
 }
 
 /// App-wide navigation: which tab is showing, and opening the reader at a
@@ -146,6 +148,8 @@ final class AppRouter {
             open(.sermons)
         case "insights":
             open(.insights)
+        case "feedback":
+            open(.feedbackReplies)
         case "group":
             if let id = UUID(uuidString: url.lastPathComponent) { openGroup(id) } else { tab = .together }
         default:

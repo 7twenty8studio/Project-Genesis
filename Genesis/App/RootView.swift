@@ -22,6 +22,7 @@ struct RootView: View {
     @Environment(CommunityStore.self) private var community
     @Environment(MorningWelcome.self) private var welcome
     @Environment(ChallengeAutoTick.self) private var challengeAutoTick
+    @Environment(FeedbackReplies.self) private var feedbackReplies
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @State private var showsWelcome = false
@@ -96,6 +97,7 @@ struct RootView: View {
             Task { await flags.refresh() }
             Task { await audio.catalog.refresh() }
             Task { await PushNotifications.shared.refreshRegistration() }
+            Task { await feedbackReplies.refresh() }
             Task { await library.refreshCatalog() }
             // Corrected editions of downloaded study packs, on Wi-Fi.
             if studyResources.hasAnyInstalled {
@@ -111,11 +113,13 @@ struct RootView: View {
             PrayerReminders.follow(PrayerReminders.change(wasOn: prayerSwitch, isOn: on), context: modelContext)
             prayerSwitch = on
         }
-        // Pushes (group announcements and nudges) follow Settings ›
-        // Notifications: the device stays registered while either is wanted.
-        .onChange(of: notifications.allows(.groups) || acceptsNudges, initial: true) { _, allowed in
+        // Pushes (group announcements, nudges, replies to feedback) follow
+        // Settings › Notifications: the device stays registered while any is wanted.
+        .onChange(of: notifications.allows(.groups) || acceptsNudges || wantsReplyPushes, initial: true) { _, allowed in
             PushNotifications.shared.allowsGroupAnnouncements = allowed
         }
+        // Another account (or none): its own replies.
+        .onChange(of: auth.user?.id) { Task { await feedbackReplies.refresh(force: true) } }
         // Reminders follow their settings straight away.
         .onChange(of: notifications.version) { refreshReminders() }
         // Streak shields (Settings › Goals & Streaks) change the streak, and
@@ -174,6 +178,7 @@ struct RootView: View {
                 audio.liveActivity.appBecameActive()
                 Task { await flags.refresh() }
                 Task { await challengeAutoTick.refresh() }
+                Task { await feedbackReplies.refresh() }
                 refreshWidgets()
                 offerWelcome()
             case .background:
@@ -297,6 +302,11 @@ struct RootView: View {
         // Whatever changed the widgets (reading, a plan day, Memorize, the
         // Bible) can change the week's reminders too.
         refreshReminders()
+    }
+
+    /// Replies to feedback can be pushed: signed in, something sent, and wanted.
+    private var wantsReplyPushes: Bool {
+        auth.isSignedIn && feedbackReplies.hasSentFeedback && notifications.allows(.feedbackReplies)
     }
 
     private var acceptsNudges: Bool {

@@ -171,7 +171,18 @@ shares; README.md has the architecture.
 - Free trial: an introductory offer in App Store Connect (and in
   Config/Genesis.storekit); the paywall shows it when the account is eligible.
 - Settings › Send Feedback writes public.app_feedback (insert-only RLS; read
-  in the dashboard). Account › Delete Account calls the `delete-account` Edge
+  in the dashboard). Replies (VRS-25, migration 20261201000000): Studio OS's
+  Reply box on a Versely feedback card calls ops-dashboard `reply`, which
+  saves public.app_feedback_replies (RLS on, no policies), pushes
+  (_shared/apnsPush.ts, shared with group-notify; loc-key REPLY_PUSH_KEY,
+  link versely://feedback) when the sender was signed in and allowed it
+  (app_feedback.notify, `ReminderKind.feedbackReplies`), and emails only
+  when asked and an address is on file (FEEDBACK_EMAIL_FROM; pure rules in
+  _shared/ops.ts). The app reads `my_feedback_replies(p_reply_key)` (by
+  account, or the device's random `reply_key` sent with each message):
+  `FeedbackReplies` (iOS and Android; pure `FeedbackReplyRules`, checked at
+  most every six hours), a Home card while unread, Settings › Replies to
+  Your Feedback with a badge. Android has no push yet. Account › Delete Account calls the `delete-account` Edge
   Function (App Store 5.1.1(v)); every table cascades from auth.users. Order
   in `AccountView`: confirm; for a Sign in with Apple account
   (`AuthUser.providers`, checked against auth/v1/user) confirm with Apple
@@ -1019,7 +1030,10 @@ shares; README.md has the architecture.
   `ReviewPromptPresenter` in AppShell) asks 1.5 s later unless setup, the
   morning welcome, the background or listening. Settings › Rate Versely
   (App Store id 6822881349, write-review link) counts as asked. Never in UI
-  tests.
+  tests. Only App Store / Play copies keep the real record (`ReviewBuild`,
+  from `AppTransaction`'s environment; Android: installed by Play); TestFlight,
+  Xcode and debug copies keep their own ("review.record.test"), reset from
+  Settings › Developer, so testing never uses up a version's ask (VRS-27).
 
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"

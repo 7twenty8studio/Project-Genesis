@@ -20,6 +20,7 @@ struct HomeRouteDestination: View {
             case .insights: InsightsView()
             case .sermons: SermonsView()
             case .goals: GoalSettingsView()
+            case .feedbackReplies: FeedbackRepliesView()
             case .memorise:
                 if entitlements.allows(.memorise) {
                     MemoriseView()
@@ -41,6 +42,7 @@ extension HomeRoute {
         case .memorise: .memorise
         case .sermons: .sermons
         case .goals: .goals
+        case .feedbackReplies: nil
         }
     }
 }

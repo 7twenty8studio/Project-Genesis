@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
             app.flags.refresh()
             // A grant given (or ended) in Studio OS since Versely was last open.
             com.genesis.app.settings.Entitlements.refreshGrant(app)
+            // A reply to the person's feedback (at most every six hours).
+            app.feedbackReplies.refresh()
         }
         // Google Play: prices, and a subscription renewed, ended or bought on another phone.
         (application as VerselyApplication).billing.start()
