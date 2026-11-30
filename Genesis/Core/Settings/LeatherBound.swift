@@ -50,10 +50,6 @@ enum LeatherBound {
     struct Slice: Sendable, Equatable {
         let from, to: CGFloat
         let x: ClosedRange<CGFloat>
-        /// Points over which this slice fades in over the one before it,
-        /// drawn on further left from the picture: where the picture is
-        /// cut, the seam is a soft blend rather than a break.
-        var feather: CGFloat = 0
 
         var isMirrored: Bool { from > to }
     }
@@ -166,22 +162,8 @@ enum LeatherBound {
                 Slice(from: tail.lowerBound, to: tail.upperBound, x: (x + leadWidth * scale)...(x + width)),
             ]
         }
-        slices = slices.filter { $0.x.upperBound - $0.x.lowerBound > 0.01 && abs($0.to - $0.from) > 0.0001 }
-        // Where the picture jumps (its plain paper cut to the middle, or
-        // lead and tail meeting), blend the seam.
-        for index in slices.indices.dropFirst() {
-            let before = slices[index - 1]
-            let slice = slices[index]
-            guard !slice.isMirrored, abs(before.to - slice.from) > 0.0005 else { continue }
-            let room = slice.from * unit
-            let width = min(seamFeather, room, before.x.upperBound - before.x.lowerBound, slice.x.upperBound - slice.x.lowerBound)
-            slices[index].feather = max(0, width)
-        }
-        return slices
+        return slices.filter { $0.x.upperBound - $0.x.lowerBound > 0.01 && abs($0.to - $0.from) > 0.0001 }
     }
-
-    /// How wide a cut in the picture is blended.
-    static let seamFeather: CGFloat = 36
 
     /// The open book's printed rules (shares of the wide picture): the
     /// inner line of the double rule down each outer side, and the rules
@@ -209,7 +191,9 @@ enum LeatherBound {
             let pageRight = max(0, size.width - foreEdge)
             let slices = strip(lead: 0.10...0.30, flex: 0.30...0.62, tail: 0.62...1.0, x: 0, width: pageRight + (1 - page.right) * unit, unit: unit)
             let picture = Picture(art: art, y: span.lowerBound - page.top * height, height: height, slices: slices)
-            let paper = CGRect(x: 0, y: span.lowerBound, width: pageRight, height: span.upperBound - span.lowerBound)
+            // A point in from the page's top and foot, so a curl never
+            // lifts the edge of the leather or the pages under it.
+            let paper = CGRect(x: 0, y: span.lowerBound + 1, width: pageRight, height: max(0, span.upperBound - span.lowerBound - 2))
             return Book(area: size, safeTop: safeTop, safeBottom: safeBottom, openBook: false, picture: picture, paper: paper,
                         headTop: nil, footLimit: nil, outerRoom: 0, gutterRoom: 0)
         }
