@@ -43,6 +43,7 @@ extension ReaderLayout {
     /// keep the same text width, so one pagination serves either side.
     func spreadPage(left: Bool) -> ReaderLayout {
         var page = self
+        page.sceneArea = sceneArea ?? size
         page.size.width = (size.width / 2).rounded(.down)
         let outer = max(safeArea.left, safeArea.right)
         page.safeArea.left = left ? outer : 0

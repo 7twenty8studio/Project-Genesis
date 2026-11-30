@@ -8,25 +8,53 @@ struct ReaderLayout: Equatable {
     var style: ReaderStyle
     var margins: ReaderMargins
 
+    /// The whole reading area when this layout is one page of a two-page
+    /// spread (`spreadPage`), so a scene drawn across both pages is measured
+    /// as it's drawn; nil otherwise.
+    var sceneArea: CGSize? = nil
+
     /// Space above and below the text for the running head and page footer.
     /// Tall enough that the floating reader controls (shown on a tap) sit
     /// in the margin above the first line rather than over it.
     static let headHeight: CGFloat = 56
     static let footHeight: CGFloat = 36
+    /// The running head's and footer's height, and where the running head
+    /// sits under the top of the safe area.
+    static let chromeLabelHeight: CGFloat = 20
+    static let headOffset: CGFloat = 10
 
     var textInsets: UIEdgeInsets {
         let side = margins.inset(forWidth: size.width)
         return UIEdgeInsets(
-            top: safeArea.top + Self.headHeight,
+            top: max(safeArea.top + Self.headHeight, headerY + Self.headHeight - Self.headOffset),
             left: side + safeArea.left,
-            bottom: safeArea.bottom + Self.footHeight + sceneFootRoom,
+            bottom: max(safeArea.bottom + Self.footHeight, size.height - footerY + Self.footHeight - 28) + sceneFootRoom,
             right: max(side, sceneRightRoom) + safeArea.right
         )
     }
 
+    /// Where the running head's label goes: under the top of the safe area,
+    /// or in Leather Bound's open book under the rules at the top of the
+    /// pages (`LeatherBound.headTop`).
+    var headerY: CGFloat {
+        let standard = safeArea.top + Self.headOffset
+        guard style.theme.scene == .leather,
+              let top = LeatherBound.headTop(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom) else { return standard }
+        return max(standard, top)
+    }
+
+    /// Where the footer's label goes: above the bottom of the safe area, or
+    /// in Leather Bound's open book above the rules at the foot of the pages.
+    var footerY: CGFloat {
+        let standard = size.height - safeArea.bottom - 28
+        guard style.theme.scene == .leather,
+              let limit = LeatherBound.footLimit(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom) else { return standard }
+        return min(standard, limit - Self.chromeLabelHeight)
+    }
+
     /// Leather Bound keeps the words off its gilt fore-edge (`LeatherBound.rightRoom`).
     var sceneRightRoom: CGFloat {
-        style.theme.scene == .leather ? LeatherBound.rightRoom(in: size) : 0
+        style.theme.scene == .leather ? LeatherBound.rightRoom(in: sceneArea ?? size) : 0
     }
 
     /// Forest, Ocean and Hearth keep the last lines above their swells and

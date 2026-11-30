@@ -1165,8 +1165,8 @@ final class ReaderPageViewController: UIViewController {
         // bottom means a rounding difference can never clip the last line.
         textView.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.bounds.height + layout.style.fontSize)
         let insets = layout.textInsets
-        headerLabel.frame = CGRect(x: insets.left, y: layout.safeArea.top + 10, width: view.bounds.width - insets.left - insets.right, height: 20)
-        footerLabel.frame = CGRect(x: insets.left, y: view.bounds.height - layout.safeArea.bottom - 28, width: view.bounds.width - insets.left - insets.right, height: 20)
+        headerLabel.frame = CGRect(x: insets.left, y: layout.headerY, width: view.bounds.width - insets.left - insets.right, height: ReaderLayout.chromeLabelHeight)
+        footerLabel.frame = CGRect(x: insets.left, y: layout.footerY, width: view.bounds.width - insets.left - insets.right, height: ReaderLayout.chromeLabelHeight)
         let shadeWidth: CGFloat = 28
         CATransaction.begin()
         CATransaction.setDisableActions(true)

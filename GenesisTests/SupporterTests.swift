@@ -161,6 +161,22 @@ struct SupporterTests {
         #expect(abs(centre - Self.iPadSideways.width / 2) < 0.5)
     }
 
+    @Test func theRunningHeadAndPageNumberStayOffTheBooksRules() {
+        for (safeTop, safeBottom) in [(CGFloat(24), CGFloat(20)), (0, 0)] {
+            let art = LeatherBound.artFrame(in: Self.iPadSideways, safeTop: safeTop, safeBottom: safeBottom)
+            let ruleBottom = art.minY + art.height * LeatherBound.wideHeadRuleBottom
+            let footRule = art.minY + art.height * LeatherBound.wideFootRuleTop
+            let head = LeatherBound.headTop(in: Self.iPadSideways, safeTop: safeTop, safeBottom: safeBottom) ?? 0
+            let foot = LeatherBound.footLimit(in: Self.iPadSideways, safeTop: safeTop, safeBottom: safeBottom) ?? .infinity
+            #expect(head > ruleBottom)
+            #expect(foot < footRule)
+        }
+        let tallHead = LeatherBound.headTop(in: Self.phone, safeTop: 47, safeBottom: 34)
+        let tallFoot = LeatherBound.footLimit(in: Self.phone, safeTop: 47, safeBottom: 34)
+        #expect(tallHead == nil)
+        #expect(tallFoot == nil)
+    }
+
     @Test func theGlintSweepsThenRests() {
         let start = LeatherBound.glint(at: 0)
         let middle = LeatherBound.glint(at: LeatherBound.glintSweep / 2)
