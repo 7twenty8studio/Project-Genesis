@@ -488,7 +488,7 @@ private struct LeatherMotionLayer: View {
                 }
             }
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: book.area.width, height: book.area.height)
     }
 }
 
