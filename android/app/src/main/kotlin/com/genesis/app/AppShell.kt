@@ -103,6 +103,7 @@ fun AppShell(
     var studyLibraryOpen by rememberSaveable { mutableStateOf(false) }
     var biblesOpen by rememberSaveable { mutableStateOf(false) }
     var feedbackOpen by rememberSaveable { mutableStateOf(false) }
+    var feedbackRepliesOpen by rememberSaveable { mutableStateOf(false) }
     var settingsAmbient by rememberSaveable { mutableStateOf(false) }
     var groupToOpen by rememberSaveable { mutableStateOf<String?>(null) }
     var sermonsNew by rememberSaveable { mutableStateOf(false) }
@@ -238,6 +239,9 @@ fun AppShell(
             GenesisLink.Insights -> {
                 settingsOpen = false
                 insightsOpen = true
+            }
+            GenesisLink.FeedbackReplies -> {
+                feedbackRepliesOpen = true
             }
             is GenesisLink.Sermon -> {
                 settingsOpen = false
@@ -461,6 +465,15 @@ fun AppShell(
         return
     }
 
+    if (feedbackRepliesOpen) {
+        androidx.activity.compose.BackHandler { feedbackRepliesOpen = false }
+        com.genesis.app.settings.FeedbackRepliesScreen(
+            onDone = { feedbackRepliesOpen = false },
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        )
+        return
+    }
+
     if (feedbackOpen) {
         androidx.activity.compose.BackHandler { feedbackOpen = false }
         com.genesis.app.settings.FeedbackScreen(
@@ -523,6 +536,7 @@ fun AppShell(
             showsGoals = features.shows(OptionalFeature.GOALS, flags),
             onBibles = { biblesOpen = true },
             onFeedback = { feedbackOpen = true },
+            onFeedbackReplies = { feedbackRepliesOpen = true },
             showsListening = features.shows(OptionalFeature.LISTEN, flags),
             onAmbient = if (features.shows(OptionalFeature.AMBIENT_SOUNDS, flags)) ({ settingsAmbient = true }) else null,
             offersYouVersionBibles = offersYouVersion,
@@ -620,6 +634,7 @@ fun AppShell(
                 onInsights = { insightsOpen = true },
                 onYearInReview = { yearOpen = true },
                 onGoals = { goalsOpen = true },
+                onFeedbackReplies = { feedbackRepliesOpen = true },
                 modifier = Modifier.fillMaxSize(),
             )
                 // Drawn edge to edge, so the ribbon hangs from the very top.

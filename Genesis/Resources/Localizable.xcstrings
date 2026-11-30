@@ -1870,6 +1870,22 @@
         }
       }
     },
+    "A notification when we reply": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una notificación cuando respondamos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma notificação quando respondermos"
+          }
+        }
+      }
+    },
     "A nudge only on days you haven't read yet, to keep your streak going, plus your plan, Memorize and Sunday sermon notes.": {
       "localizations": {
         "es": {
@@ -9511,6 +9527,22 @@
         }
       }
     },
+    "Feedback": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comentarios"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comentários"
+          }
+        }
+      }
+    },
     "Feedback can't be sent from this build. Please try again later.": {
       "localizations": {
         "es": {
@@ -12453,6 +12485,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se existir uma conta com esse e-mail, um link para redefinir a senha está a caminho."
+          }
+        }
+      }
+    },
+    "If we reply, we'll send you a notification, and you'll find it in Settings › Replies to Your Feedback.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si respondemos, te enviaremos una notificación y la encontrarás en Ajustes › Respuestas a tus comentarios."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se respondermos, enviaremos uma notificação, e você a encontrará em Ajustes › Respostas aos seus comentários."
+          }
+        }
+      }
+    },
+    "If we reply, you'll find it in Settings › Replies to Your Feedback on this iPhone.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si respondemos, la encontrarás en Ajustes › Respuestas a tus comentarios en este iPhone."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se respondermos, você a encontrará em Ajustes › Respostas aos seus comentários neste iPhone."
           }
         }
       }
@@ -17712,6 +17776,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ainda não há reflexões"
+          }
+        }
+      }
+    },
+    "No replies yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay respuestas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não há respostas"
           }
         }
       }
@@ -23416,6 +23496,38 @@
         }
       }
     },
+    "Replies in Versely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas en Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respostas no Versely"
+          }
+        }
+      }
+    },
+    "Replies to Your Feedback": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas a tus comentarios"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respostas aos seus comentários"
+          }
+        }
+      }
+    },
     "Report": {
       "localizations": {
         "es": {
@@ -26228,6 +26340,22 @@
         }
       }
     },
+    "Signed in, you can get a notification when a reply arrives. Choose it in Settings › Notifications.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu sesión iniciada, puedes recibir una notificación cuando llegue una respuesta. Elígelo en Ajustes › Notificaciones."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com sua conta conectada, você pode receber uma notificação quando chegar uma resposta. Escolha em Ajustes › Notificações."
+          }
+        }
+      }
+    },
     "Simple Outline": {
       "comment": "Sermon template",
       "localizations": {
@@ -28665,6 +28793,22 @@
         }
       }
     },
+    "Thank you for your feedback. Tap to read our reply.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias por tus comentarios. Toca para leer nuestra respuesta."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado pelo seu comentário. Toque para ler nossa resposta."
+          }
+        }
+      }
+    },
     "Thank you. The church's admins will review it.": {
       "localizations": {
         "es": {
@@ -29302,6 +29446,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "A comunidade do Versely"
+          }
+        }
+      }
+    },
+    "The Versely team replied": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El equipo de Versely respondió"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A equipe Versely respondeu"
           }
         }
       }
@@ -33144,6 +33304,22 @@
         }
       }
     },
+    "Versely team": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipo de Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipe Versely"
+          }
+        }
+      }
+    },
     "Versely uses Matthew Henry's Concise Commentary on the Whole Bible, a later abridgment of that work, and shows this edition complete, with nothing left out.": {
       "localizations": {
         "es": {
@@ -33495,6 +33671,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Água"
+          }
+        }
+      }
+    },
+    "We can answer your feedback": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya podemos responder a tus comentarios"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora podemos responder aos seus comentários"
+          }
+        }
+      }
+    },
+    "We replied to your feedback. Tap to read it.": {
+      "comment": "Push notification for a reply to feedback; ops.ts REPLY_PUSH_KEY",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondimos a tus comentarios. Toca para leer la respuesta."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respondemos ao seu comentário. Toque para ler."
           }
         }
       }
@@ -34238,6 +34447,38 @@
         }
       }
     },
+    "When the Versely team answers something you sent from Send Feedback while signed in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando el equipo de Versely responde algo que enviaste desde Enviar comentarios con tu sesión iniciada."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando a equipe Versely responde algo que você enviou em Enviar comentários com sua conta conectada."
+          }
+        }
+      }
+    },
+    "When the Versely team answers something you sent from Send Feedback, you'll find it here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando el equipo de Versely responda algo que enviaste desde Enviar comentarios, lo encontrarás aquí."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando a equipe Versely responder algo que você enviou em Enviar comentários, você encontrará aqui."
+          }
+        }
+      }
+    },
     "When this is on, people with the invite code ask to join and a moderator lets them in.": {
       "localizations": {
         "es": {
@@ -34298,6 +34539,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ao selecionar um versículo, suas cores favoritas e todas as ações ficam numa só fileira, e os versículos abaixo continuam à vista. Deslize-a para o lado, ou para cima para ver tudo."
+          }
+        }
+      }
+    },
+    "When you send feedback, the Versely team can now reply. You'll see it on Home and in Settings › Replies to Your Feedback.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando envías comentarios, el equipo de Versely ahora puede responder. Lo verás en Inicio y en Ajustes › Respuestas a tus comentarios."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando você envia comentários, a equipe Versely agora pode responder. Você verá em Início e em Ajustes › Respostas aos seus comentários."
           }
         }
       }
@@ -35908,6 +36165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você escreveu %1$lld anotações e %2$lld orações."
+          }
+        }
+      }
+    },
+    "You wrote · %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribiste · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você escreveu · %@"
           }
         }
       }

@@ -1797,6 +1797,15 @@
     "send_encouragement": "Send encouragement",
     "add_a_comment": "Add a comment",
     "guidelines_community_intro": "Before you post, please agree to keep the community a safe, encouraging place for everyone.",
-    "guidelines_community_footer": "Posts are public to everyone signed in to Versely. You can block anyone, and report any post or comment."
+    "guidelines_community_footer": "Posts are public to everyone signed in to Versely. You can block anyone, and report any post or comment.",
+    "feedback_reply_note": "If we reply, you'll find it on Home and in Settings › Replies to Your Feedback.",
+    "feedback_replies": "Replies to Your Feedback",
+    "feedback_replies_empty_title": "No replies yet",
+    "feedback_replies_empty_message": "When the Versely team answers something you sent from Send Feedback, you'll find it here.",
+    "feedback_you_wrote": "You wrote · %@",
+    "feedback_versely_team": "Versely team",
+    "feedback_reply_new": "New",
+    "feedback_team_replied": "The Versely team replied",
+    "feedback_reply_card_message": "Thank you for your feedback. Tap to read our reply."
   }
 }

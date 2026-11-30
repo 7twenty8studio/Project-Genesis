@@ -179,6 +179,8 @@ enum GenesisLink {
     static let continueReading = URL(string: "\(scheme)://read")!
     static let sermons = URL(string: "\(scheme)://sermons")!
     static let insights = URL(string: "\(scheme)://insights")!
+    /// Replies to the person's feedback (the reply push, VRS-25).
+    static let feedbackReplies = URL(string: "\(scheme)://feedback")!
     /// A church's published sermon (the guest web page's "Open in Versely").
     static func sermon(_ slug: String) -> URL { URL(string: "\(scheme)://sermon/\(slug)")! }
     /// The app's Home tab (locked Premium widgets open here; the router has

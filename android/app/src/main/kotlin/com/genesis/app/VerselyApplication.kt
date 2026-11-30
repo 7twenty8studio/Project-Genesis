@@ -105,6 +105,9 @@ class VerselyApplication : Application() {
 
     /** Settings › Notifications. */
     val notifications: NotificationPreferences by lazy { NotificationPreferences(this) }
+
+    /** Replies to the person's feedback (VRS-25). */
+    val feedbackReplies: com.genesis.app.settings.FeedbackReplies by lazy { com.genesis.app.settings.FeedbackReplies(this, account) }
     private var remindersFollowed = false
 
     /**

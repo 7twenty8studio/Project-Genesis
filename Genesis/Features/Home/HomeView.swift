@@ -33,6 +33,7 @@ struct HomeView: View {
     /// A milestone to celebrate (Goals & Milestones).
     @State private var milestone: Milestone?
     @Environment(GoalPreferences.self) private var goals
+    @Environment(FeedbackReplies.self) private var feedbackReplies
 
     var body: some View {
         @Bindable var router = router
@@ -40,6 +41,11 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     greeting
+                    // A reply to the person's feedback, until it's read (VRS-25).
+                    if feedbackReplies.unseenCount > 0 {
+                        FeedbackReplyCard()
+                            .transition(.opacity)
+                    }
                     if features.isOn(.goals), let milestone {
                         MilestoneBanner(milestone: milestone) {
                             goals.markCelebrated([milestone.id])

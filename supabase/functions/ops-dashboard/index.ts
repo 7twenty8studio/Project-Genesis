@@ -5,13 +5,18 @@
 //   { action: "overview" }                      → { items, sources, metrics, email, generatedAt }
 //   { action: "update", source, id, status?, priority?, note? }
 //                                               → saves triage (priority null = back to automatic)
+//   { action: "reply", id, message, email? }    → answers in-app feedback (VRS-25):
+//                                               saved for the app, pushed when allowed,
+//                                               emailed when asked and an address is on file
+//                                               → { ok, reply, pushed, emailed, emailSkipped? }
 //   { action: "testEmail" }                     → sends a test email through Resend
 //
 // Keys for Sentry, App Store Connect and Resend stay here as secrets; the
 // page never sees them.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { PRIORITIES, SOURCES } from "../_shared/ops.ts";
-import { collect, emailConfigured, metrics, sendEmail } from "../_shared/opsCollect.ts";
+import { pushConfigured, pushToAccounts } from "../_shared/apnsPush.ts";
+import { parseReplyRequest, PRIORITIES, replyEmail, replyPushPayload, SOURCES } from "../_shared/ops.ts";
+import { collect, emailConfigured, metrics, replyEmailConfigured, sendEmail, sendReplyEmail } from "../_shared/opsCollect.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -78,6 +83,79 @@ Deno.serve(async (req) => {
           if (feedbackError) throw feedbackError;
         }
         return json({ ok: true });
+      }
+      case "reply": {
+        const request = parseReplyRequest(body);
+        if ("error" in request) return json({ error: request.error }, 400);
+        const { data: feedback, error: feedbackError } = await admin
+          .from("app_feedback")
+          .select("id, user_id, contact_email, message, language, notify")
+          .eq("id", request.id)
+          .maybeSingle();
+        if (feedbackError) throw feedbackError;
+        if (!feedback) return json({ error: "Unknown feedback." }, 404);
+        const { data: reply, error: replyError } = await admin
+          .from("app_feedback_replies")
+          .insert({ feedback_id: feedback.id, message: request.message, sent_by: email })
+          .select("id, created_at")
+          .single();
+        if (replyError) throw replyError;
+        // Answered counts as seen (unless it's already resolved).
+        const { data: triage } = await admin.from("ops_items").select("status").eq("source", "feedback").eq("external_id", feedback.id).maybeSingle();
+        if (!triage || triage.status === "new") {
+          await admin.from("ops_items").upsert(
+            { source: "feedback", external_id: feedback.id, status: "seen", updated_at: new Date().toISOString() },
+            { onConflict: "source,external_id" },
+          );
+        }
+
+        let pushed = false;
+        if (feedback.user_id && feedback.notify === true && pushConfigured()) {
+          try {
+            const result = await pushToAccounts(admin, [feedback.user_id], replyPushPayload(feedback.id), "ops-dashboard reply");
+            pushed = result.sent > 0;
+          } catch (error) {
+            console.error("ops-dashboard: reply push failed", error);
+          }
+        }
+
+        let emailed = false;
+        let emailSkipped: string | undefined;
+        if (request.email) {
+          let address: string | undefined = feedback.contact_email?.trim() || undefined;
+          if (!address && feedback.user_id) {
+            const { data: account } = await admin.auth.admin.getUserById(feedback.user_id);
+            address = account?.user?.email ?? undefined;
+          }
+          if (!address) {
+            emailSkipped = "no_address";
+          } else if (!replyEmailConfigured()) {
+            emailSkipped = "not_configured";
+          } else {
+            try {
+              const mail = replyEmail(request.message, feedback.message ?? "", feedback.language);
+              emailed = await sendReplyEmail(address, mail.subject, mail.html, mail.text);
+            } catch (error) {
+              console.error("ops-dashboard: reply email failed", error);
+              emailSkipped = "failed";
+            }
+          }
+        }
+
+        const stamp = new Date().toISOString();
+        if (pushed || emailed) {
+          await admin
+            .from("app_feedback_replies")
+            .update({ ...(pushed ? { pushed_at: stamp } : {}), ...(emailed ? { emailed_at: stamp } : {}) })
+            .eq("id", reply.id);
+        }
+        return json({
+          ok: true,
+          reply: { id: reply.id, createdAt: reply.created_at, message: request.message, sentBy: email, pushed, emailed },
+          pushed,
+          emailed,
+          ...(emailSkipped ? { emailSkipped } : {}),
+        });
       }
       case "testEmail": {
         const sent = await sendEmail(

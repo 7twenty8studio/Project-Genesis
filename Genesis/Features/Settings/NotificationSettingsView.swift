@@ -9,6 +9,7 @@ struct NotificationSettingsView: View {
     @Environment(FeaturePreferences.self) private var features
     @Environment(FeatureFlagService.self) private var flags
     @Environment(EntitlementService.self) private var entitlements
+    @Environment(FeedbackReplies.self) private var feedbackReplies
     @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -55,6 +56,10 @@ struct NotificationSettingsView: View {
                     section(String(localized: "Your Bible Life"), kinds: activityKinds)
                     if features.shows(.together, flags: flags) {
                         section(String(localized: "Groups"), kinds: groupKinds)
+                    }
+                    // Once something was sent from Send Feedback (VRS-25).
+                    if feedbackReplies.hasSentFeedback {
+                        section(String(localized: "Feedback"), kinds: [.feedbackReplies])
                     }
                 }
             }
@@ -167,7 +172,7 @@ struct NotificationSettingsView: View {
             // Now allowed: put this week's reminders on the schedule.
             notifications.setAllowsNotifications(notifications.allowsNotifications)
         }
-        if notifications.allows(.groups) || notifications.allows(.nudges) { await PushNotifications.shared.enable() }
+        if notifications.allows(.groups) || notifications.allows(.nudges) || notifications.allows(.feedbackReplies) { await PushNotifications.shared.enable() }
     }
 
     private func openSystemSettings() {

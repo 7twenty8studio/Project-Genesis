@@ -55,6 +55,15 @@ To add someone else, add their email (lower case) as a row in `public.ops_admins
    - `OPS_DASHBOARD_URL`: `https://YOUR-DOMAIN/admin`, for the button in emails
    - `OPS_EMAIL_FROM` (optional): e.g. `Versely Alerts <alerts@YOUR-DOMAIN>` once you verify your domain in Resend. Until then the default `onboarding@resend.dev` can only send to the address you signed up to Resend with.
 3. On the dashboard, use **Send test email**.
+4. Replies to feedback by email (VRS-25, optional): Studio OS's Reply box can
+   also email the sender when an address is on file (the one typed in Send
+   Feedback, or the account's). Add these secrets once your domain is
+   verified in Resend; without them replies still reach the app and the push:
+   - `FEEDBACK_EMAIL_FROM`: e.g. `Versely <hello@YOUR-DOMAIN>`
+   - `FEEDBACK_REPLY_TO` (optional): where people's answers to that email go.
+
+   Apple accounts that chose Hide My Email need the sending domain registered
+   with Apple (APPLE_SETUP.md, Sign in with Apple for Email Communication).
 
 When emails go out:
 - **Urgent items are emailed once, within five minutes.** Urgent means:

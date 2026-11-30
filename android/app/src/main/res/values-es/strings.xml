@@ -1797,4 +1797,13 @@
     <string name="add_a_comment">Añade un comentario</string>
     <string name="guidelines_community_intro">Antes de publicar, acepta mantener la comunidad como un lugar seguro y alentador para todos.</string>
     <string name="guidelines_community_footer">Las publicaciones son visibles para todos los que iniciaron sesión en Versely. Puedes bloquear a cualquiera y reportar cualquier publicación o comentario.</string>
+    <string name="feedback_reply_note">Si respondemos, la encontrarás en Inicio y en Ajustes › Respuestas a tus comentarios.</string>
+    <string name="feedback_replies">Respuestas a tus comentarios</string>
+    <string name="feedback_replies_empty_title">Aún no hay respuestas</string>
+    <string name="feedback_replies_empty_message">Cuando el equipo de Versely responda algo que enviaste desde Enviar comentarios, lo encontrarás aquí.</string>
+    <string name="feedback_you_wrote">Escribiste · %s</string>
+    <string name="feedback_versely_team">Equipo de Versely</string>
+    <string name="feedback_reply_new">Nuevo</string>
+    <string name="feedback_team_replied">El equipo de Versely respondió</string>
+    <string name="feedback_reply_card_message">Gracias por tus comentarios. Toca para leer nuestra respuesta.</string>
 </resources>

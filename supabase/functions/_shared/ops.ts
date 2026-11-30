@@ -30,6 +30,28 @@ export interface OpsItem {
   alertedAt?: string;
   /** The priority someone chose by hand, if any (overrides the rules). */
   priorityOverride?: Priority;
+  /** In-app feedback: the replies sent so far, oldest first (VRS-25). */
+  replies?: FeedbackReply[];
+  /** In-app feedback: how a reply can reach the sender (never their address). */
+  reach?: FeedbackReach;
+}
+
+export interface FeedbackReply {
+  id: string;
+  createdAt: string;
+  message: string;
+  sentBy: string | null;
+  pushed: boolean;
+  emailed: boolean;
+}
+
+export interface FeedbackReach {
+  /** Shown in Versely (sent signed in, or with the device's reply key). */
+  app: boolean;
+  /** A push notification is possible (signed in, and they allowed one). */
+  push: boolean;
+  /** An email address is on file (typed in the form, or the account's). */
+  email: boolean;
 }
 
 export interface TriageRow {
@@ -81,6 +103,20 @@ export interface FeedbackRow {
   language: string | null;
   context: string | null;
   resolved: boolean | null;
+  /** VRS-25; absent before the feedback_replies migration. */
+  user_id?: string | null;
+  reply_key?: string | null;
+  notify?: boolean | null;
+}
+
+export interface FeedbackReplyRow {
+  id: string;
+  feedback_id: string;
+  created_at: string;
+  message: string;
+  sent_by: string | null;
+  pushed_at: string | null;
+  emailed_at: string | null;
 }
 
 export function classifyFeedback(category: string, message: string): { priority: Priority; reason: string } {
@@ -125,7 +161,110 @@ export function feedbackItem(row: FeedbackRow): OpsItem {
       language: row.language, context: row.context, contact: row.contact_email,
     },
     status: row.resolved ? "resolved" : "new",
+    reach: feedbackReach(row),
   };
+}
+
+/** How a reply can reach the person who sent this feedback. */
+export function feedbackReach(row: Pick<FeedbackRow, "user_id" | "reply_key" | "notify" | "contact_email">): FeedbackReach {
+  const signedIn = Boolean(row.user_id);
+  return {
+    app: signedIn || Boolean(row.reply_key),
+    push: signedIn && row.notify === true,
+    // A signed-in sender's account email is on file too.
+    email: Boolean(row.contact_email?.trim()) || signedIn,
+  };
+}
+
+/** Attaches each feedback item's replies (oldest first). */
+export function withReplies(items: OpsItem[], rows: FeedbackReplyRow[]): OpsItem[] {
+  const byFeedback = new Map<string, FeedbackReply[]>();
+  for (const row of [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+    const list = byFeedback.get(row.feedback_id) ?? [];
+    list.push({
+      id: row.id, createdAt: row.created_at, message: row.message, sentBy: row.sent_by,
+      pushed: Boolean(row.pushed_at), emailed: Boolean(row.emailed_at),
+    });
+    byFeedback.set(row.feedback_id, list);
+  }
+  return items.map((item) => (item.source === "feedback" ? { ...item, replies: byFeedback.get(item.id) ?? [] } : item));
+}
+
+// MARK: Replies to feedback (VRS-25)
+
+export const REPLY_MAX = 2000;
+
+/** Reads { id, message, email? } for ops-dashboard's "reply" action. */
+export function parseReplyRequest(body: unknown): { id: string; message: string; email: boolean } | { error: string } {
+  const b = (body ?? {}) as { id?: unknown; message?: unknown; email?: unknown };
+  if (typeof b.id !== "string" || !/^[0-9a-f-]{36}$/i.test(b.id)) return { error: "Unknown feedback." };
+  const message = typeof b.message === "string" ? b.message.replace(/\r\n?/g, "\n").trim() : "";
+  if (!message) return { error: "Write a reply first." };
+  if (message.length > REPLY_MAX) return { error: `Keep the reply under ${REPLY_MAX} characters.` };
+  return { id: b.id.toLowerCase(), message, email: b.email === true };
+}
+
+/** The app's own sentence for the push (a key in its string catalog, so the
+ *  person reads it in their language). Keep it in FeedbackReplies.swift. */
+export const REPLY_PUSH_KEY = "We replied to your feedback. Tap to read it.";
+export const REPLY_LINK = "versely://feedback";
+
+export function replyPushPayload(feedbackID: string): Record<string, unknown> {
+  return {
+    aps: {
+      alert: { title: "Versely", "loc-key": REPLY_PUSH_KEY },
+      sound: "default",
+      "thread-id": "feedback-replies",
+    },
+    link: REPLY_LINK,
+    versely: { feedbackID },
+  };
+}
+
+type ReplyLanguage = "en" | "es" | "pt";
+
+const REPLY_EMAIL_TEXT: Record<ReplyLanguage, { subject: string; intro: string; wrote: string; inApp: string; signoff: string }> = {
+  en: {
+    subject: "Versely: a reply to your feedback",
+    intro: "Thank you for writing to us. Here's our reply:",
+    wrote: "You wrote:",
+    inApp: "You can read this in Versely too: Settings › Replies to Your Feedback.",
+    signoff: "The Versely team",
+  },
+  es: {
+    subject: "Versely: una respuesta a tus comentarios",
+    intro: "Gracias por escribirnos. Esta es nuestra respuesta:",
+    wrote: "Nos escribiste:",
+    inApp: "También puedes leerla en Versely: Ajustes › Respuestas a tus comentarios.",
+    signoff: "El equipo de Versely",
+  },
+  pt: {
+    subject: "Versely: uma resposta ao seu comentário",
+    intro: "Obrigado por nos escrever. Esta é a nossa resposta:",
+    wrote: "Você escreveu:",
+    inApp: "Você também pode ler no Versely: Ajustes › Respostas aos seus comentários.",
+    signoff: "Equipe Versely",
+  },
+};
+
+export function replyLanguage(language: string | null | undefined): ReplyLanguage {
+  const code = (language ?? "").toLowerCase().slice(0, 2);
+  return code === "es" || code === "pt" ? code : "en";
+}
+
+/** The email for a reply, in the language the feedback was sent in. */
+export function replyEmail(reply: string, original: string, language: string | null | undefined): { subject: string; html: string; text: string } {
+  const t = REPLY_EMAIL_TEXT[replyLanguage(language)];
+  const quoted = clip(original.trim(), 600);
+  const paragraphs = (text: string) => escapeHTML(text).split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px">${p.replace(/\n/g, "<br>")}</p>`).join("");
+  const html = `<div style="font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#2b2420;max-width:560px">`
+    + `<p style="margin:0 0 12px">${escapeHTML(t.intro)}</p>`
+    + `<div style="margin:0 0 18px">${paragraphs(reply)}</div>`
+    + (quoted ? `<p style="margin:0 0 6px;color:#7a6c62">${escapeHTML(t.wrote)}</p><blockquote style="margin:0 0 18px;padding:0 0 0 12px;border-left:3px solid #d9cbbd;color:#7a6c62">${paragraphs(quoted)}</blockquote>` : "")
+    + `<p style="margin:0 0 12px;color:#7a6c62">${escapeHTML(t.inApp)}</p>`
+    + `<p style="margin:0">${escapeHTML(t.signoff)}</p></div>`;
+  const text = [t.intro, "", reply, "", ...(quoted ? [t.wrote, quoted.split("\n").map((l) => `> ${l}`).join("\n"), ""] : []), t.inApp, "", t.signoff].join("\n");
+  return { subject: t.subject, html, text };
 }
 
 // MARK: Content reports (public.content_reports)

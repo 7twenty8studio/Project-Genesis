@@ -140,7 +140,7 @@ enum NotificationPlanner {
                         body: anniversary.body,
                         link: GenesisLink.prayer
                     ))
-                case .prayer, .groups, .nudges:
+                case .prayer, .groups, .nudges, .feedbackReplies:
                     continue
                 }
             }

@@ -33,6 +33,8 @@ enum FeedbackCategory: String, CaseIterable, Identifiable, Sendable {
 struct FeedbackView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ReaderViewModel.self) private var reader
+    @Environment(FeedbackReplies.self) private var feedbackReplies
+    @Environment(NotificationPreferences.self) private var notifications
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -60,6 +62,11 @@ struct FeedbackView: View {
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(palette.text)
                             Text("Your message was sent. Every report is read.")
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(palette.secondaryText)
+                            // Where an answer will arrive (VRS-25).
+                            Text(replyNote)
+                                .font(.footnote)
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(palette.secondaryText)
                         }
@@ -145,6 +152,19 @@ struct FeedbackView: View {
         let device: String?
         let language: String
         let context: String?
+        /// This device's reply key, so a reply can find its way back (VRS-25).
+        var reply_key: String?
+        /// A reply may be pushed (signed in, and wanted in Settings › Notifications).
+        var notify: Bool?
+    }
+
+    /// Where a reply will show, said after sending.
+    private var replyNote: String {
+        if auth.isSignedIn, notifications.allows(.feedbackReplies) {
+            String(localized: "If we reply, we'll send you a notification, and you'll find it in Settings › Replies to Your Feedback.")
+        } else {
+            String(localized: "If we reply, you'll find it in Settings › Replies to Your Feedback on this iPhone.")
+        }
     }
 
     private func send() async {
@@ -164,14 +184,30 @@ struct FeedbackView: View {
             os_version: includesDetails ? UIDevice.current.systemVersion : nil,
             device: includesDetails ? Self.deviceModel : nil,
             language: AppLanguage.code,
-            context: includesDetails ? "\(reader.translation.id) \(reader.chapterID.description(in: "en"))" : nil
+            context: includesDetails ? "\(reader.translation.id) \(reader.chapterID.description(in: "en"))" : nil,
+            reply_key: feedbackReplies.replyKey().uuidString.lowercased(),
+            notify: auth.isSignedIn && notifications.allows(.feedbackReplies)
         )
         do {
             var token: String?
             if auth.isSignedIn { token = try? await auth.accessToken() }
-            let body = try JSONEncoder().encode([row])
-            _ = try await client.send("POST", path: "rest/v1/app_feedback", body: body, prefer: "return=minimal", accessToken: token)
+            do {
+                let body = try JSONEncoder().encode([row])
+                _ = try await client.send("POST", path: "rest/v1/app_feedback", body: body, prefer: "return=minimal", accessToken: token)
+            } catch let SupabaseError.http(status, message) where status == 400 && (message.contains("reply_key") || message.contains("notify")) {
+                // A server without replies yet (before migration 20261201000000): send it as before.
+                var legacy = row
+                legacy.reply_key = nil
+                legacy.notify = nil
+                let body = try JSONEncoder().encode([legacy])
+                _ = try await client.send("POST", path: "rest/v1/app_feedback", body: body, prefer: "return=minimal", accessToken: token)
+            }
             withAnimation(Motion.change(reduceMotion: reduceMotion)) { sent = true }
+            // A reply can be pushed: keep this device registered (asks once).
+            if row.notify == true {
+                PushNotifications.shared.allowsGroupAnnouncements = true
+                await PushNotifications.shared.enable()
+            }
         } catch {
             errorMessage = String(localized: "Your message couldn't be sent. Check your connection and try again.")
         }
