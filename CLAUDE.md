@@ -1005,6 +1005,22 @@ shares; README.md has the architecture.
   Notes and Commentary tabs), Library's toolbar (`StudyResourcesView`) and
   BDB/LSJ sections in `LexiconEntryView`.
 
+## Rating prompt (VRS-23)
+- Only the store's own prompt (`requestReview`; Play's in-app review on
+  Android), never a question of ours first (5.6.1; Google forbids review
+  gating), never tied to rewards. `ReviewPromptRule` (pure; shared cases in
+  fixtures/review_prompt.json, Android `ReviewPromptRule.kt`): 7+ days in
+  use, 5+ reading days, once per app version (MARKETING_VERSION, not the
+  build) on this device, 30+ days apart; a new phone or reinstall starts
+  fresh (owner, 30 November 2026; nothing on the server). Good moments call
+  `ReviewPrompter.shared.goodMoment()`: a chapter or plan day finished
+  (`ChapterMoments`), a milestone banner, a prayer marked answered;
+  `ReviewPromptPresenter` (RootView `.reviewPrompts`, Android
+  `ReviewPromptPresenter` in AppShell) asks 1.5 s later unless setup, the
+  morning welcome, the background or listening. Settings › Rate Versely
+  (App Store id 6822881349, write-review link) counts as asked. Never in UI
+  tests.
+
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"
   (master; off silences everything, each choice kept) and one switch per

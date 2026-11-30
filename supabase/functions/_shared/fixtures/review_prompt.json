@@ -1,0 +1,13 @@
+{
+  "about": "When Versely may show the store's rating prompt (VRS-23). ReviewPromptRule on iPhone, ReviewPromptRule.kt on Android. Days are whole days; lastAskedDaysAgo null = never asked here.",
+  "rules": { "minimumDaysInUse": 7, "minimumReadingDays": 5, "daysBetweenAsks": 30 },
+  "cases": [
+    { "name": "a week in, five reading days, never asked", "version": "1.1", "lastAskedVersion": null, "daysInUse": 7, "readingDays": 5, "lastAskedDaysAgo": null, "ask": true },
+    { "name": "too new", "version": "1.1", "lastAskedVersion": null, "daysInUse": 6, "readingDays": 6, "lastAskedDaysAgo": null, "ask": false },
+    { "name": "not enough reading days", "version": "1.1", "lastAskedVersion": null, "daysInUse": 30, "readingDays": 4, "lastAskedDaysAgo": null, "ask": false },
+    { "name": "already asked in this version", "version": "1.1", "lastAskedVersion": "1.1", "daysInUse": 200, "readingDays": 100, "lastAskedDaysAgo": 90, "ask": false },
+    { "name": "new version, long enough since", "version": "1.2", "lastAskedVersion": "1.1", "daysInUse": 200, "readingDays": 100, "lastAskedDaysAgo": 30, "ask": true },
+    { "name": "new version, asked too recently", "version": "1.2", "lastAskedVersion": "1.1", "daysInUse": 200, "readingDays": 100, "lastAskedDaysAgo": 29, "ask": false },
+    { "name": "a new phone starts fresh", "version": "1.2", "lastAskedVersion": null, "daysInUse": 8, "readingDays": 5, "lastAskedDaysAgo": null, "ask": true }
+  ]
+}

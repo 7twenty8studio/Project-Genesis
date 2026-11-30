@@ -126,6 +126,7 @@ struct PrayerEditorView: View {
                 .accessibilityIdentifier("prayer.prayed")
                 Button {
                     StudyStore(context: modelContext).markAnswered(prayer, note: answerNote)
+                    ReviewPrompter.shared.goodMoment()
                 } label: {
                     Label("Mark as Answered", systemImage: "checkmark.seal")
                 }

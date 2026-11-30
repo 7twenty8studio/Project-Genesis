@@ -21691,6 +21691,22 @@
         }
       }
     },
+    "Rate Versely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calificar Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaliar o Versely"
+          }
+        }
+      }
+    },
     "Read": {
       "comment": "Section title: chapters to read",
       "localizations": {
