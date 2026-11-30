@@ -81,6 +81,31 @@ enum LeatherBound {
         usesWide(size) ? 0 : foreEdge + foreEdgeGap
     }
 
+    /// The open book's double rules across the top and foot of its pages,
+    /// as shares of the wide picture's height (make_leather.py). The tall
+    /// page has none.
+    static let wideHeadRuleBottom: CGFloat = 0.0505
+    static let wideFootRuleTop: CGFloat = 0.8800
+    /// Room kept between a rule and the running head or page number.
+    static let ruleGap: CGFloat = 8
+
+    /// The highest the running head may sit on a wide area: under the
+    /// book's rules at the top of its pages, never on them. Nil on a tall
+    /// area (no rules there).
+    static func headTop(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGFloat? {
+        guard usesWide(size) else { return nil }
+        let art = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+        return (art.minY + art.height * wideHeadRuleBottom + ruleGap).rounded(.up)
+    }
+
+    /// The lowest the page number's bottom may reach on a wide area: above
+    /// the rules at the foot of its pages. Nil on a tall area.
+    static func footLimit(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGFloat? {
+        guard usesWide(size) else { return nil }
+        let art = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+        return (art.minY + art.height * wideFootRuleTop - ruleGap).rounded(.down)
+    }
+
     /// The page's frame on the area (in points), for tests and the shade.
     static func pageFrame(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGRect {
         let art = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
