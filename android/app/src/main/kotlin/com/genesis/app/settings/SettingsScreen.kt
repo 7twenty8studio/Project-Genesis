@@ -182,6 +182,12 @@ fun SettingsScreen(
                             colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                         )
                     }
+                    Divider_()
+                    Row_(
+                        stringResource(R.string.reset_rating_prompt),
+                        onClick = { com.genesis.app.review.ReviewPrompter.resetTestRecord(context) },
+                        icon = "★",
+                    )
                 }
             }
 

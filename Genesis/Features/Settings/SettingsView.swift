@@ -195,10 +195,16 @@ struct SettingsView: View {
                         Toggle("Test as Premium", isOn: Binding(get: { entitlements.isTestingPremium }, set: { entitlements.isTestingPremium = $0 }))
                             .tint(palette.accent)
                             .accessibilityIdentifier("settings.testPremium")
+                        Button {
+                            ReviewPrompter.shared.resetTestRecord()
+                        } label: {
+                            Text(verbatim: "Reset Rating Prompt")
+                        }
+                        .accessibilityIdentifier("settings.resetReviewPrompt")
                     } header: {
                         Text(verbatim: "Developer")
                     } footer: {
-                        Text(verbatim: "Development builds only: turns on every Premium feature without a purchase. Release builds don't include this switch.")
+                        Text(verbatim: "Development builds only: turns on every Premium feature without a purchase, and lets the rating prompt ask again (it keeps its own record here, apart from the App Store's). Release builds don't include these.")
                     }
                     .listRowBackground(palette.surface)
                     .foregroundStyle(palette.text)

@@ -1447,6 +1447,7 @@
     <string name="reset_to_defaults">Reset to Defaults</string>
     <string name="send_feedback">Send Feedback</string>
     <string name="rate_versely">Rate Versely</string>
+    <string name="reset_rating_prompt">Reset Rating Prompt</string>
     <string name="help_and_support">Help &amp; Support</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="theme_and_reading">Theme &amp; Reading</string>

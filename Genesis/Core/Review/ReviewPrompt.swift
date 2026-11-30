@@ -1,3 +1,4 @@
+import StoreKit
 import Foundation
 import Observation
 
@@ -35,6 +36,45 @@ struct ReviewPromptRecord: Codable, Equatable, Sendable {
     var lastAskedVersion: String?
 }
 
+/// Where this copy of Versely came from. Only App Store copies keep the real
+/// record; TestFlight and Xcode copies keep their own, so testing never uses
+/// up the App Store's ask (Apple shows nothing in TestFlight, VRS-27).
+enum ReviewBuild: Sendable, Equatable {
+    case appStore
+    case test
+
+    var recordKey: String {
+        switch self {
+        case .appStore: "review.record"
+        case .test: "review.record.test"
+        }
+    }
+
+    /// Xcode builds are DEBUG; TestFlight's app transaction is from the
+    /// sandbox. When StoreKit can't tell, it's treated as the App Store.
+    static func detect() async -> ReviewBuild {
+        #if DEBUG
+        return .test
+        #else
+        switch try? await AppTransaction.shared {
+        case .some(.verified(let transaction)), .some(.unverified(let transaction, _)):
+            return transaction.environment == .production ? .appStore : .test
+        case .none:
+            return .appStore
+        }
+        #endif
+    }
+
+    /// Until `detect()` answers.
+    static var assumed: ReviewBuild {
+        #if DEBUG
+        .test
+        #else
+        .appStore
+        #endif
+    }
+}
+
 /// Good moments call `goodMoment()`; RootView, which knows what's on screen,
 /// shows Apple's prompt when `request` changes and the rule allows it.
 /// Settings › Rate Versely counts as an answer for this version.
@@ -50,7 +90,8 @@ final class ReviewPrompter {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored let version: String
-    private static let recordKey = "review.record"
+    /// Set from `ReviewBuild.detect()` at launch (RootView).
+    @ObservationIgnored var build: ReviewBuild
 
     /// The App Store page's "Write a Review" link.
     static let writeReviewURL = URL(string: "https://apps.apple.com/app/id6822881349?action=write-review")!
@@ -59,8 +100,10 @@ final class ReviewPrompter {
         isEnabled: Bool = !ProcessInfo.processInfo.arguments.contains("-uiTesting"),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
-        version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+        build: ReviewBuild = .assumed
     ) {
+        self.build = build
         self.isEnabled = isEnabled
         self.defaults = defaults
         self.calendar = calendar
@@ -69,12 +112,12 @@ final class ReviewPrompter {
 
     var record: ReviewPromptRecord {
         get {
-            guard let data = defaults.data(forKey: Self.recordKey),
+            guard let data = defaults.data(forKey: build.recordKey),
                   let record = try? JSONDecoder().decode(ReviewPromptRecord.self, from: data) else { return ReviewPromptRecord() }
             return record
         }
         set {
-            if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: Self.recordKey) }
+            if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: build.recordKey) }
         }
     }
 
@@ -112,6 +155,13 @@ final class ReviewPrompter {
         current.lastAskedAt = now
         current.lastAskedVersion = version
         record = current
+        request = nil
+    }
+
+    /// Settings › Developer: forget this copy's asks (test copies only).
+    func resetTestRecord() {
+        guard build == .test else { return }
+        defaults.removeObject(forKey: build.recordKey)
         request = nil
     }
 

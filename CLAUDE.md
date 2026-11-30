@@ -1019,7 +1019,10 @@ shares; README.md has the architecture.
   `ReviewPromptPresenter` in AppShell) asks 1.5 s later unless setup, the
   morning welcome, the background or listening. Settings › Rate Versely
   (App Store id 6822881349, write-review link) counts as asked. Never in UI
-  tests.
+  tests. Only App Store / Play copies keep the real record (`ReviewBuild`,
+  from `AppTransaction`'s environment; Android: installed by Play); TestFlight,
+  Xcode and debug copies keep their own ("review.record.test"), reset from
+  Settings › Developer, so testing never uses up a version's ask (VRS-27).
 
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"

@@ -1446,6 +1446,7 @@
     <string name="reset_to_defaults">Restablecer valores predeterminados</string>
     <string name="send_feedback">Enviar comentarios</string>
     <string name="rate_versely">Calificar Versely</string>
+    <string name="reset_rating_prompt">Restablecer la solicitud de calificación</string>
     <string name="help_and_support">Ayuda y soporte</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="theme_and_reading">Tema y lectura</string>
