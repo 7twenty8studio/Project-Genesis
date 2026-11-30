@@ -31,7 +31,7 @@ struct BuiltChapter {
     let text: NSAttributedString
     /// Character offset of each verse's first character (its number, if shown).
     let verseOffsets: [VerseID: Int]
-    /// Where each verse's words are in `text` (`VerseWords`), for selecting
+    /// Where each verse's words are in `text` (`WordPositions`), for selecting
     /// and highlighting part of a verse.
     var verseWords: [VerseID: [NSRange]] = [:]
 
@@ -225,7 +225,7 @@ enum ChapterTextBuilder {
 
             // Where the verse's words are, before footnote markers go in
             // (then moved past them, `shifted`).
-            let wordsInVerse = VerseWords.ranges(in: text)
+            let wordsInVerse = WordPositions.ranges(in: text)
             var insertedMarkers: [(offset: Int, length: Int)] = []
 
             // Footnote markers, small letters in the accent colour, inserted
