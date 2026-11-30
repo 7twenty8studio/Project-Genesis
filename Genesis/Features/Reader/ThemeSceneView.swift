@@ -416,7 +416,7 @@ private struct LeatherMotionLayer: View {
             light.fill(
                 Path(CGRect(origin: .zero, size: size)),
                 with: .radialGradient(
-                    Gradient(colors: [warm.opacity(0.22 * strength), warm.opacity(0.09 * strength), warm.opacity(0)]),
+                    Gradient(colors: [warm.opacity(0.10 * strength), warm.opacity(0.04 * strength), warm.opacity(0)]),
                     center: point, startRadius: 0, endRadius: radius
                 )
             )
@@ -426,7 +426,7 @@ private struct LeatherMotionLayer: View {
             dusk.fill(
                 Path(CGRect(origin: .zero, size: size)),
                 with: .radialGradient(
-                    Gradient(colors: [Color.white.opacity(0), Color(red: 0.78, green: 0.66, blue: 0.5).opacity(0.30)]),
+                    Gradient(colors: [Color.white.opacity(0), Color(red: 0.78, green: 0.66, blue: 0.5).opacity(0.22)]),
                     center: point, startRadius: radius * 0.55, endRadius: radius * 1.6
                 )
             )
@@ -448,7 +448,7 @@ private struct LeatherMotionLayer: View {
                 let glow = LeatherBound.glintStrength(at: time)
                 let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
                 let gilt = context.resolve(Image(LeatherBound.usesWide(size) ? LeatherBound.wideGiltName : LeatherBound.tallGiltName))
-                let band = size.height * 0.28
+                let band = size.height * 0.22
                 let y = -band + (size.height + band * 2) * position
                 context.blendMode = .plusLighter
                 context.drawLayer { layer in
@@ -459,7 +459,7 @@ private struct LeatherMotionLayer: View {
                         with: .linearGradient(
                             Gradient(stops: [
                                 .init(color: warm.opacity(0), location: 0),
-                                .init(color: Color(red: 1, green: 0.96, blue: 0.84).opacity(glow), location: 0.5),
+                                .init(color: Color(red: 1, green: 0.96, blue: 0.84).opacity(0.75 * glow), location: 0.5),
                                 .init(color: warm.opacity(0), location: 1),
                             ]),
                             startPoint: CGPoint(x: 0, y: y - band), endPoint: CGPoint(x: size.width * 0.15, y: y + band)

@@ -33,8 +33,9 @@ enum LeatherBound {
     static let tallPageStart: CGFloat = 0.05
     static let widePage = Page(top: 0.0143, bottom: 0.9134, left: 0.0342, right: 0.9509)
 
-    /// How much of the gilt fore-edge shows down the right of a tall area.
-    static let foreEdge: CGFloat = 22
+    /// How much of the gilt fore-edge shows down the right of a tall area
+    /// (wide enough for the glint to read on a phone).
+    static let foreEdge: CGFloat = 30
     /// Room between the fore-edge and the words.
     static let foreEdgeGap: CGFloat = 12
 
@@ -122,8 +123,8 @@ enum LeatherBound {
 
     /// The glint's cycle: it sweeps down the gilt for `sweep` seconds, then
     /// rests until the cycle ends.
-    static let glintPeriod: Double = 6
-    static let glintSweep: Double = 3.5
+    static let glintPeriod: Double = 11
+    static let glintSweep: Double = 4.5
 
     /// How far down the area the glint is (0 at the top, 1 at the foot), or
     /// nil while it rests. Eased in and out, like light caught as the book
@@ -143,11 +144,11 @@ enum LeatherBound {
     }
 
     /// The candle-warm light over the page: slow breathing with a faint
-    /// flicker (0.7...1), strong enough to see (owner, 30 November 2026).
+    /// flicker (0.85...1).
     static func warmth(at time: Double) -> CGFloat {
         let breath = 0.5 + 0.5 * sin(time * 2 * .pi / 7.5)
         let flicker = 0.5 + 0.5 * sin(time * 2 * .pi / 1.9 + 0.8) * sin(time * 2 * .pi / 3.3)
-        return CGFloat(0.70 + 0.22 * breath + 0.08 * flicker)
+        return CGFloat(0.85 + 0.11 * breath + 0.04 * flicker)
     }
 
     /// Where the warm light is centred (shares of the area): high on the
@@ -160,15 +161,12 @@ enum LeatherBound {
         let x, y, speed, drift, radius, phase: CGFloat
     }
 
-    /// The brightest a mote gets, near the light's centre.
-    static let maxMoteOpacity: CGFloat = 0.55
-
-    /// Motes in the light, drifting slowly.
+    /// A few motes in the light, drifting slowly.
     static let motes: [Mote] = {
         var random = SeededRandom(seed: 83)
-        return (0..<22).map { _ in
+        return (0..<14).map { _ in
             Mote(x: random.next(), y: random.next() * 0.55, speed: 2 + random.next() * 4,
-                 drift: 4 + random.next() * 8, radius: 1.2 + random.next() * 1.4, phase: random.next() * .pi * 2)
+                 drift: 4 + random.next() * 8, radius: 0.7 + random.next() * 0.9, phase: random.next() * .pi * 2)
         }
     }()
 
@@ -184,6 +182,6 @@ enum LeatherBound {
         let dy = y / max(1, size.height) - centre.y
         let near = max(0, 1 - (dx * dx + dy * dy).squareRoot() / 0.45)
         let twinkle = 0.6 + 0.4 * CGFloat(sin(time * 0.9 + Double(mote.phase)))
-        return (CGPoint(x: x, y: y), maxMoteOpacity * near * twinkle)
+        return (CGPoint(x: x, y: y), 0.32 * near * twinkle)
     }
 }
