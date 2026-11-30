@@ -406,6 +406,24 @@ private func drawLeather(_ image: GraphicsContext.ResolvedImage, _ picture: Leat
         let width = slice.x.upperBound - slice.x.lowerBound
         guard high > low, width > 0 else { continue }
         let unit = width / (high - low)
+        let frame = CGRect(x: slice.x.lowerBound - low * unit, y: picture.y, width: unit, height: picture.height)
+        if slice.feather > 0, !slice.isMirrored {
+            // The picture carried on to the left, fading in over the slice
+            // before, so a cut is a soft blend rather than a break.
+            let start = slice.x.lowerBound - slice.feather
+            context.drawLayer { blend in
+                blend.clip(to: Path(CGRect(x: start, y: picture.y, width: slice.feather + 0.5, height: picture.height)))
+                blend.draw(image, in: frame)
+                blend.blendMode = .destinationIn
+                blend.fill(
+                    Path(CGRect(x: start, y: picture.y, width: slice.feather + 0.5, height: picture.height)),
+                    with: .linearGradient(
+                        Gradient(colors: [.black.opacity(0), .black]),
+                        startPoint: CGPoint(x: start, y: 0), endPoint: CGPoint(x: slice.x.lowerBound, y: 0)
+                    )
+                )
+            }
+        }
         var layer = context
         layer.clip(to: Path(CGRect(x: slice.x.lowerBound - 0.5, y: picture.y, width: width + 1, height: picture.height)))
         if slice.isMirrored {
@@ -415,7 +433,7 @@ private func drawLeather(_ image: GraphicsContext.ResolvedImage, _ picture: Leat
             layer.scaleBy(x: -1, y: 1)
             layer.translateBy(x: -middle, y: 0)
         }
-        layer.draw(image, in: CGRect(x: slice.x.lowerBound - low * unit, y: picture.y, width: unit, height: picture.height))
+        layer.draw(image, in: frame)
     }
 }
 

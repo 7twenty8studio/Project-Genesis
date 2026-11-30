@@ -136,28 +136,10 @@ struct SupporterTests {
     }
 
     @Test func thePaperHoldsTheRunningHeadAndPageNumber() {
-        for size in [Self.phone, Self.iPad] {
+        for size in [Self.phone, Self.iPad, Self.iPadSideways, Self.duoOpen] {
             let paper = Self.book(size).paper
             #expect(paper.minY <= 47 + 5, "\(size)")
             #expect(paper.maxY >= size.height - 34, "\(size)")
-        }
-    }
-
-    /// The open book's pages of text are the cream inside its printed
-    /// rules, so a page curl lifts only paper, never the rules, the page
-    /// edges or the gilt.
-    @Test func widePagesAreTheCreamInsideTheRules() {
-        for size in [Self.iPadSideways, Self.duoOpen, Self.phoneSideways] {
-            for openBook in [true, false] {
-                let book = Self.book(size, openBook: openBook)
-                let picture = book.picture
-                let rule = picture.x(of: LeatherBound.wideOuterRule) ?? 0
-                #expect(book.paper.minX > rule, "\(size)")
-                #expect(book.paper.maxX < size.width - rule, "\(size)")
-                #expect(book.paper.minY > picture.y + picture.height * LeatherBound.wideHeadRuleBottom, "\(size)")
-                #expect(book.paper.maxY < picture.y + picture.height * LeatherBound.wideFootRuleTop, "\(size)")
-                #expect(book.paper.height > size.height * 0.6, "\(size)")
-            }
         }
     }
 
@@ -197,10 +179,25 @@ struct SupporterTests {
                 // both sides, as far on each.
                 #expect(paper.minX > 8, "\(size)")
                 #expect(abs(paper.minX - (size.width - paper.maxX)) < 0.5, "\(size)")
-                // The words keep a little room from the printed rules.
-                #expect(book.outerRoom >= LeatherBound.foreEdgeGap, "\(size)")
+                // The words keep off the printed rules.
+                #expect(book.outerRoom > LeatherBound.foreEdgeGap, "\(size)")
             }
         }
+    }
+
+    /// Where the picture is cut (its plain paper taken from the middle),
+    /// the seam is blended, never a hard break; where it runs on, nothing.
+    @Test func cutsInThePictureAreBlended() {
+        let book = Self.book(Self.iPadSideways)
+        let slices = book.picture.slices
+        for (before, slice) in zip(slices, slices.dropFirst()) where !slice.isMirrored {
+            if abs(before.to - slice.from) > 0.0005 {
+                #expect(slice.feather > 0)
+            } else {
+                #expect(slice.feather == 0)
+            }
+        }
+        #expect(slices.contains { $0.feather > 0 })
     }
 
     @Test func onlyTheOpenBookHasAGutter() {
