@@ -1,98 +1,236 @@
 import SwiftUI
 
-/// Settings › Replies to Your Feedback (and Home's card, and the push):
-/// what the person sent, and the Versely team's answers (VRS-25).
+/// Settings › Your Feedback (and Home's card, and the push): everything the
+/// person sent, one ticket each with the conversation folded inside, Open or
+/// Resolved (VRS-25 tickets).
 struct FeedbackRepliesView: View {
     @Environment(FeedbackReplies.self) private var feedbackReplies
     @Environment(\.palette) private var palette
-    /// Replies that were new when the screen opened keep their mark while it's open.
-    @State private var newOnOpen: Set<UUID> = []
+    @State private var filter: FeedbackTicketFilter = .open
+    @State private var deleting: FeedbackTicket?
+    @State private var problem: String?
 
     var body: some View {
         List {
             ThemedRows {
-                if feedbackReplies.threads.isEmpty {
-                    Section {
-                        QuietEmptyState(
-                            systemImage: "envelope.open",
-                            title: String(localized: "No replies yet"),
-                            message: String(localized: "When the Versely team answers something you sent from Send Feedback, you'll find it here.")
-                        )
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
-                    }
-                    .listRowBackground(palette.surface)
-                } else {
-                    ForEach(feedbackReplies.threads) { thread in
-                        Section {
-                            sent(thread)
-                            ForEach(thread.replies) { reply in
-                                replyRow(reply)
-                            }
-                        }
-                        .listRowBackground(palette.surface)
-                    }
+                Section {
+                    FeedbackFilterPicker(filter: $filter)
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                ticketsSection
             }
         }
         .themedScreen()
-        .navigationTitle("Replies to Your Feedback")
+        .navigationTitle("Your Feedback")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await feedbackReplies.refresh(force: true) }
         .task {
-            newOnOpen = Set(feedbackReplies.replies.map(\.id)).subtracting(feedbackReplies.seen)
-            feedbackReplies.markAllSeen()
+            showWhereNew()
             await feedbackReplies.refresh(force: true)
-            feedbackReplies.markAllSeen()
+        }
+        .confirmationDialog("Delete this feedback?", isPresented: deletingBinding, titleVisibility: .visible, presenting: deleting) { ticket in
+            Button("Delete", role: .destructive) { delete(ticket) }
+        } message: { _ in
+            Text("Your message and every reply in it are deleted for good, for you and the Versely team.")
+        }
+        .alert("Something went wrong", isPresented: problemBinding) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(problem ?? "")
         }
     }
 
-    private func sent(_ thread: FeedbackThread) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text("You wrote · \(thread.sentAt.formatted(date: .abbreviated, time: .omitted))")
-            } icon: {
-                Image(systemName: thread.category.systemImage)
+    @ViewBuilder
+    private var ticketsSection: some View {
+        let shown = feedbackReplies.shown(in: filter)
+        if shown.isEmpty {
+            Section {
+                FeedbackEmptyState(filter: filter)
             }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(palette.secondaryText)
-            Text(thread.message)
-                .font(.subheadline)
-                .foregroundStyle(palette.secondaryText)
-                .lineLimit(6)
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func replyRow(_ reply: FeedbackReply) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text("Versely team")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.accent)
-                if newOnOpen.contains(reply.id) {
-                    Text("New")
-                        .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(palette.accent.opacity(0.15), in: Capsule())
-                        .foregroundStyle(palette.accent)
+            .listRowBackground(palette.surface)
+        } else {
+            Section {
+                ForEach(shown) { ticket in
+                    ticketLink(ticket)
                 }
-                Spacer(minLength: 0)
-                Text(reply.repliedAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(palette.secondaryText)
             }
-            Text(reply.reply)
+            .listRowBackground(palette.surface)
+        }
+    }
+
+    private func ticketLink(_ ticket: FeedbackTicket) -> some View {
+        NavigationLink {
+            FeedbackTicketView(ticketID: ticket.id)
+        } label: {
+            FeedbackTicketRow(ticket: ticket, unseen: feedbackReplies.unseen(in: ticket))
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = ticket }
+        }
+        .swipeActions(edge: .leading) {
+            resolveButton(ticket)
+        }
+        .accessibilityIdentifier("feedbackReplies.ticket")
+    }
+
+    @ViewBuilder
+    private func resolveButton(_ ticket: FeedbackTicket) -> some View {
+        if ticket.status.isResolved {
+            Button("Reopen", systemImage: "arrow.uturn.backward") {
+                Task { await perform { try await feedbackReplies.setResolved(ticket, false) } }
+            }
+            .tint(palette.accent)
+        } else {
+            Button("Mark Resolved", systemImage: "checkmark") {
+                Task { await perform { try await feedbackReplies.setResolved(ticket, true) } }
+            }
+            .tint(palette.accent)
+        }
+    }
+
+    /// Opened for a new reply on a resolved ticket (the team can answer and
+    /// resolve at once): start on Resolved, where it is.
+    private func showWhereNew() {
+        let newInOpen = feedbackReplies.shown(in: .open).contains { feedbackReplies.unseen(in: $0) > 0 }
+        let newInResolved = feedbackReplies.shown(in: .resolved).contains { feedbackReplies.unseen(in: $0) > 0 }
+        if !newInOpen && newInResolved { filter = .resolved }
+    }
+
+    private func delete(_ ticket: FeedbackTicket) {
+        Task { await perform { try await feedbackReplies.delete(ticket) } }
+    }
+
+    private func perform(_ change: () async throws -> Void) async {
+        do {
+            try await change()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private var deletingBinding: Binding<Bool> {
+        Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+    }
+
+    private var problemBinding: Binding<Bool> {
+        Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })
+    }
+}
+
+/// Open | Resolved, with how many are in each.
+private struct FeedbackFilterPicker: View {
+    @Binding var filter: FeedbackTicketFilter
+    @Environment(FeedbackReplies.self) private var feedbackReplies
+
+    var body: some View {
+        Picker("Show", selection: $filter) {
+            Text("Open (\(feedbackReplies.shown(in: .open).count))").tag(FeedbackTicketFilter.open)
+            Text("Resolved (\(feedbackReplies.shown(in: .resolved).count))").tag(FeedbackTicketFilter.resolved)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("feedbackReplies.filter")
+    }
+}
+
+private struct FeedbackEmptyState: View {
+    let filter: FeedbackTicketFilter
+
+    var body: some View {
+        Group {
+            switch filter {
+            case .open:
+                QuietEmptyState(
+                    systemImage: "envelope.open",
+                    title: String(localized: "Nothing open"),
+                    message: String(localized: "Feedback you send from Send Feedback shows here, with the Versely team's replies.")
+                )
+            case .resolved:
+                QuietEmptyState(
+                    systemImage: "checkmark.circle",
+                    title: String(localized: "Nothing resolved yet"),
+                    message: String(localized: "Feedback you or the Versely team mark resolved moves here. You can reopen it any time.")
+                )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
+}
+
+/// One ticket in the list: what it's about, where it stands, what's new.
+private struct FeedbackTicketRow: View {
+    let ticket: FeedbackTicket
+    let unseen: Int
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: ticket.kind.systemImage)
                 .font(.body)
-                .foregroundStyle(palette.text)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(palette.accent)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 5) {
+                header
+                Text(ticket.message)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.text)
+                    .lineLimit(2)
+                footer
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("feedbackReplies.reply")
+    }
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            FeedbackStatusChip(status: ticket.status)
+            if unseen > 0 {
+                Circle()
+                    .fill(palette.accent)
+                    .frame(width: 8, height: 8)
+                    .accessibilityLabel(Text("New reply"))
+            }
+            Spacer(minLength: 0)
+            Text(ticket.lastActivity.formatted(date: .abbreviated, time: .omitted))
+                .font(.caption)
+                .foregroundStyle(palette.secondaryText)
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        let count = ticket.messages.count
+        if count > 0 {
+            Text("Replies: \(count)")
+                .font(.caption)
+                .foregroundStyle(palette.secondaryText)
+        }
+    }
+}
+
+/// Where a ticket stands, as a small capsule.
+struct FeedbackStatusChip: View {
+    let status: FeedbackTicketStatus
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        Label(status.title, systemImage: status.systemImage)
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(tint.opacity(0.14), in: Capsule())
+            .foregroundStyle(tint)
+    }
+
+    private var tint: Color {
+        switch status {
+        case .waiting: palette.accent
+        case .resolved: palette.secondaryText
+        case .open, .inProgress: palette.text
+        }
     }
 }
 

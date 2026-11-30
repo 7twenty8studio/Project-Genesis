@@ -109,7 +109,7 @@ When emails go out:
   - Emails leave out reply addresses and testers' emails.
   - Usage numbers are counts only.
   - Nothing new is collected from the app.
-- **Triage:** Seen, Resolved, a priority you pick, and notes are kept in `ops_items`. Resolving in-app feedback also sets `app_feedback.resolved`. Content reports are reviewed in the app by group moderators; the dashboard just tracks them.
+- **Triage:** Seen, Resolved, a priority you pick, and notes are kept in `ops_items`. In-app feedback is also a ticket (`app_feedback.status`: Open, In progress, Waiting on sender, Resolved), which the sender sees in Versely › Settings › Your Feedback. Studio OS sets it from the report's Ticket row; Versely Ops' Seen / Resolved move it too. When the sender answers from the app, the ticket goes back to In progress and shows as new in the Inbox (and in alerts). Content reports are reviewed in the app by group moderators; the dashboard just tracks them.
 - **Code:**
   - The rules live in `supabase/functions/_shared/ops.ts`, with Node tests in `ops.test.ts`.
   - Fetching lives in `_shared/opsCollect.ts`.

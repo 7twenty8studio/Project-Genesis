@@ -233,6 +233,10 @@ import {
   replyPushPayload,
   REPLY_LINK,
   REPLY_PUSH_KEY,
+  opsStatusForTicket,
+  parseTicket,
+  ticketForOpsStatus,
+  ticketForTeamReply,
   withReplies,
 } from "./ops.ts";
 
@@ -267,8 +271,9 @@ test("a reply request needs an id and a message within the limit", () => {
   assert.deepEqual(parseReplyRequest({ id: "0F2B5C3E-1111-4222-8333-944455556666", message: "  \r\n " }), { error: "Write a reply first." });
   assert.ok("error" in parseReplyRequest({ id: "0f2b5c3e-1111-4222-8333-944455556666", message: "x".repeat(2001) }));
   assert.deepEqual(parseReplyRequest({ id: "0F2B5C3E-1111-4222-8333-944455556666", message: " Thanks!\r\nFixed. ", email: true }), {
-    id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Thanks!\nFixed.", email: true,
+    id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Thanks!\nFixed.", email: true, waiting: false,
   });
+  assert.equal((parseReplyRequest({ id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Which plan?", waiting: true }) as { waiting: boolean }).waiting, true);
   assert.equal((parseReplyRequest({ id: "0f2b5c3e-1111-4222-8333-944455556666", message: "Hi", email: "yes" }) as { email: boolean }).email, false);
 });
 
@@ -292,4 +297,39 @@ test("reply emails follow the feedback's language and escape everything", () => 
   assert.ok(!mail.html.includes("<highlight>"));
   assert.ok(mail.text.includes("> Can I <highlight> one word?"));
   assert.ok(mail.text.startsWith("Gracias por escribirnos."));
+});
+
+// MARK: Feedback tickets
+
+test("tickets: one status shared by the app, Studio OS and Versely Ops", () => {
+  assert.equal(parseTicket("waiting"), "waiting");
+  assert.equal(parseTicket("seen"), undefined);
+  assert.equal(opsStatusForTicket("open"), "new");
+  assert.equal(opsStatusForTicket("in_progress"), "seen");
+  assert.equal(opsStatusForTicket("waiting"), "seen");
+  assert.equal(opsStatusForTicket("resolved"), "resolved");
+  // Versely Ops still sets new / seen / resolved.
+  assert.equal(ticketForOpsStatus("resolved", "waiting"), "resolved");
+  assert.equal(ticketForOpsStatus("new", "resolved"), "open");
+  assert.equal(ticketForOpsStatus("seen", "waiting"), "waiting");
+  assert.equal(ticketForOpsStatus("seen", "open"), "in_progress");
+});
+
+test("tickets: asking for more waits on the person; any other reply is progress", () => {
+  assert.equal(ticketForTeamReply("open", true), "waiting");
+  assert.equal(ticketForTeamReply("in_progress", true), "waiting");
+  assert.equal(ticketForTeamReply("open", false), "in_progress");
+  assert.equal(ticketForTeamReply("waiting", false), "in_progress");
+  assert.equal(ticketForTeamReply(undefined, false), "in_progress");
+  assert.equal(ticketForTeamReply("resolved", false), "resolved");
+});
+
+test("tickets: the item carries its status and who wrote each message", () => {
+  assert.equal(feedbackItem(feedback({ status: "waiting" } as Partial<FeedbackRow>)).ticket, "waiting");
+  assert.equal(feedbackItem(feedback({})).ticket, undefined);
+  const [item] = withReplies([feedbackItem(feedback({ id: "f1" }))], [
+    { id: "r1", feedback_id: "f1", created_at: "2026-12-01T10:00:00Z", message: "Which plan?", sent_by: "a@x", pushed_at: null, emailed_at: null },
+    { id: "r2", feedback_id: "f1", created_at: "2026-12-01T11:00:00Z", message: "The year one", sent_by: null, pushed_at: null, emailed_at: null, from_sender: true },
+  ]);
+  assert.deepEqual(item.replies?.map((r) => r.fromSender), [false, true]);
 });

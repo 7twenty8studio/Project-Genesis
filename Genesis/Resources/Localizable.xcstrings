@@ -3482,6 +3482,38 @@
         }
       }
     },
+    "Answer the Versely team": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responde al equipo de Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responda à equipe Versely"
+          }
+        }
+      }
+    },
+    "Answer us in the app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respóndenos en la app"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responda no app"
+          }
+        }
+      }
+    },
     "Answer: %@": {
       "localizations": {
         "es": {
@@ -7836,6 +7868,22 @@
         }
       }
     },
+    "Delete this feedback?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar este comentario?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar este comentário?"
+          }
+        }
+      }
+    },
     "Delete this note?": {
       "localizations": {
         "es": {
@@ -9316,6 +9364,22 @@
         }
       }
     },
+    "Everything you send from Send Feedback is in Settings › Your Feedback, each with its conversation, Open or Resolved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo que envías desde Enviar comentarios está en Ajustes › Tus comentarios, cada uno con su conversación, abierto o resuelto."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo o que você envia em Enviar comentários fica em Ajustes › Seus comentários, cada um com sua conversa, aberto ou resolvido."
+          }
+        }
+      }
+    },
     "Explain": {
       "comment": "Study assistant action",
       "localizations": {
@@ -9699,6 +9763,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não é possível enviar comentários a partir desta versão. Tente mais tarde."
+          }
+        }
+      }
+    },
+    "Feedback you or the Versely team mark resolved moves here. You can reopen it any time.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los comentarios que tú o el equipo de Versely marquen como resueltos pasan aquí. Puedes reabrirlos cuando quieras."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os comentários que você ou a equipe Versely marcarem como resolvidos vêm para cá. Você pode reabri-los quando quiser."
+          }
+        }
+      }
+    },
+    "Feedback you send from Send Feedback shows here, with the Versely team's replies.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los comentarios que envías desde Enviar comentarios aparecen aquí, con las respuestas del equipo de Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os comentários que você envia em Enviar comentários aparecem aqui, com as respostas da equipe Versely."
           }
         }
       }
@@ -12810,34 +12906,34 @@
         }
       }
     },
-    "If we reply, we'll send you a notification, and you'll find it in Settings › Replies to Your Feedback.": {
+    "If we reply, we'll send you a notification, and you'll find it in Settings › Your Feedback.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si respondemos, te enviaremos una notificación y la encontrarás en Ajustes › Respuestas a tus comentarios."
+            "value": "Si respondemos, te enviaremos una notificación y la encontrarás en Ajustes › Tus comentarios."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se respondermos, enviaremos uma notificação, e você a encontrará em Ajustes › Respostas aos seus comentários."
+            "value": "Se respondermos, enviaremos uma notificação, e você vai encontrar a resposta em Ajustes › Seus comentários."
           }
         }
       }
     },
-    "If we reply, you'll find it in Settings › Replies to Your Feedback on this iPhone.": {
+    "If we reply, you'll find it in Settings › Your Feedback on this iPhone.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si respondemos, la encontrarás en Ajustes › Respuestas a tus comentarios en este iPhone."
+            "value": "Si respondemos, la encontrarás en Ajustes › Tus comentarios en este iPhone."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se respondermos, você a encontrará em Ajustes › Respostas aos seus comentários neste iPhone."
+            "value": "Se respondermos, você vai encontrar a resposta em Ajustes › Seus comentários neste iPhone."
           }
         }
       }
@@ -12984,6 +13080,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Em Original (hebraico e grego), toque em Só hebraico ou Só grego para ler o original sozinho. Com o Premium."
+          }
+        }
+      }
+    },
+    "In Progress": {
+      "comment": "Feedback ticket status",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En curso"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em andamento"
           }
         }
       }
@@ -13564,6 +13677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ele reflete o contexto histórico de sua época e suas próprias convicções teológicas."
+          }
+        }
+      }
+    },
+    "It was deleted, here or on another device.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminó, aquí o en otro dispositivo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ele foi apagado, aqui ou em outro aparelho."
           }
         }
       }
@@ -15717,6 +15846,22 @@
         }
       }
     },
+    "Mark Resolved": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como resuelto"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar como resolvido"
+          }
+        }
+      }
+    },
     "Mark Today's Reading": {
       "localizations": {
         "es": {
@@ -17539,6 +17684,22 @@
         }
       }
     },
+    "New reply": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta nueva"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resposta nova"
+          }
+        }
+      }
+    },
     "News": {
       "comment": "Group tab: announcements from the group's leaders",
       "localizations": {
@@ -18230,22 +18391,6 @@
         }
       }
     },
-    "No replies yet": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay respuestas"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ainda não há respostas"
-          }
-        }
-      }
-    },
     "No sermon notes yet": {
       "localizations": {
         "es": {
@@ -18564,6 +18709,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada encontrado"
+          }
+        }
+      }
+    },
+    "Nothing open": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada abierto"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada em aberto"
+          }
+        }
+      }
+    },
+    "Nothing resolved yet": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada resuelto todavía"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada resolvido ainda"
           }
         }
       }
@@ -19290,6 +19467,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir"
+          }
+        }
+      }
+    },
+    "Open (%lld)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abiertos (%lld)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abertos (%lld)"
           }
         }
       }
@@ -23283,6 +23476,23 @@
         }
       }
     },
+    "Received": {
+      "comment": "Feedback ticket status: sent, not answered yet",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibido"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebido"
+          }
+        }
+      }
+    },
     "Recent Notes": {
       "localizations": {
         "es": {
@@ -24026,18 +24236,18 @@
         }
       }
     },
-    "Replies in Versely": {
+    "Reopen": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Respuestas en Versely"
+            "value": "Reabrir"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Respostas no Versely"
+            "value": "Reabrir"
           }
         }
       }
@@ -24054,6 +24264,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Respostas aos seus comentários"
+          }
+        }
+      }
+    },
+    "Replies: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas: %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respostas: %lld"
           }
         }
       }
@@ -24278,6 +24504,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurar padrões"
+          }
+        }
+      }
+    },
+    "Resolved": {
+      "comment": "Feedback ticket status",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resuelto"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolvido"
+          }
+        }
+      }
+    },
+    "Resolved (%lld)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resueltos (%lld)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolvidos (%lld)"
           }
         }
       }
@@ -27258,6 +27517,22 @@
         }
       }
     },
+    "Something went wrong": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo salió mal"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo deu errado"
+          }
+        }
+      }
+    },
     "Something went wrong. Please try again.": {
       "localizations": {
         "es": {
@@ -28985,6 +29260,22 @@
         }
       }
     },
+    "Talk with the Versely team": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habla con el equipo de Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converse com a equipe Versely"
+          }
+        }
+      }
+    },
     "Tap a reference to read it in your own Bible, then carry on where you were.": {
       "localizations": {
         "es": {
@@ -29692,6 +29983,22 @@
         }
       }
     },
+    "That didn't go through. Try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo completar. Inténtalo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não deu certo. Tente de novo."
+          }
+        }
+      }
+    },
     "That file is too large to attach.": {
       "localizations": {
         "es": {
@@ -30232,6 +30539,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "A comunidade do Versely"
+          }
+        }
+      }
+    },
+    "The Versely team asked you something. Your answer helps them finish.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El equipo de Versely te hizo una pregunta. Tu respuesta les ayuda a terminar."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A equipe Versely fez uma pergunta a você. Sua resposta ajuda a concluir."
           }
         }
       }
@@ -31503,6 +31826,22 @@
         }
       }
     },
+    "This feedback is gone": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este comentario ya no existe"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este comentário não existe mais"
+          }
+        }
+      }
+    },
     "This group approves new members, so ask to join instead.": {
       "localizations": {
         "es": {
@@ -31531,6 +31870,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este grupo está cheio."
+          }
+        }
+      }
+    },
+    "This is resolved. Reopen it from the menu to write again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto está resuelto. Reábrelo desde el menú para volver a escribir."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isto está resolvido. Reabra pelo menu para escrever de novo."
           }
         }
       }
@@ -34010,6 +34365,22 @@
         }
       }
     },
+    "Versely couldn't reach the server. Check your connection and try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versely no pudo conectarse al servidor. Revisa tu conexión e inténtalo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Versely não conseguiu falar com o servidor. Verifique sua conexão e tente de novo."
+          }
+        }
+      }
+    },
     "Versely doesn't know which Greek text the %@ was translated from, so it shows this one.": {
       "localizations": {
         "es": {
@@ -34428,6 +34799,23 @@
         }
       }
     },
+    "Waiting on You": {
+      "comment": "Feedback ticket status: the team asked the person something",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando tu respuesta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando você"
+          }
+        }
+      }
+    },
     "Waiting to Join": {
       "localizations": {
         "es": {
@@ -34537,22 +34925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Água"
-          }
-        }
-      }
-    },
-    "We can answer your feedback": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya podemos responder a tus comentarios"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agora podemos responder aos seus comentários"
           }
         }
       }
@@ -35345,22 +35717,6 @@
         }
       }
     },
-    "When the Versely team answers something you sent from Send Feedback, you'll find it here.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando el equipo de Versely responda algo que enviaste desde Enviar comentarios, lo encontrarás aquí."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando a equipe Versely responder algo que você enviou em Enviar comentários, você encontrará aqui."
-          }
-        }
-      }
-    },
     "When this is on, people with the invite code ask to join and a moderator lets them in.": {
       "localizations": {
         "es": {
@@ -35409,6 +35765,22 @@
         }
       }
     },
+    "When we ask for more details, answer right there. Mark it resolved when you're happy, or delete it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando te pidamos más detalles, responde ahí mismo. Márcalo como resuelto cuando estés conforme, o elimínalo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando pedirmos mais detalhes, responda ali mesmo. Marque como resolvido quando estiver satisfeito, ou apague."
+          }
+        }
+      }
+    },
     "When you select a verse, your favorite colors and every action sit in one row, so the verses below stay in view. Slide it sideways, or swipe up for everything.": {
       "localizations": {
         "es": {
@@ -35421,22 +35793,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ao selecionar um versículo, suas cores favoritas e todas as ações ficam numa só fileira, e os versículos abaixo continuam à vista. Deslize-a para o lado, ou para cima para ver tudo."
-          }
-        }
-      }
-    },
-    "When you send feedback, the Versely team can now reply. You'll see it on Home and in Settings › Replies to Your Feedback.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando envías comentarios, el equipo de Versely ahora puede responder. Lo verás en Inicio y en Ajustes › Respuestas a tus comentarios."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando você envia comentários, a equipe Versely agora pode responder. Você verá em Início e em Ajustes › Respostas aos seus comentários."
           }
         }
       }
@@ -36553,6 +36909,22 @@
         }
       }
     },
+    "Write between 1 and 2,000 characters.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe entre 1 y 2000 caracteres."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escreva entre 1 e 2.000 caracteres."
+          }
+        }
+      }
+    },
     "Write down the sermon with the preacher, church and date, attach the verses, and find any sermon again by church, date or search.": {
       "localizations": {
         "es": {
@@ -37099,22 +37471,6 @@
         }
       }
     },
-    "You wrote · %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribiste · %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você escreveu · %@"
-          }
-        }
-      }
-    },
     "You'll be let in once your request is approved.": {
       "localizations": {
         "es": {
@@ -37435,6 +37791,22 @@
         }
       }
     },
+    "You've sent a lot of answers today. Try again tomorrow.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy enviaste muchas respuestas. Inténtalo de nuevo mañana."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você enviou muitas respostas hoje. Tente de novo amanhã."
+          }
+        }
+      }
+    },
     "You've sent a lot of nudges today. Try again tomorrow.": {
       "localizations": {
         "es": {
@@ -37559,6 +37931,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sua Bíblia está bem onde você a deixou. Retome hoje com um capítulo."
+          }
+        }
+      }
+    },
+    "Your Feedback": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus comentarios"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus comentários"
           }
         }
       }
@@ -37772,6 +38160,22 @@
         }
       }
     },
+    "Your feedback, with our replies": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus comentarios, con nuestras respuestas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus comentários, com nossas respostas"
+          }
+        }
+      }
+    },
     "Your first answered prayer": {
       "comment": "Milestone",
       "localizations": {
@@ -37979,6 +38383,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "O moderador mais antigo passa a ser o dono, ou o membro mais antigo se não houver moderadores."
+          }
+        }
+      }
+    },
+    "Your message and every reply in it are deleted for good, for you and the Versely team.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu mensaje y todas sus respuestas se eliminan para siempre, para ti y para el equipo de Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua mensagem e todas as respostas são apagadas para sempre, para você e para a equipe Versely."
           }
         }
       }

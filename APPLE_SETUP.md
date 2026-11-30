@@ -386,7 +386,7 @@ These answers match the privacy manifest in
 |---|---|---|---|
 | Contact Info → Email Address | Yes | App Functionality | Account sign-in (email, Apple or Google); optional reply address in Send Feedback |
 | Contact Info → Name | Yes | App Functionality | Display name in groups and the community; the name Google or Apple shares at sign-in (Home's greeting); the name a Founder chooses to show in the Founders' Thank You list (only if they turn it on) |
-| User Content → Customer Support | Yes | App Functionality | Send Feedback messages (with a random reply key the app makes, so replies can be shown to a signed-out sender on that device) |
+| User Content → Customer Support | Yes | App Functionality | Send Feedback messages and the person's answers to the team's replies (with a random reply key the app makes, so replies can be shown to a signed-out sender on that device) |
 | User Content → Other User Content | Yes | App Functionality | Notes, highlights, prayers, sermons, attachment captions, plans, group posts and nudges, and reports of a church's sermon |
 | Sensitive Info → Sensitive Info | Yes | App Functionality | Prayers and journal entries can reveal religious beliefs |
 | Identifiers → User ID | Yes | App Functionality | The account id |

@@ -34,7 +34,13 @@ export interface OpsItem {
   replies?: FeedbackReply[];
   /** In-app feedback: how a reply can reach the sender (never their address). */
   reach?: FeedbackReach;
+  /** In-app feedback: the ticket's status, shared with the app (absent before the tickets migration). */
+  ticket?: TicketStatus;
 }
+
+/** A feedback ticket's status, the same in Versely, Studio OS and Versely Ops. */
+export type TicketStatus = "open" | "in_progress" | "waiting" | "resolved";
+export const TICKET_STATUSES: TicketStatus[] = ["open", "in_progress", "waiting", "resolved"];
 
 export interface FeedbackReply {
   id: string;
@@ -43,6 +49,8 @@ export interface FeedbackReply {
   sentBy: string | null;
   pushed: boolean;
   emailed: boolean;
+  /** Written by the person who sent the feedback, from the app (not the team). */
+  fromSender: boolean;
 }
 
 export interface FeedbackReach {
@@ -107,6 +115,8 @@ export interface FeedbackRow {
   user_id?: string | null;
   reply_key?: string | null;
   notify?: boolean | null;
+  /** Feedback tickets; absent before that migration. */
+  status?: string | null;
 }
 
 export interface FeedbackReplyRow {
@@ -117,6 +127,7 @@ export interface FeedbackReplyRow {
   sent_by: string | null;
   pushed_at: string | null;
   emailed_at: string | null;
+  from_sender?: boolean | null;
 }
 
 export function classifyFeedback(category: string, message: string): { priority: Priority; reason: string } {
@@ -162,6 +173,7 @@ export function feedbackItem(row: FeedbackRow): OpsItem {
     },
     status: row.resolved ? "resolved" : "new",
     reach: feedbackReach(row),
+    ...(row.status != null ? { ticket: parseTicket(row.status) ?? (row.resolved ? "resolved" : "open") } : {}),
   };
 }
 
@@ -183,25 +195,52 @@ export function withReplies(items: OpsItem[], rows: FeedbackReplyRow[]): OpsItem
     const list = byFeedback.get(row.feedback_id) ?? [];
     list.push({
       id: row.id, createdAt: row.created_at, message: row.message, sentBy: row.sent_by,
-      pushed: Boolean(row.pushed_at), emailed: Boolean(row.emailed_at),
+      pushed: Boolean(row.pushed_at), emailed: Boolean(row.emailed_at), fromSender: row.from_sender === true,
     });
     byFeedback.set(row.feedback_id, list);
   }
   return items.map((item) => (item.source === "feedback" ? { ...item, replies: byFeedback.get(item.id) ?? [] } : item));
 }
 
+// MARK: Feedback tickets
+
+export function parseTicket(value: unknown): TicketStatus | undefined {
+  return TICKET_STATUSES.includes(value as TicketStatus) ? (value as TicketStatus) : undefined;
+}
+
+/** The Inbox/Ops triage status that goes with a ticket status. */
+export function opsStatusForTicket(ticket: TicketStatus): Status {
+  return ticket === "open" ? "new" : ticket === "resolved" ? "resolved" : "seen";
+}
+
+/** A ticket after a triage change made the old way (Versely Ops: new, seen, resolved). */
+export function ticketForOpsStatus(status: Status, current: TicketStatus | undefined): TicketStatus {
+  if (status === "resolved") return "resolved";
+  if (status === "new") return "open";
+  return current === "in_progress" || current === "waiting" ? current : "in_progress";
+}
+
+/** A ticket after the team replies: asking for more information waits on the
+ *  person; otherwise an open or waiting ticket is now in progress. */
+export function ticketForTeamReply(current: TicketStatus | undefined, askedForMore: boolean): TicketStatus {
+  if (askedForMore) return "waiting";
+  if (!current || current === "open" || current === "waiting") return "in_progress";
+  return current;
+}
+
 // MARK: Replies to feedback (VRS-25)
 
 export const REPLY_MAX = 2000;
 
-/** Reads { id, message, email? } for ops-dashboard's "reply" action. */
-export function parseReplyRequest(body: unknown): { id: string; message: string; email: boolean } | { error: string } {
-  const b = (body ?? {}) as { id?: unknown; message?: unknown; email?: unknown };
+/** Reads { id, message, email?, waiting? } for ops-dashboard's "reply" action
+ *  (waiting: the reply asks the person for more information). */
+export function parseReplyRequest(body: unknown): { id: string; message: string; email: boolean; waiting: boolean } | { error: string } {
+  const b = (body ?? {}) as { id?: unknown; message?: unknown; email?: unknown; waiting?: unknown };
   if (typeof b.id !== "string" || !/^[0-9a-f-]{36}$/i.test(b.id)) return { error: "Unknown feedback." };
   const message = typeof b.message === "string" ? b.message.replace(/\r\n?/g, "\n").trim() : "";
   if (!message) return { error: "Write a reply first." };
   if (message.length > REPLY_MAX) return { error: `Keep the reply under ${REPLY_MAX} characters.` };
-  return { id: b.id.toLowerCase(), message, email: b.email === true };
+  return { id: b.id.toLowerCase(), message, email: b.email === true, waiting: b.waiting === true };
 }
 
 /** The app's own sentence for the push (a key in its string catalog, so the

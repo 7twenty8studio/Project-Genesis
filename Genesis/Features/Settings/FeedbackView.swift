@@ -161,9 +161,9 @@ struct FeedbackView: View {
     /// Where a reply will show, said after sending.
     private var replyNote: String {
         if auth.isSignedIn, notifications.allows(.feedbackReplies) {
-            String(localized: "If we reply, we'll send you a notification, and you'll find it in Settings › Replies to Your Feedback.")
+            String(localized: "If we reply, we'll send you a notification, and you'll find it in Settings › Your Feedback.")
         } else {
-            String(localized: "If we reply, you'll find it in Settings › Replies to Your Feedback on this iPhone.")
+            String(localized: "If we reply, you'll find it in Settings › Your Feedback on this iPhone.")
         }
     }
 
