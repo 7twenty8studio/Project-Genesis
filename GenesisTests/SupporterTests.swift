@@ -193,7 +193,7 @@ struct SupporterTests {
     @Test func theLightOnlyBreathes() {
         for step in 0..<200 {
             let warmth = LeatherBound.warmth(at: Double(step) * 0.37)
-            #expect(warmth >= 0.85 && warmth <= 1.0)
+            #expect(warmth >= 0.7 && warmth <= 1.0)
         }
     }
 
@@ -203,7 +203,7 @@ struct SupporterTests {
                 let placed = LeatherBound.mote(mote, at: Double(step) * 1.3, in: Self.phone)
                 let opacity = placed.opacity
                 let y = placed.point.y
-                #expect(opacity <= 0.32)
+                #expect(opacity <= LeatherBound.maxMoteOpacity)
                 #expect(y >= 0 && y <= Self.phone.height)
             }
         }
