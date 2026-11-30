@@ -1538,6 +1538,11 @@
     <string name="wn_handouts_detail">Cuando el bosquejo de tu iglesia tenga espacios en blanco, complétalos mientras escuchas. Tus respuestas se guardan en privado con tus notas del sermón.</string>
     <string name="wn_handouts_check">Revisa tus respuestas</string>
     <string name="wn_handouts_check_detail">Cuando tu iglesia comparta las respuestas, revisa las tuyas, mira las que te faltaron o practica de nuevo sin perder las tuyas.</string>
+    <string name="wn_words_title">Resalta solo las palabras que quieras</string>
+    <string name="wn_words_hold">Mantén pulsada una palabra</string>
+    <string name="wn_words_hold_detail">Mantén pulsada una palabra para seleccionarla y arrastra los tiradores para abarcar más, incluso hasta el versículo siguiente.</string>
+    <string name="wn_words_color">Su propio color</string>
+    <string name="wn_words_color_detail">Elige un color y solo esas palabras quedan resaltadas, sobre el resaltado del propio versículo. Un toque sigue seleccionando el versículo entero.</string>
     <string name="wn_community_title">La comunidad de Versely</string>
     <string name="wn_community_wall">Muro de oración</string>
     <string name="wn_community_wall_detail">Comparte una petición de oración con todos en Versely, de forma anónima si quieres, y ora por los demás.</string>

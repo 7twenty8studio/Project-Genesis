@@ -1229,6 +1229,12 @@ shares; README.md has the architecture.
   the note editor): Versely Ink drawn directly; pen, pencil, marker,
   eraser (also a pen's eraser end or button), pressure from a stylus,
   Only Draw with a Pen. A page only in PencilKit's data shows a note.
+- Word highlights on Android (VRS-20): `WordHighlights.kt` (core:domain,
+  the shared fixture), `UserDatabase.wordHighlights`; `VerseText` takes
+  the long press and handles through `LocalWordChoosing` (words tagged
+  `WORD_TAG` by ChapterAnnotated, the selection drawn behind the text);
+  the pager and curl hold still while words are chosen. In scroll reading
+  each paragraph is its own Text, so a drag stays in its paragraph.
 - Strings: add the resource name and its English (as iOS writes it) to
   Tools/Localization/android_strings.json, its Spanish and Portuguese to
   es.json / pt.json as usual, then run

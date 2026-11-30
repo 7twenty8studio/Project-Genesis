@@ -42,6 +42,8 @@ internal fun AnnotatedString.Builder.appendVerses(verses: List<Verse>, colors: R
         if (initial && options.illuminated && letters > 0) with(IlluminatedInitial) { appendOrnament(verse.text.substring(0, letters)) }
         val textStart = length
         val notes = marks.footnotes[verse.id].orEmpty()
+        // Footnote markers put in, as (offset in the verse, length), so its words can be found past them.
+        val inserted = mutableListOf<Pair<Int, Int>>()
         if (notes.isEmpty()) {
             withStyle(marks.style(verse.id, colors)) { append(verse.text) }
         } else {
@@ -54,9 +56,25 @@ internal fun AnnotatedString.Builder.appendVerses(verses: List<Verse>, colors: R
                 pushStringAnnotation(tag = NOTE_TAG, annotation = FOOTNOTE_PREFIX + note.index)
                 withStyle(SpanStyle(color = colors.accent, fontSize = 0.55.em, fontWeight = FontWeight.SemiBold, baselineShift = BaselineShift(0.38f))) { append(note.label) }
                 pop()
+                inserted += at to note.label.length
                 start = at
             }
             withStyle(marks.style(verse.id, colors)) { append(verse.text.substring(start)) }
+        }
+        // Each word carries its place in the verse (choosing words, VRS-20), and
+        // word highlights in this Bible are drawn over the verse's own.
+        val words = com.genesis.core.domain.study.VerseWords.ranges(verse.text).map { word ->
+            val before = inserted.filter { it.first <= word.first }.sumOf { it.second }
+            val within = inserted.filter { it.first > word.first && it.first <= word.last }.sumOf { it.second }
+            (textStart + word.first + before) until (textStart + word.last + 1 + before + within)
+        }
+        words.forEachIndexed { index, range -> addStringAnnotation(WORD_TAG, "${verse.id.rawValue}:$index", range.first, range.last + 1) }
+        if (verse.id != marks.playing) {
+            for (mark in marks.wordMarks[verse.id].orEmpty()) {
+                if (mark.range.first < 0 || mark.range.last >= words.size) continue
+                val color = Color(0xFF000000 or mark.color.hex.toLong()).copy(alpha = mark.color.alpha(colors.isDark))
+                addStyle(SpanStyle(background = color), words[mark.range.first].first, words[mark.range.last].last + 1)
+            }
         }
         if (initial) {
             // Restyled, never changed: the verse's own first letter (and any opening quotation mark), drawn large.
@@ -100,6 +118,8 @@ internal data class VerseMarks(
     val playing: VerseId? = null,
     /** The translation's footnote markers. */
     val footnotes: Map<VerseId, List<FootnoteMark>> = emptyMap(),
+    /** Highlights on some words of a verse, in this Bible (VRS-20), over the verse's own. */
+    val wordMarks: Map<VerseId, List<com.genesis.core.domain.study.WordMark>> = emptyMap(),
 ) {
     fun style(verse: VerseId, colors: ReaderColors): SpanStyle {
         val highlight = highlights[verse]

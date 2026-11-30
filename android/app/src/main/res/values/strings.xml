@@ -1539,6 +1539,11 @@
     <string name="wn_handouts_detail">When your church\'s outline has blanks, fill them in as you listen. Your answers are saved privately with your sermon notes.</string>
     <string name="wn_handouts_check">Check your answers</string>
     <string name="wn_handouts_check_detail">Once your church shares the answers, check yours, see the ones you missed, or practice again without losing your own.</string>
+    <string name="wn_words_title">Highlight just the words you want</string>
+    <string name="wn_words_hold">Press and hold a word</string>
+    <string name="wn_words_hold_detail">Touch and hold a word to select it, then drag the handles to take in more, even into the next verse.</string>
+    <string name="wn_words_color">Its own color</string>
+    <string name="wn_words_color_detail">Pick a color and only those words are highlighted, on top of the verse\'s own highlight. A tap still selects the whole verse.</string>
     <string name="wn_community_title">The Versely community</string>
     <string name="wn_community_wall">Prayer wall</string>
     <string name="wn_community_wall_detail">Share a prayer request with everyone in Versely, anonymously if you like, and pray for others.</string>

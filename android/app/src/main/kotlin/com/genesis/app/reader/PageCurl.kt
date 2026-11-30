@@ -93,6 +93,8 @@ internal fun PageCurl(
     count: Int,
     backColor: Color,
     modifier: Modifier = Modifier,
+    /** False while words are being chosen: the page holds still (no curl by hand). */
+    dragEnabled: Boolean = true,
     content: @Composable (Int) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -169,7 +171,7 @@ internal fun PageCurl(
                 },
             )
         }
-        Box(Modifier.fillMaxSize().then(drag)) {
+        Box(Modifier.fillMaxSize().then(if (dragEnabled) drag else Modifier)) {
             if (turn == null) {
                 key(state.current) { content(state.current) }
             } else {

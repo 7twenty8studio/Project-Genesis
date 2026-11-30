@@ -48,6 +48,14 @@ data class ReaderUiState(
     val openAtEnd: Boolean = false,
     /** The verses the person has tapped, for highlighting, copying and sharing. */
     val selection: Set<VerseId> = emptySet(),
+    /**
+     * Words chosen with a long press (VRS-20): [selection] then holds their
+     * verses, so every verse action works, and the colours paint just the
+     * words. Only counts while something is selected ([chosenWords]).
+     */
+    val wordSelection: com.genesis.core.domain.study.WordSelection? = null,
+    /** Every word highlight, in every Bible. */
+    val wordHighlights: List<com.genesis.core.data.WordHighlightRecord> = emptyList(),
     /** The reader's controls and the tab bar (a tap on the page shows or hides them, as iOS). */
     val showsControls: Boolean = true,
     /** The study panel beside the text on a wide screen: the person's choice (open until they close it), and what it shows. */
@@ -80,6 +88,26 @@ data class ReaderUiState(
 ) {
     val hasStartedReading: Boolean get() = position != null
 
+    /** The words chosen now, if the selection is words (any action that ends the selection ends this too). */
+    val chosenWords: com.genesis.core.domain.study.WordSelection? get() = wordSelection?.takeIf { selection.isNotEmpty() }
+
+    /** This chapter's word highlights in the Bible being read, by verse. */
+    val wordMarks: Map<VerseId, List<com.genesis.core.domain.study.WordMark>>
+        get() {
+            val translation = chapter?.translation?.id ?: return emptyMap()
+            return wordHighlights.filter { it.translation == translation && VerseId(it.verse).chapterId == chapterId }
+                .groupBy({ VerseId(it.verse) }, { it.mark })
+                .mapValues { com.genesis.core.domain.study.WordMarks.joined(it.value) }
+        }
+
+    /** The chosen words exactly as the verses have them. */
+    private val chosenText: String?
+        get() {
+            val words = chosenWords ?: return null
+            val chapter = chapter ?: return null
+            return words.text(chapter.verses.filter { it.id in selection }.map { it.id to it.text })
+        }
+
     val isChapterBookmarked: Boolean get() = Bookmarks.isBookmarked(bookmarks, chapterId)
 
     /** The study panel (on a wide screen): the person's choice, else closed while the two-page spread is on, as iOS. */
@@ -96,6 +124,11 @@ data class ReaderUiState(
     val shareText: String
         get() {
             val chapter = chapter ?: return ""
+            chosenText?.let { words ->
+                val sorted = selection.sorted().ifEmpty { return "" }
+                val reference = ReferenceParser.describe(sorted.first().rawValue, sorted.last().rawValue, chapter.translation.language)
+                return "\u201C$words\u201D\n\u2014 $reference (${chapter.translation.abbreviation})"
+            }
             val verses = chapter.verses.filter { it.id in selection }.map { it.id to it.plainText }
             return ShareText.of(verses, chapter.translation.abbreviation, chapter.translation.language)
         }
@@ -104,7 +137,7 @@ data class ReaderUiState(
     val selectionCard: com.genesis.core.domain.share.VerseCard?
         get() {
             val chapter = chapter ?: return null
-            val text = chapter.verses.filter { it.id in selection }.joinToString(" ") { it.plainText }.ifBlank { return null }
+            val text = (chosenText ?: chapter.verses.filter { it.id in selection }.joinToString(" ") { it.plainText }).ifBlank { return null }
             return com.genesis.core.domain.share.VerseCard(text, selectionReference, chapter.translation.name)
         }
 
@@ -164,6 +197,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val highlights = withContext(Dispatchers.IO) { app.userData.highlights }
             highlights.all.collect { all -> _state.update { it.copy(highlights = all) } }
+        }
+        viewModelScope.launch {
+            val words = withContext(Dispatchers.IO) { app.userData.wordHighlights }
+            words.all.collect { all -> _state.update { it.copy(wordHighlights = all) } }
         }
         viewModelScope.launch {
             app.progress.position.collect { position -> _state.update { it.copy(position = position) } }
@@ -258,10 +295,30 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     /** A tap on a verse selects it, or lets it go if it was selected. */
     fun toggle(verse: VerseId) = _state.update {
-        it.copy(selection = if (verse in it.selection) it.selection - verse else it.selection + verse)
+        // A tap ends choosing words and goes back to whole verses.
+        val selection = if (it.chosenWords != null) emptySet() else it.selection
+        it.copy(selection = if (verse in selection) selection - verse else selection + verse, wordSelection = null)
     }
 
-    fun clearSelection() = _state.update { it.copy(selection = emptySet()) }
+    fun clearSelection() = _state.update { it.copy(selection = emptySet(), wordSelection = null) }
+
+    /** The text chose words (a long press, a handle): their verses become the selection. */
+    fun selectWords(words: com.genesis.core.domain.study.WordSelection) = _state.update { state ->
+        val chapter = state.chapter ?: return@update state
+        if (words.start.verse.chapterId != chapter.id || words.end.verse.chapterId != chapter.id) return@update state
+        val verses = chapter.verses.map { it.id }.filter { it >= words.start.verse && it <= words.end.verse }.toSet()
+        state.copy(selection = verses, wordSelection = words)
+    }
+
+    /** Saves chosen words as one word highlight per verse, in this Bible (null erases them). */
+    private fun paintWords(words: com.genesis.core.domain.study.WordSelection, color: HighlightColor?) {
+        val chapter = state.value.chapter ?: return
+        val counted = chapter.verses.map { it.id to com.genesis.core.domain.study.VerseWords.ranges(it.text).size }
+        val translation = chapter.translation.id
+        viewModelScope.launch(Dispatchers.IO) {
+            for ((verse, range) in words.perVerse(counted)) app.userData.wordHighlights.paint(verse, translation, range, color)
+        }
+    }
 
     fun toggleControls() = _state.update { it.copy(showsControls = !it.showsControls) }
 
@@ -278,13 +335,22 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val verses = state.value.selection
         if (verses.isEmpty()) return
         app.readerSettings.used(color)
-        viewModelScope.launch(Dispatchers.IO) { app.userData.highlights.set(verses, color) }
+        val words = state.value.chosenWords
+        if (words != null) paintWords(words, color)
+        else viewModelScope.launch(Dispatchers.IO) { app.userData.highlights.set(verses, color) }
         clearSelection()
     }
 
+    /** The eraser: on chosen words just those words; on whole verses their highlight and their word highlights here. */
     fun removeHighlight() {
         val verses = state.value.selection
-        viewModelScope.launch(Dispatchers.IO) { app.userData.highlights.remove(verses) }
+        val words = state.value.chosenWords
+        val translation = state.value.chapter?.translation?.id
+        if (words != null) paintWords(words, null)
+        else viewModelScope.launch(Dispatchers.IO) {
+            app.userData.highlights.remove(verses)
+            if (translation != null) app.userData.wordHighlights.remove(verses, translation)
+        }
         clearSelection()
     }
 

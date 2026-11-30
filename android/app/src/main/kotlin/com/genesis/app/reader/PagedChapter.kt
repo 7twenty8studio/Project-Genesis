@@ -92,6 +92,8 @@ internal fun PagedChapter(
     /** Each time a page turns (sound and haptic). */
     onPageTurned: () -> Unit = {},
     sidePanelShown: Boolean = false,
+    /** Words are chosen (VRS-20): the pages hold still and a tap ends the selection. */
+    selectingWords: Boolean = false,
 ) {
     val colors = LocalReaderColors.current
     val measurer = rememberTextMeasurer()
@@ -153,7 +155,7 @@ internal fun PagedChapter(
                             }
                         else Modifier,
                     )
-                    .pointerInput(isSelecting, totalWidth, leftHanded) { detectTapGestures { tap(it.x, null, totalWidth, marginPx, isSelecting, leftHanded, turn, onVerseTap, onClearSelection, onToggleControls) } },
+                    .pointerInput(isSelecting, selectingWords, totalWidth, leftHanded) { detectTapGestures { tap(it.x, null, totalWidth, marginPx, isSelecting, selectingWords, leftHanded, turn, onVerseTap, onClearSelection, onToggleControls) } },
             ) {
                 if (index !in 1..sheets) return@Box
                 Row(Modifier.fillMaxSize()) {
@@ -174,7 +176,7 @@ internal fun PagedChapter(
                                     hidesPageChrome = hidesPageChrome,
                                     onVerseTap = onVerseTap,
                                     onNoteTap = onNoteTap,
-                                    onTap = { verse, x -> tap(x + marginPx + offset, verse, totalWidth, marginPx, isSelecting, leftHanded, turn, onVerseTap, onClearSelection, onToggleControls) },
+                                    onTap = { verse, x -> tap(x + marginPx + offset, verse, totalWidth, marginPx, isSelecting, selectingWords, leftHanded, turn, onVerseTap, onClearSelection, onToggleControls) },
                                 )
                             }
                         }
@@ -202,7 +204,7 @@ internal fun PagedChapter(
                 }
             }
             val turn: (Boolean) -> Unit = { forward -> scope.launch { curl.turn(forward) } }
-            PageCurl(curl, count, backColor = colors.surface) { index -> Sheet(index, turn) }
+            PageCurl(curl, count, backColor = colors.surface, dragEnabled = !selectingWords) { index -> Sheet(index, turn) }
         } else {
             val pager = rememberPagerState(initialPage = initial) { count }
             LaunchedEffect(focus) { sheetOf(focus)?.let { if (it != pager.currentPage) pager.scrollToPage(it) } }
@@ -223,7 +225,7 @@ internal fun PagedChapter(
             val turn: (Boolean) -> Unit = { forward ->
                 scope.launch { pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, count - 1)) }
             }
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }, reverseLayout = false) { index -> Sheet(index, turn) }
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }, reverseLayout = false, userScrollEnabled = !selectingWords) { index -> Sheet(index, turn) }
         }
     }
 }
@@ -235,13 +237,14 @@ private fun tap(
     width: Float,
     margin: Float,
     isSelecting: Boolean,
+    selectingWords: Boolean,
     leftHanded: Boolean,
     turn: (Boolean) -> Unit,
     onVerseTap: (VerseId) -> Unit,
     onClearSelection: () -> Unit,
     onToggleControls: () -> Unit,
 ) {
-    when (val action = ReaderTap.action(x, width, margin, margin, verse, isSelecting, turnsPages = true, leftHanded = leftHanded)) {
+    when (val action = ReaderTap.action(x, width, margin, margin, verse, isSelecting, turnsPages = true, leftHanded = leftHanded, isSelectingWords = selectingWords)) {
         is ReaderTap.Action.TurnPage -> turn(action.forward)
         is ReaderTap.Action.ToggleSelection -> onVerseTap(action.verse)
         ReaderTap.Action.ClearSelection -> onClearSelection()
