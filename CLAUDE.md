@@ -1070,11 +1070,13 @@ shares; README.md has the architecture.
   `LeatherBound`: the page of an open leather-bound Bible, tall and wide
   pictures from Tools/Themes/make_leather.py, drawn from slices
   (`Picture`: gilt, rules, corners and gutter at their own scale, plain
-  paper cut or drawn longer, so nothing is squeezed); a tall area shows
+  paper cut or drawn longer on a tall page, drawn narrower rather than
+  cut on the open book so its curving edges never break); a tall area shows
   the gilt fore-edge on the right, a wide one the gilt on both sides, as
   the open book while two pages of text show, else one page (the left
   page and its mirror, no gutter). Pages of text live only on the cream
-  page (`Book.paper`, `ReaderLayout.insideBook`; the page and scroll views
+  page (`Book.paper`; on the open book the top sheet only, in from the
+  stacked gilt edges, `wideSheetEdge`/`wideSheetFoot`; `ReaderLayout.insideBook`; the page and scroll views
   padded to it), so a curl lifts only the page (its still cropped to the
   paper, `setSceneStill(window:area:)`), a slide moves the words inside
   the book (clear pages, like the other scenes) and scrolling never

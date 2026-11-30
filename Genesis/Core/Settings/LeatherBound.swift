@@ -10,8 +10,9 @@ import Foundation
 ///
 /// The pictures are drawn from slices (`Picture`): the parts with the gilt,
 /// rules, corners and gutter always at their own scale, and a plain stretch
-/// of paper in each page cut shorter or drawn longer so the book fits any
-/// width without squeezing. The words, and the page turns, stay on the
+/// of paper in each page drawn longer, or shorter (cut on the tall page;
+/// narrower on the open book, whose page edges curve and would break where
+/// cut), so the book fits any width. The words, and the page turns, stay on the
 /// cream page (`Book.paper`): the pages are laid out inside it, so a curl
 /// lifts only the page and a slide or scroll never leaves it.
 ///
@@ -131,7 +132,10 @@ enum LeatherBound {
     /// own scale (`unit` points for its whole width), `flex` (plain paper)
     /// cut to its middle or drawn longer to make up the rest. Where even
     /// `lead` and `tail` don't fit, they're scaled down to fit together.
-    static func strip(lead: ClosedRange<CGFloat>, flex: ClosedRange<CGFloat>, tail: ClosedRange<CGFloat>, x: CGFloat, width: CGFloat, unit: CGFloat) -> [Slice] {
+    /// `squeezes`: a `flex` too long is drawn narrower instead of cut, so
+    /// lines running across it (the open book's page edges and rules,
+    /// which curve) carry on without a break.
+    static func strip(lead: ClosedRange<CGFloat>, flex: ClosedRange<CGFloat>, tail: ClosedRange<CGFloat>, x: CGFloat, width: CGFloat, unit: CGFloat, squeezes: Bool = false) -> [Slice] {
         // Nothing to fill (a view not laid out yet, such as a page
         // curl's moving scene on its first pass): no slices, never a
         // backwards range.
@@ -141,7 +145,7 @@ enum LeatherBound {
         let flexNatural = (flex.upperBound - flex.lowerBound) * unit
         let flexWidth = width - leadWidth - tailWidth
         var slices: [Slice]
-        if flexWidth >= flexNatural {
+        if flexWidth >= flexNatural || (squeezes && flexWidth >= 0) {
             slices = [
                 Slice(from: lead.lowerBound, to: lead.upperBound, x: x...(x + leadWidth)),
                 Slice(from: flex.lowerBound, to: flex.upperBound, x: (x + leadWidth)...(x + leadWidth + flexWidth)),
@@ -171,6 +175,12 @@ enum LeatherBound {
     static let wideOuterRule: CGFloat = 0.0665
     static let wideHeadRuleBottom: CGFloat = 0.0505
     static let wideFootRuleTop: CGFloat = 0.8800
+    /// The cream page itself (shares of the wide picture): its outer edge,
+    /// where the stacked gilt page edges begin (the right page mirrors
+    /// it), and its foot, above the stacked edges under it. A page turn
+    /// lifts only this one sheet, never the gilt block beside or under it.
+    static let wideSheetEdge: CGFloat = 0.0490
+    static let wideSheetFoot: CGFloat = 0.9080
     /// Where the gutter's shadow begins on the left page (mirrored on the right).
     static let wideGutterShade: CGFloat = 0.465
     /// Room kept between a rule and the running head or page number.
@@ -204,20 +214,23 @@ enum LeatherBound {
         let half = (size.width / 2).rounded(.down)
         let slices: [Slice]
         if openBook {
-            slices = strip(lead: 0...0.12, flex: 0.12...0.40, tail: 0.40...0.5, x: 0, width: half, unit: unit)
-                + strip(lead: 0.5...0.60, flex: 0.60...0.88, tail: 0.88...1.0, x: half, width: size.width - half, unit: unit)
+            slices = strip(lead: 0...0.12, flex: 0.12...0.40, tail: 0.40...0.5, x: 0, width: half, unit: unit, squeezes: true)
+                + strip(lead: 0.5...0.60, flex: 0.60...0.88, tail: 0.88...1.0, x: half, width: size.width - half, unit: unit, squeezes: true)
         } else {
             // The left page with its mirror image: gilt both sides, no
             // gutter, and no seam where the two meet.
-            let left = strip(lead: 0...0.12, flex: 0.12...0.40, tail: 0.40...0.40, x: 0, width: size.width / 2, unit: unit)
+            let left = strip(lead: 0...0.12, flex: 0.12...0.40, tail: 0.40...0.40, x: 0, width: size.width / 2, unit: unit, squeezes: true)
             slices = left + left.reversed().map {
                 Slice(from: $0.to, to: $0.from, x: (size.width - $0.x.upperBound)...(size.width - $0.x.lowerBound))
             }
         }
         let picture = Picture(art: art, y: span.lowerBound - page.top * height, height: height, slices: slices)
-        // Both sides as far in (the right side mirrors the left).
-        let side = (picture.x(of: page.left) ?? 0).rounded(.up)
-        let paper = CGRect(x: side, y: span.lowerBound, width: size.width - side * 2, height: span.upperBound - span.lowerBound)
+        // The one sheet on top: in from the stacked gilt edges on both
+        // sides (the right side mirrors the left) and above those under
+        // its foot, so a turning page is a single page.
+        let side = (picture.x(of: wideSheetEdge) ?? picture.x(of: page.left) ?? 0).rounded(.up)
+        let foot = min(span.upperBound, (picture.y + height * wideSheetFoot).rounded(.down))
+        let paper = CGRect(x: side, y: span.lowerBound, width: max(0, size.width - side * 2), height: max(0, foot - span.lowerBound))
         let rule = picture.x(of: wideOuterRule) ?? side
         let gutter = picture.x(of: wideGutterShade) ?? half
         return Book(
