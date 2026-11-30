@@ -58,7 +58,8 @@ import java.time.ZoneId
 
 /**
  * Writes or edits one prayer, as PrayerEditorView on iOS. Changes are kept
- * when it closes (Done or back); a prayer left empty is discarded.
+ * as they're written, when Versely leaves the screen and when it closes
+ * (Done or back); a prayer left empty is discarded on closing.
  */
 @Composable
 internal fun PrayerEditor(
@@ -66,9 +67,11 @@ internal fun PrayerEditor(
     bible: JournalBible,
     onClose: (Prayer, Boolean) -> Unit,
     modifier: Modifier,
+    onAutosave: (Prayer) -> Unit = {},
 ) {
     val colors = LocalReaderColors.current
     var draft by remember(original.id) { mutableStateOf(original) }
+    com.genesis.app.journal.EditorAutosave(original.id, draft, onAutosave)
     var confirmDelete by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val exportScope = rememberCoroutineScope()

@@ -391,7 +391,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         _state.update { it.copy(editingNote = note, editingPage = null) }
     }
 
-    /** Keeps the editor's copy current; the note is saved when the editor closes. */
+    /** Keeps the editor's copy current; autosave and closing the editor save it. */
     fun editNote(change: (Note) -> Note) = _state.update { it.copy(editingNote = it.editingNote?.let(change)) }
 
     /** Reads the open note's page (off the main thread: pages can be large). */
@@ -408,6 +408,31 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     fun editPage(page: com.genesis.core.domain.study.InkPage) = _state.update { current ->
         val draft = current.editingPage ?: return@update current
         current.copy(editingPage = draft.copy(page = page), editingNote = current.editingNote?.copy(hasPage = !page.isEmpty))
+    }
+
+    /**
+     * Keeps the open note and its page while they're written (the editor's
+     * autosave). Never discards an empty note: closing does that.
+     */
+    fun saveNoteDraft() {
+        val current = state.value
+        val opened = current.editingNote ?: return
+        val draft = current.editingPage
+        val pageChanged = draft != null && draft.page != draft.original
+        if (opened.isEmpty && !pageChanged) return
+        // A new note keeps the time it was first saved.
+        val note = if (opened.createdAt == 0L) opened.copy(createdAt = System.currentTimeMillis()) else opened
+        _state.update {
+            if (it.editingNote?.id != note.id) it
+            else it.copy(
+                editingNote = it.editingNote.copy(createdAt = note.createdAt),
+                editingPage = if (pageChanged) it.editingPage?.copy(original = draft!!.page) else it.editingPage,
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            app.userData.notes.save(note)
+            if (pageChanged) app.userData.notes.savePage(note.id, com.genesis.core.domain.study.InkFormat.encode(draft!!.page))
+        }
     }
 
     /** Saves what was written (an untouched new note leaves nothing behind). */

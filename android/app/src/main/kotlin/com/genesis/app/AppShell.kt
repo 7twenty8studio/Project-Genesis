@@ -709,6 +709,7 @@ fun AppShell(
             onPageChange = reader::editPage,
             onClose = reader::closeNote,
             onDelete = reader::deleteNote,
+            onAutosave = reader::saveNoteDraft,
         )
     }
 }

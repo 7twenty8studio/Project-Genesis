@@ -99,10 +99,12 @@ fun PrayerJournalFlow(store: UserDatabase.PrayerStore, bible: JournalBible, onDo
                         if (existing != null) store.delete(editing)
                         com.genesis.app.journal.AttachmentFiles.removeOwner(context, attachments, editing)
                     }
-                    draft != existing -> store.save(draft)
+                    draft != existing -> store.save(draft.keepingCreatedAt(existing))
                 }
                 editingId = null
             },
+            // Never discards: an empty prayer waits for closing.
+            onAutosave = { draft -> if (draft.hasContent) store.save(draft.keepingCreatedAt(existing)) },
             modifier = modifier,
         )
         return
@@ -347,3 +349,7 @@ private fun ExportMenu(onExport: () -> Unit) {
         }
     }
 }
+
+/** A new prayer saved by the autosave keeps the time it was first saved. */
+private fun Prayer.keepingCreatedAt(saved: Prayer?): Prayer =
+    if (createdAt == 0L && saved != null) copy(createdAt = saved.createdAt) else this

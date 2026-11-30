@@ -91,11 +91,13 @@ fun SermonNotesFlow(
                         if (existing != null) store.delete(editing)
                         com.genesis.app.journal.AttachmentFiles.removeOwner(context, attachments, editing)
                     }
-                    draft != existing -> store.save(draft)
+                    draft != existing -> store.save(draft.keepingCreatedAt(existing))
                 }
                 editingId = null
                 if (openId != null) onDone()
             },
+            // Never discards: empty notes wait for closing.
+            onAutosave = { draft -> if (draft.hasContent) store.save(draft.keepingCreatedAt(existing)) },
             modifier = modifier,
             church = church,
         )
@@ -242,3 +244,7 @@ internal fun sermonDate(millis: Long): String {
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "yMMMd")
     return DateTimeFormatter.ofPattern(pattern).format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
 }
+
+/** New notes saved by the autosave keep the time they were first saved. */
+private fun Sermon.keepingCreatedAt(saved: Sermon?): Sermon =
+    if (createdAt == 0L && saved != null) copy(createdAt = saved.createdAt) else this
