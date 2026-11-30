@@ -13,6 +13,8 @@ struct ScrollReaderView: UIViewRepresentable {
     /// How much of the bottom the selection bar covers (0 when nothing is
     /// selected): the selected verses are kept above it.
     var bottomObstruction: CGFloat = 0
+    /// Words being chosen (a long press, the handles), drawn by the text view.
+    var wordSelection: WordSelection?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(viewModel: viewModel)
@@ -39,6 +41,7 @@ struct ScrollReaderView: UIViewRepresentable {
 
     func updateUIView(_ textView: ReaderTextView, context: Context) {
         context.coordinator.setObstruction(bottomObstruction)
+        if !textView.isChoosingWords { textView.wordSelection = wordSelection }
         context.coordinator.update(
             layout: layout,
             chapterID: chapterID,
@@ -86,6 +89,7 @@ struct ScrollReaderView: UIViewRepresentable {
             self.built = built
 
             textView.backgroundColor = PaperTexture.pageColor(for: newLayout.style.theme)
+            textView.tintColor = newLayout.style.palette.uiAccent
             var insets = newLayout.textInsets
             insets.bottom += 80
             textView.textContainerInset = insets
@@ -95,6 +99,8 @@ struct ScrollReaderView: UIViewRepresentable {
                 // Only colours or underlines changed: keep the exact scroll position.
                 let offset = textView.contentOffset
                 textView.attributedText = built.text
+                textView.words = built.words(onPage: NSRange(location: 0, length: built.text.length))
+                textView.wordSelection = viewModel.wordSelection
                 textView.layoutIfNeeded()
                 textView.setContentOffset(offset, animated: false)
                 keepPlayingVerseVisible()
@@ -103,6 +109,8 @@ struct ScrollReaderView: UIViewRepresentable {
             }
 
             textView.attributedText = built.text
+            textView.words = built.words(onPage: NSRange(location: 0, length: built.text.length))
+            textView.wordSelection = viewModel.wordSelection
             textView.layoutIfNeeded()
             let target = previousVerse ?? viewModel.focusVerse
             scroll(to: target, animated: false)
@@ -167,6 +175,8 @@ struct ScrollReaderView: UIViewRepresentable {
             switch event {
             case let .longPress(verse):
                 viewModel.toggleSelection(verse)
+            case let .words(words, _):
+                viewModel.selectWords(words)
             case let .footnote(text, verse):
                 viewModel.showFootnote(text, verse: verse)
             case let .link(url):
@@ -175,7 +185,8 @@ struct ScrollReaderView: UIViewRepresentable {
                 // No page edges here: scrolling moves through the chapter.
                 let action = ReaderTap.action(
                     x: point.x, pageWidth: bounds.width, leftMargin: 0, rightMargin: 0,
-                    verse: verse, isSelecting: viewModel.isSelecting, turnsPages: false, leftHanded: false
+                    verse: verse, isSelecting: viewModel.isSelecting, isSelectingWords: viewModel.isSelectingWords,
+                    turnsPages: false, leftHanded: false
                 )
                 switch action {
                 case let .toggleSelection(verse): viewModel.toggleSelection(verse)
@@ -190,6 +201,12 @@ struct ScrollReaderView: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             true
+        }
+
+        /// No chapter swipes while words are chosen: the finger is moving
+        /// the selection.
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            !viewModel.isSelectingWords && !(textView?.isChoosingWords ?? false)
         }
 
         // MARK: UIScrollViewDelegate

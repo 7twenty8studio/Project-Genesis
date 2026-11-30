@@ -12,6 +12,8 @@ struct ThemeSceneView: View {
     let scene: ThemeScene
     let size: CGSize
     let safeBottom: CGFloat
+    /// The status bar's band (Leather Bound's page starts below it).
+    var safeTop: CGFloat = 0
     /// The bottom of the text (embers fade out before it).
     let textBottom: CGFloat
     /// Gentle Motion is on.
@@ -41,6 +43,8 @@ struct ThemeSceneView: View {
                             let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
                             SwayingForest(size: size, time: time)
                         }
+                    } else if scene == .leather {
+                        LeatherPicture(size: size, safeTop: safeTop, safeBottom: safeBottom)
                     } else if scene == .ocean, let name = scene.artName {
                         OceanPicture(name: name, size: size)
                     } else if let name = scene.artName {
@@ -51,9 +55,15 @@ struct ThemeSceneView: View {
                 }
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
                 let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
-                SceneMotionLayer(scene: scene, size: size, time: time)
+                if scene == .leather {
+                    LeatherMotionLayer(size: size, safeTop: safeTop, safeBottom: safeBottom, time: time, moving: moving || frozenTime != nil)
+                } else {
+                    SceneMotionLayer(scene: scene, size: size, time: time)
+                }
             }
-            SceneShadeView(shade: scene.shade)
+            if scene.shade.stops.contains(where: { $0.opacity > 0 }) {
+                SceneShadeView(shade: scene.shade)
+            }
             if scene == .hearth {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
                     let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
@@ -265,6 +275,9 @@ private struct SceneMotionLayer: View {
                     OceanSwellLayer(near: false, size: size, time: time)
                     OceanSwellLayer(near: true, size: size, time: time)
                 }
+        case .leather:
+            // Drawn by `LeatherMotionLayer`.
+            Color.clear.frame(width: size.width, height: size.height)
         case .hearth:
             Canvas { context, size in
                 // The fire is just below the screen: its glow rises from the
@@ -360,6 +373,105 @@ private struct HearthEmberLayer: View {
     }
 }
 
+/// Leather Bound's picture: the tall page, or the open book on an area
+/// wider than tall (`LeatherBound.artFrame`).
+private struct LeatherPicture: View {
+    let size: CGSize
+    let safeTop: CGFloat
+    let safeBottom: CGFloat
+
+    var body: some View {
+        let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+        Image(LeatherBound.usesWide(size) ? LeatherBound.wideName : LeatherBound.tallName)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: frame.width, height: frame.height)
+            .offset(x: frame.minX, y: frame.minY)
+    }
+}
+
+/// Leather Bound's Gentle Motion, under the words: a candle-warm light
+/// breathing high on the page with a few motes drifting in it, and now and
+/// then a glint of light running down the gilt edges. The still (Gentle
+/// Motion off, Reduce Motion, Low Power Mode) keeps the warm light, without
+/// motes or glint.
+private struct LeatherMotionLayer: View {
+    let size: CGSize
+    let safeTop: CGFloat
+    let safeBottom: CGFloat
+    let time: Double
+    /// Moving (or a still taken mid-motion): motes and the glint show.
+    let moving: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let warm = Color(red: 1, green: 0.84, blue: 0.58)
+            let centre = LeatherBound.lightCentre(at: time)
+            let strength = moving ? LeatherBound.warmth(at: time) : 0.92
+            // The warm light: a wide soft pool, added to the page.
+            var light = context
+            light.blendMode = .plusLighter
+            let point = CGPoint(x: size.width * centre.x, y: size.height * centre.y)
+            let radius = max(size.width, size.height) * 0.62
+            light.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .radialGradient(
+                    Gradient(colors: [warm.opacity(0.10 * strength), warm.opacity(0.04 * strength), warm.opacity(0)]),
+                    center: point, startRadius: 0, endRadius: radius
+                )
+            )
+            // The far corner a little deeper, as if away from the candle.
+            var dusk = context
+            dusk.blendMode = .multiply
+            dusk.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .radialGradient(
+                    Gradient(colors: [Color.white.opacity(0), Color(red: 0.78, green: 0.66, blue: 0.5).opacity(0.22)]),
+                    center: point, startRadius: radius * 0.55, endRadius: radius * 1.6
+                )
+            )
+            guard moving else { return }
+            // Motes in the light.
+            var motes = context
+            motes.blendMode = .plusLighter
+            for mote in LeatherBound.motes {
+                let state = LeatherBound.mote(mote, at: time, in: size)
+                guard state.opacity > 0.01 else { continue }
+                let r = mote.radius
+                motes.fill(
+                    Path(ellipseIn: CGRect(x: state.point.x - r, y: state.point.y - r, width: r * 2, height: r * 2)),
+                    with: .color(Color(red: 1, green: 0.93, blue: 0.78).opacity(state.opacity))
+                )
+            }
+            // The glint, only on the gilt.
+            if let position = LeatherBound.glint(at: time) {
+                let glow = LeatherBound.glintStrength(at: time)
+                let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+                let gilt = context.resolve(Image(LeatherBound.usesWide(size) ? LeatherBound.wideGiltName : LeatherBound.tallGiltName))
+                let band = size.height * 0.22
+                let y = -band + (size.height + band * 2) * position
+                context.blendMode = .plusLighter
+                context.drawLayer { layer in
+                    layer.draw(gilt, in: frame)
+                    layer.blendMode = .sourceIn
+                    layer.fill(
+                        Path(CGRect(origin: .zero, size: size)),
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: warm.opacity(0), location: 0),
+                                .init(color: Color(red: 1, green: 0.96, blue: 0.84).opacity(0.75 * glow), location: 0.5),
+                                .init(color: warm.opacity(0), location: 1),
+                            ]),
+                            startPoint: CGPoint(x: 0, y: y - band), endPoint: CGPoint(x: size.width * 0.15, y: y + band)
+                        )
+                    )
+                }
+            }
+        }
+        .frame(width: size.width, height: size.height)
+    }
+}
+
 /// The soft shade behind the words.
 private struct SceneShadeView: View {
     let shade: SceneShade
@@ -401,12 +513,13 @@ enum SceneStill {
         let size = size ?? layout.size
         guard size.width > 1, size.height > 1 else { return nil }
         let textBottom = layout.size.height - layout.textInsets.bottom
-        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))"
+        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))-\(Int(layout.safeArea.top))"
         if time == nil, let cached, cached.key == key { return cached.image }
         let renderer = ImageRenderer(content: ThemeSceneView(
             scene: scene,
             size: size,
             safeBottom: layout.safeArea.bottom,
+            safeTop: layout.safeArea.top,
             textBottom: textBottom,
             animates: false,
             reduceMotion: true,

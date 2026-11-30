@@ -34,6 +34,8 @@ export interface VerifiedTransaction {
   bundleId: string;
   productId: string;
   originalTransactionId: string;
+  /** This purchase (a tip's own id; a renewal's id for a subscription). */
+  transactionId: string;
   expiresDate?: number;
   revocationDate?: number;
   appAccountToken?: string;
@@ -113,6 +115,7 @@ export function transactionFromPayload(payload: Record<string, unknown>): Verifi
     bundleId: String(payload.bundleId ?? ""),
     productId: String(payload.productId ?? ""),
     originalTransactionId: String(payload.originalTransactionId ?? ""),
+    transactionId: String(payload.transactionId ?? payload.originalTransactionId ?? ""),
     expiresDate: typeof payload.expiresDate === "number" ? payload.expiresDate : undefined,
     revocationDate: typeof payload.revocationDate === "number" ? payload.revocationDate : undefined,
     appAccountToken: typeof payload.appAccountToken === "string" ? payload.appAccountToken.toLowerCase() : undefined,

@@ -15,6 +15,10 @@ final class ReaderViewModel {
     private(set) var navigationToken = 0
 
     var selection: Set<VerseID> = []
+    /// Words chosen with a long press (part of a verse, or across verses).
+    /// `selection` then holds the verses they're in, so every verse action
+    /// still works; the colors paint just the words.
+    private(set) var wordSelection: WordSelection?
     /// A translator's footnote the person tapped, shown in a small sheet.
     var shownFootnote: ShownFootnote?
 
@@ -31,6 +35,7 @@ final class ReaderViewModel {
     private(set) var playingVerse: VerseID?
 
     var isSelecting: Bool { !selection.isEmpty }
+    var isSelectingWords: Bool { wordSelection != nil }
 
     @ObservationIgnored let library: BibleLibrary
     @ObservationIgnored let progress: ReadingProgress
@@ -100,6 +105,9 @@ final class ReaderViewModel {
     }
 
     func decorations(for id: ChapterID) -> ChapterDecorations {
+        // Words being chosen are drawn over the text by the text view, so
+        // their verses aren't underlined as a verse selection is.
+        let selection = wordSelection == nil ? self.selection : []
         guard let modelContext else { return ChapterDecorations(selection: selection, playing: playingVerse?.chapterID == id ? playingVerse : nil) }
         let store = StudyStore(context: modelContext)
         let noted = store.notes(in: id).compactMap { note -> VerseID? in
@@ -108,6 +116,7 @@ final class ReaderViewModel {
         }
         return ChapterDecorations(
             highlights: store.highlightColors(in: id),
+            wordMarks: store.wordMarks(in: id, translationID: translation.id),
             selection: selection,
             notedVerses: Set(noted),
             playing: playingVerse?.chapterID == id ? playingVerse : nil
@@ -118,6 +127,7 @@ final class ReaderViewModel {
 
     func open(_ verse: VerseID) {
         selection = []
+        wordSelection = nil
         studyVerse = nil
         chapterID = verse.chapterID
         focusVerse = verse
@@ -205,6 +215,11 @@ final class ReaderViewModel {
     }
 
     func toggleSelection(_ verse: VerseID) {
+        // A tap ends choosing words and goes back to whole verses.
+        if wordSelection != nil {
+            wordSelection = nil
+            selection = []
+        }
         if selection.contains(verse) {
             selection.remove(verse)
         } else {
@@ -216,9 +231,21 @@ final class ReaderViewModel {
     }
 
     func clearSelection() {
-        guard !selection.isEmpty else { return }
+        guard !selection.isEmpty || wordSelection != nil else { return }
         selection = []
+        wordSelection = nil
         decorationsVersion += 1
+    }
+
+    /// The text view chose words (a long press, a handle). The text isn't
+    /// rebuilt while the finger moves: the view draws the selection itself,
+    /// so this doesn't touch `decorationsVersion`.
+    func selectWords(_ words: WordSelection) {
+        guard words.start.verse.chapterID == words.end.verse.chapterID,
+              let chapter = loadChapter(words.start.verse.chapterID) else { return }
+        wordSelection = words
+        let verses = Set(chapter.verses.map(\.id).filter { $0 >= words.start.verse && $0 <= words.end.verse })
+        if verses != selection { selection = verses }
     }
 
     var selectedVerses: [Verse] {
@@ -232,16 +259,39 @@ final class ReaderViewModel {
 
     func highlightSelection(_ color: HighlightColor) {
         guard let modelContext else { return }
-        StudyStore(context: modelContext).highlight(selection, color: color)
+        if let words = wordSelection {
+            paint(words, color: color, in: StudyStore(context: modelContext))
+        } else {
+            StudyStore(context: modelContext).highlight(selection, color: color)
+        }
         selection = []
+        wordSelection = nil
         decorationsVersion += 1
     }
 
+    /// The eraser: on chosen words it clears just those words; on whole
+    /// verses it clears the verse's highlight and its word highlights here.
     func removeHighlightFromSelection() {
         guard let modelContext else { return }
-        StudyStore(context: modelContext).removeHighlights(selection)
+        let store = StudyStore(context: modelContext)
+        if let words = wordSelection {
+            paint(words, color: nil, in: store)
+        } else {
+            store.removeWordHighlights(selection, translationID: translation.id)
+            store.removeHighlights(selection)
+        }
         selection = []
+        wordSelection = nil
         decorationsVersion += 1
+    }
+
+    /// Saves chosen words as one word highlight per verse, in this Bible.
+    private func paint(_ words: WordSelection, color: HighlightColor?, in store: StudyStore) {
+        guard let chapter = loadChapter(words.start.verse.chapterID) else { return }
+        let counted = chapter.verses.map { (verse: $0.id, words: WordPositions.ranges(in: $0.text).count) }
+        for item in words.perVerse(counted) {
+            store.paintWords(item.range, of: item.verse, translationID: translation.id, color: color)
+        }
     }
 
     /// Bookmarks the selected verse, or the current position if nothing is selected.
@@ -270,6 +320,7 @@ final class ReaderViewModel {
         }
         let note = StudyStore(context: modelContext).createNote(kind: kind, anchor: anchor)
         selection = []
+        wordSelection = nil
         decorationsVersion += 1
         return note
     }
@@ -279,6 +330,9 @@ final class ReaderViewModel {
     }
 
     var shareTextForSelection: String {
-        ChapterTextBuilder.shareText(for: selectedVerses, translation: translation)
+        if let words = wordSelection {
+            return ChapterTextBuilder.shareText(words: words, in: selectedVerses, translation: translation)
+        }
+        return ChapterTextBuilder.shareText(for: selectedVerses, translation: translation)
     }
 }

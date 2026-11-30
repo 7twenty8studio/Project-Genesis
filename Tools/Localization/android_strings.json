@@ -1446,6 +1446,8 @@
     "left_handed_detail": "Tap the left edge to turn forward; study panel on the left.",
     "reset_to_defaults": "Reset to Defaults",
     "send_feedback": "Send Feedback",
+    "rate_versely": "Rate Versely",
+    "reset_rating_prompt": "Reset Rating Prompt",
     "help_and_support": "Help & Support",
     "privacy_policy": "Privacy Policy",
     "theme_and_reading": "Theme & Reading",
@@ -1539,6 +1541,11 @@
     "wn_handouts_detail": "When your church's outline has blanks, fill them in as you listen. Your answers are saved privately with your sermon notes.",
     "wn_handouts_check": "Check your answers",
     "wn_handouts_check_detail": "Once your church shares the answers, check yours, see the ones you missed, or practice again without losing your own.",
+    "wn_words_title": "Highlight just the words you want",
+    "wn_words_hold": "Press and hold a word",
+    "wn_words_hold_detail": "Touch and hold a word to select it, then drag the handles to take in more, even into the next verse.",
+    "wn_words_color": "Its own color",
+    "wn_words_color_detail": "Pick a color and only those words are highlighted, on top of the verse's own highlight. A tap still selects the whole verse.",
     "wn_community_title": "The Versely community",
     "wn_community_wall": "Prayer wall",
     "wn_community_wall_detail": "Share a prayer request with everyone in Versely, anonymously if you like, and pray for others.",
@@ -1790,6 +1797,15 @@
     "send_encouragement": "Send encouragement",
     "add_a_comment": "Add a comment",
     "guidelines_community_intro": "Before you post, please agree to keep the community a safe, encouraging place for everyone.",
-    "guidelines_community_footer": "Posts are public to everyone signed in to Versely. You can block anyone, and report any post or comment."
+    "guidelines_community_footer": "Posts are public to everyone signed in to Versely. You can block anyone, and report any post or comment.",
+    "feedback_reply_note": "If we reply, you'll find it on Home and in Settings › Replies to Your Feedback.",
+    "feedback_replies": "Replies to Your Feedback",
+    "feedback_replies_empty_title": "No replies yet",
+    "feedback_replies_empty_message": "When the Versely team answers something you sent from Send Feedback, you'll find it here.",
+    "feedback_you_wrote": "You wrote · %@",
+    "feedback_versely_team": "Versely team",
+    "feedback_reply_new": "New",
+    "feedback_team_replied": "The Versely team replied",
+    "feedback_reply_card_message": "Thank you for your feedback. Tap to read our reply."
   }
 }

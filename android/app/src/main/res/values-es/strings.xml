@@ -1445,6 +1445,8 @@
     <string name="left_handed_detail">Toca el borde izquierdo para avanzar; el panel de estudio queda a la izquierda.</string>
     <string name="reset_to_defaults">Restablecer valores predeterminados</string>
     <string name="send_feedback">Enviar comentarios</string>
+    <string name="rate_versely">Calificar Versely</string>
+    <string name="reset_rating_prompt">Restablecer la solicitud de calificación</string>
     <string name="help_and_support">Ayuda y soporte</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="theme_and_reading">Tema y lectura</string>
@@ -1538,6 +1540,11 @@
     <string name="wn_handouts_detail">Cuando el bosquejo de tu iglesia tenga espacios en blanco, complétalos mientras escuchas. Tus respuestas se guardan en privado con tus notas del sermón.</string>
     <string name="wn_handouts_check">Revisa tus respuestas</string>
     <string name="wn_handouts_check_detail">Cuando tu iglesia comparta las respuestas, revisa las tuyas, mira las que te faltaron o practica de nuevo sin perder las tuyas.</string>
+    <string name="wn_words_title">Resalta solo las palabras que quieras</string>
+    <string name="wn_words_hold">Mantén pulsada una palabra</string>
+    <string name="wn_words_hold_detail">Mantén pulsada una palabra para seleccionarla y arrastra los tiradores para abarcar más, incluso hasta el versículo siguiente.</string>
+    <string name="wn_words_color">Su propio color</string>
+    <string name="wn_words_color_detail">Elige un color y solo esas palabras quedan resaltadas, sobre el resaltado del propio versículo. Un toque sigue seleccionando el versículo entero.</string>
     <string name="wn_community_title">La comunidad de Versely</string>
     <string name="wn_community_wall">Muro de oración</string>
     <string name="wn_community_wall_detail">Comparte una petición de oración con todos en Versely, de forma anónima si quieres, y ora por los demás.</string>
@@ -1790,4 +1797,13 @@
     <string name="add_a_comment">Añade un comentario</string>
     <string name="guidelines_community_intro">Antes de publicar, acepta mantener la comunidad como un lugar seguro y alentador para todos.</string>
     <string name="guidelines_community_footer">Las publicaciones son visibles para todos los que iniciaron sesión en Versely. Puedes bloquear a cualquiera y reportar cualquier publicación o comentario.</string>
+    <string name="feedback_reply_note">Si respondemos, la encontrarás en Inicio y en Ajustes › Respuestas a tus comentarios.</string>
+    <string name="feedback_replies">Respuestas a tus comentarios</string>
+    <string name="feedback_replies_empty_title">Aún no hay respuestas</string>
+    <string name="feedback_replies_empty_message">Cuando el equipo de Versely responda algo que enviaste desde Enviar comentarios, lo encontrarás aquí.</string>
+    <string name="feedback_you_wrote">Escribiste · %s</string>
+    <string name="feedback_versely_team">Equipo de Versely</string>
+    <string name="feedback_reply_new">Nuevo</string>
+    <string name="feedback_team_replied">El equipo de Versely respondió</string>
+    <string name="feedback_reply_card_message">Gracias por tus comentarios. Toca para leer nuestra respuesta.</string>
 </resources>

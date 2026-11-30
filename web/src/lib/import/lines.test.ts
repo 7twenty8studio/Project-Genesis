@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blocksFromLines, linesFromText, mayQuoteScripture, scriptureLine } from "./lines.ts";
+import { blocksFromLines, linesFromText, mayQuoteScripture, referenceWithNote, scriptureBlocks, scriptureLine } from "./lines.ts";
 import { missingRuns, outlineWords, sourceWords } from "./completeness.ts";
 import { appendReview, reviewDone, reviewItems, stillOpen } from "./review.ts";
+import { markdownFromPastedHtml } from "./html.ts";
 
 const en = { language: "en" } as const;
 
@@ -124,4 +125,138 @@ test("adding an import keeps the earlier review items and answers", () => {
   // An earlier answer never covers a new item with the same name.
   assert.ok(merged.items.some((i) => i.key === "i2:note:comments") && merged.decisions["i2:note:comments"] === undefined);
   assert.equal(appendReview(null, [], "i3"), null);
+});
+
+// A church's report (30 Nov 2026): sermon notes pasted from Gemini in
+// Portuguese listed their passages as "Reference – what it's about". The
+// first words after the dash were read as a Bible's name, no passage
+// opened, and "Make it a Scripture reference" swallowed every other verse.
+const verses = [
+  "Salmos 90:9–12 – Aborda como os dias passam como um murmúrio, chegando a 70 ou 80 anos marcados por canseira e sofrimento.",
+  "Mateus 6:34 – Mencionado ao tratar de não se preocupar com o dia de amanhã, pois a cada dia basta o seu mal (\"Basta cada dia o seu mal\").",
+  "Eclesiastes 3:1 – Destaca que há uma ocasião certa e um tempo para cada propósito debaixo do céu.",
+  "Efésios 2:6–7 – Mostra que Deus nos ressuscitou com Cristo.",
+  "Isaías 6:1–3 – Citado para ilustrar a atmosfera eterna ao redor do trono, onde serafins proclamam \"Santo, santo, santo\".",
+  "Efésios 2:1–2 – Contrasta o estado anterior de morte em transgressões e pecados.",
+  "João 5:24 – A afirmação de Jesus de que quem ouve a sua palavra tem a vida eterna.",
+  "João 14:6 – Mencionado ao destacar que Jesus é o caminho, a verdade e a vida.",
+  "2 Pedro 3:8 – Lembra que, para o Senhor, um dia é como mil anos.",
+];
+const verseIDs = [
+  [19090009, 19090012], [40006034, 40006034], [21003001, 21003001], [49002006, 49002007], [23006001, 23006003],
+  [49002001, 49002002], [43005024, 43005024], [43014006, 43014006], [61003008, 61003008],
+];
+const pt = { language: "pt" } as const;
+const header = "O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade\nPrincipais Pontos Abordados\nTempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado.\nVersículos Bíblicos Utilizados";
+
+for (const [shape, source] of [
+  ["plain lines, no blank lines", `${header}\n${verses.join("\n")}`],
+  ["a bulleted list", `${header}\n\n${verses.map((v) => `    * ${v}`).join("\n")}`],
+]) {
+  test(`Portuguese "Reference – note" lines become passages (${shape})`, () => {
+    const blocks = blocksFromLines(linesFromText(source), pt);
+    const passages = blocks.filter((b) => b.kind === "scripture");
+    assert.deepEqual(passages.map((b) => b.kind === "scripture" && [b.ref.start, b.ref.end]), verseIDs);
+    for (const b of passages) {
+      if (b.kind !== "scripture") continue;
+      assert.equal(b.ref.status, "verified");
+      assert.equal(b.ref.label, null, b.ref.raw);
+      assert.equal(b.ref.quote, null, b.ref.raw);
+    }
+    // Each note stays the pastor's words, right after its passage, and nothing is lost.
+    const first = blocks.findIndex((b) => b.kind === "scripture");
+    assert.deepEqual(blocks[first + 1], { id: blocks[first + 1].id, kind: "paragraph", text: verses[0].split(" – ")[1] });
+    assert.deepEqual(missingRuns(sourceWords(source), outlineWords(blocks)), []);
+    // Notes that quote something after a passage are still checked.
+    const quotations = reviewItems(source, blocks, [], pt).filter((i) => i.kind === "quotation");
+    assert.equal(quotations.length, 2);
+    assert.ok(quotations[0].kind === "quotation" && quotations[0].text.includes("Basta cada dia"));
+  });
+}
+
+test("Spanish and English notes after a dash work the same way; a translation after a dash is still a label", () => {
+  const es = { language: "es" } as const;
+  const juan = referenceWithNote("Juan 3:16 — Dios amó tanto al mundo", es);
+  assert.equal(juan?.ref.start, 43003016);
+  assert.equal(juan?.note, "Dios amó tanto al mundo");
+  const john = referenceWithNote("John 3:16-18 (NIV) - God's love for the world", en);
+  assert.deepEqual([john?.ref.start, john?.ref.end, john?.ref.label], [43003016, 43003018, "NIV"]);
+  assert.equal(referenceWithNote("Juan 3:16 – RVR1960", es), null);
+  assert.equal(scriptureLine("Juan 3:16 – RVR1960", es)?.label, "RVR1960");
+  assert.equal(scriptureLine("Juan 3:16 - Reina Valera 1960", es)?.label, "Reina Valera 1960");
+  assert.equal(scriptureLine("Salmos 90:9–12 – Aborda como os dias passam", pt), null);
+  // Not references: an outline's parts and chapters, or a verse that doesn't exist.
+  assert.equal(referenceWithNote("Parte 1 – Introdução", pt), null);
+  assert.equal(referenceWithNote("Capítulo 3 – O tempo", pt), null);
+  assert.equal(referenceWithNote("João 3:99 – nada", pt), null);
+  // A quotation after the dash is a quotation.
+  assert.equal(scriptureLine("John 3:16 – “For God so loved the world”", en)?.quote, "“For God so loved the world”");
+});
+
+test("Make it a Scripture reference splits a list of passages instead of swallowing them", () => {
+  const list = { id: "l", kind: "list" as const, items: verses.slice(0, 3), ordered: false };
+  const out = scriptureBlocks(list, pt);
+  assert.ok(out);
+  assert.equal(out[0].id, "l");
+  assert.deepEqual(out.map((b) => b.kind), ["scripture", "paragraph", "scripture", "paragraph", "scripture", "paragraph"]);
+  assert.deepEqual(missingRuns(list.items.flatMap((i) => sourceWords(i)), outlineWords(out)), []);
+  assert.equal(scriptureBlocks({ id: "p", kind: "paragraph", text: "Grace is enough" }, en), null);
+});
+
+// The same church's second paste (30 Nov 2026): copied as plain text, with
+// no blank lines, the title, headings and the verses on lines of their own
+// all ran into one paragraph.
+const plainPaste = [
+  "Título",
+  "O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade",
+  "Principais Pontos Abordados",
+  "Tempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado, sentindo ansiedade pelo tempo que passou.",
+  "Contar os Dias com Sabedoria: Em vez de se preocupar com o amanhã, o chamado é para valorizar e viver o dia de hoje.",
+  "Versículos Bíblicos Utilizados",
+  "Salmos 90:9–12",
+  "Mateus 6:34",
+  "Eclesiastes 3:1",
+  "Efésios 2:6–7",
+  "Isaías 6:1–3",
+  "Efésios 2:1–2",
+  "João 5:24",
+  "João 14:6",
+  "2 Pedro 3:8",
+].join("\n");
+
+test("plain text with no blank lines: one block per line, short title lines as headings, verse lines as passages", () => {
+  const blocks = blocksFromLines(linesFromText(plainPaste), pt);
+  assert.deepEqual(
+    blocks.map((b) => (b.kind === "scripture" ? `scripture ${b.ref.start}` : b.kind === "heading" ? `heading ${b.text}` : b.kind)),
+    [
+      "heading Título",
+      "heading O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade",
+      "heading Principais Pontos Abordados",
+      "paragraph",
+      "paragraph",
+      "heading Versículos Bíblicos Utilizados",
+      ...verseIDs.map(([start]) => `scripture ${start}`),
+    ],
+  );
+  assert.deepEqual(missingRuns(sourceWords(plainPaste), outlineWords(blocks)), []);
+  // A blank line anywhere means the writer set paragraphs apart: lines in a paragraph stay together, as before.
+  assert.deepEqual(linesFromText("Come to me.\nAll of you.\n\nAmen").map((l) => l.style), ["p", "p"]);
+});
+
+test("formatted text pasted from Gemini keeps its headings and lists", () => {
+  const html = `<meta charset="utf-8"><!--StartFragment--><h1>O Tempo Não É Senhor</h1>
+    <h2>Principais Pontos Abordados</h2>
+    <ul><li><p><strong>Tempo Terreno vs. Ansiedade:</strong> As pessoas estão vivendo
+    em um ritmo acelerado.</p></li><li><p><strong>Contar os Dias:</strong> O chamado é para viver o dia de hoje.</p></li></ul>
+    <p><b>Versículos Bíblicos Utilizados</b></p>
+    <ul><li><p><strong>Salmos 90:9–12</strong> – Aborda como os dias passam.</p></li><li><p><strong>João 5:24</strong></p></li></ul><!--EndFragment-->`;
+  const markdown = markdownFromPastedHtml(html);
+  assert.equal(
+    markdown,
+    "# O Tempo Não É Senhor\n\n## Principais Pontos Abordados\n\n- Tempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado.\n- Contar os Dias: O chamado é para viver o dia de hoje.\n\n### Versículos Bíblicos Utilizados\n\n- Salmos 90:9–12 – Aborda como os dias passam.\n- João 5:24",
+  );
+  const blocks = blocksFromLines(linesFromText(markdown ?? ""), pt);
+  assert.deepEqual(blocks.map((b) => b.kind), ["heading", "heading", "list", "heading", "scripture", "paragraph", "list"]);
+  // Paragraphs only: nothing to keep, so the plain text is pasted.
+  assert.equal(markdownFromPastedHtml("<p>Grace is <b>enough</b>.</p><p>Amen.</p>"), null);
 });

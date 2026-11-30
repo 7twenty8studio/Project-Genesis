@@ -12,6 +12,8 @@ import Foundation
 ///     -uiTestingReadingMode scroll    page | scroll
 ///     -uiTestingPageTurn slide        slide | curl
 ///     -uiTestingPremium               act as a Premium subscriber (default: free)
+///     -uiTestingFounder               hold the Founder's pass (gold seal, Leather Bound)
+///     -uiTestingSupporter             have tipped (copper seal)
 ///     -uiTestingAI                    turn the study assistant on (default: off, like release)
 ///     -uiTestingWhatsNew              show What's New announcements (default: never)
 ///     -uiTestingWelcome               show the Premium morning welcome (default: never)
@@ -28,6 +30,8 @@ struct UITestingOptions {
     let readingMode: ReadingMode?
     let pageTurn: PageTurnStyle?
     let isPremium: Bool
+    /// The supporter's seal in UI tests (nil: none).
+    let supporterLevel: SupporterLevel?
     let enablesAI: Bool
     let showsWhatsNew: Bool
     let showsWelcome: Bool
@@ -50,6 +54,7 @@ struct UITestingOptions {
         readingMode = value(after: "-uiTestingReadingMode").flatMap(ReadingMode.init(rawValue:))
         pageTurn = value(after: "-uiTestingPageTurn").flatMap(PageTurnStyle.init(rawValue:))
         isPremium = arguments.contains("-uiTestingPremium")
+        supporterLevel = arguments.contains("-uiTestingFounder") ? .founder : arguments.contains("-uiTestingSupporter") ? .supporter : nil
         enablesAI = arguments.contains("-uiTestingAI")
         showsWhatsNew = arguments.contains("-uiTestingWhatsNew")
         showsWelcome = arguments.contains("-uiTestingWelcome")

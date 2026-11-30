@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { importBlanks } from "@/lib/blanks";
 import type { DraftBlock, DraftRow } from "@/lib/draft";
 import type { Translate } from "@/lib/i18n";
+import { markdownFromPastedHtml } from "@/lib/import/html";
 import { importText } from "@/lib/import/paste";
 import { ScannedPDF, type ImportResult } from "@/lib/import/result";
 import { reviewItems, type ReviewItem } from "@/lib/import/review";
@@ -82,7 +83,18 @@ export function ImportPanel({ t, language, hasOutline, onImported, onCancel }: P
       <label htmlFor={pasteId} className="mt-4 block font-medium">
         {t("Paste text")}
       </label>
-      <textarea id={pasteId} className={`${inputClass} mt-2 font-serif`} rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("# Title\n\nJohn 3:16 (NIV)\n\n- First point\n- Second point")} />
+      <textarea id={pasteId} className={`${inputClass} mt-2 font-serif`} rows={8} value={text} onChange={(e) => setText(e.target.value)}
+        onPaste={(e) => {
+          // Formatted text (Gemini, ChatGPT, a web page, Google Docs): keep its headings and lists as Markdown.
+          const html = e.clipboardData.getData("text/html");
+          const markdown = html ? markdownFromPastedHtml(html) : null;
+          if (markdown === null) return;
+          e.preventDefault();
+          const box = e.currentTarget;
+          const next = box.value.slice(0, box.selectionStart) + markdown + box.value.slice(box.selectionEnd);
+          setText(next);
+        }}
+        placeholder={t("# Title\n\nJohn 3:16 (NIV)\n\n- First point\n- Second point")} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button primary disabled={busy || text.trim() === ""} onClick={() => finish(importText(text, options))}>
           {t("Make the outline")}

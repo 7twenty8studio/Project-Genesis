@@ -8,7 +8,9 @@ import CoreGraphics
 /// - a tap on a verse selects it, so highlighting is one tap away;
 /// - a tap anywhere else (the running head, the page number, blank space)
 ///   shows or hides the reader controls.
-/// Long-pressing a verse still selects it too.
+/// Long-pressing selects a word instead (and dragging takes in more,
+/// `ReaderTextView`); while words are selected the page stays put: a tap
+/// anywhere, the edges too, just ends the word selection.
 enum ReaderTap {
     enum Action: Equatable {
         case turnPage(forward: Bool)
@@ -31,9 +33,11 @@ enum ReaderTap {
         rightMargin: CGFloat,
         verse: VerseID?,
         isSelecting: Bool,
+        isSelectingWords: Bool = false,
         turnsPages: Bool,
         leftHanded: Bool
     ) -> Action {
+        if isSelectingWords { return .clearSelection }
         // The edges turn pages even mid-selection; the selection stays.
         if turnsPages, pageWidth > 0 {
             // Left-handed readers turn forward from the left edge.

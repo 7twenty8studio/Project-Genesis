@@ -16,6 +16,9 @@ extension NSAttributedString.Key {
 /// Per-person marks drawn over a chapter. Scripture text itself is never changed.
 struct ChapterDecorations: Equatable {
     var highlights: [VerseID: HighlightColor] = [:]
+    /// Highlights on some words of a verse, in this Bible (`WordHighlight`),
+    /// drawn over the verse's own highlight.
+    var wordMarks: [VerseID: [WordMark]] = [:]
     var selection: Set<VerseID> = []
     var notedVerses: Set<VerseID> = []
     /// The verse being read aloud.
@@ -28,6 +31,25 @@ struct BuiltChapter {
     let text: NSAttributedString
     /// Character offset of each verse's first character (its number, if shown).
     let verseOffsets: [VerseID: Int]
+    /// Where each verse's words are in `text` (`WordPositions`), for selecting
+    /// and highlighting part of a verse.
+    var verseWords: [VerseID: [NSRange]] = [:]
+
+    /// The words a page (a range of `text`) shows, moved to the page's own
+    /// offsets, each with its place in its verse.
+    func words(onPage page: NSRange) -> [VerseID: [WordSlot]] {
+        var result: [VerseID: [WordSlot]] = [:]
+        for (verse, ranges) in verseWords {
+            var slots: [WordSlot] = []
+            for (index, range) in ranges.enumerated() {
+                let shown = NSIntersectionRange(range, page)
+                guard shown.length > 0 else { continue }
+                slots.append(WordSlot(index: index, range: NSRange(location: shown.location - page.location, length: shown.length)))
+            }
+            if !slots.isEmpty { result[verse] = slots }
+        }
+        return result
+    }
 
     /// The verse at or after a character offset.
     func verse(atOffset offset: Int) -> VerseID? {
@@ -44,6 +66,13 @@ struct BuiltChapter {
     }
 }
 
+/// One word of a verse as shown in a text view: its place in the verse
+/// (counting from 0) and its characters in that view's text.
+struct WordSlot: Equatable {
+    let index: Int
+    let range: NSRange
+}
+
 /// Builds the attributed text for a chapter: title, headings, verse numbers,
 /// paragraphs and poetry, with highlights and selection applied.
 @MainActor
@@ -54,6 +83,7 @@ enum ChapterTextBuilder {
         let bodyFont = style.font.uiFont(size: size)
         let result = NSMutableAttributedString()
         var offsets: [VerseID: Int] = [:]
+        var verseWords: [VerseID: [NSRange]] = [:]
 
         appendTitle(for: chapter, style: style, into: result)
 
@@ -193,6 +223,11 @@ enum ChapterTextBuilder {
                 result.append(NSAttributedString(string: text, attributes: textAttributes))
             }
 
+            // Where the verse's words are, before footnote markers go in
+            // (then moved past them, `shifted`).
+            let wordsInVerse = WordPositions.ranges(in: text)
+            var insertedMarkers: [(offset: Int, length: Int)] = []
+
             // Footnote markers, small letters in the accent colour, inserted
             // between the verse's characters but never part of its text
             // (copying, sharing and search use the verse itself).
@@ -210,8 +245,18 @@ enum ChapterTextBuilder {
                     markerAttributes[.backgroundColor] = nil
                     markerAttributes[.footnoteText] = note.text
                     let marker = NSAttributedString(string: Self.footnoteLabel(number), attributes: markerAttributes)
-                    result.insert(marker, at: textStart + min(max(0, note.offset), length))
+                    let offset = min(max(0, note.offset), length)
+                    result.insert(marker, at: textStart + offset)
+                    insertedMarkers.append((offset, marker.length))
                 }
+            }
+
+            let placedWords = wordsInVerse.map { Self.shifted($0, by: insertedMarkers, from: textStart) }
+            verseWords[verse.id] = placedWords
+            if decorations.playing != verse.id, let marks = decorations.wordMarks[verse.id] {
+                applyWordMarks(
+                    marks, words: placedWords, style: style, into: result
+                )
             }
 
             if decorations.notedVerses.contains(verse.id), let noteMarker {
@@ -241,13 +286,59 @@ enum ChapterTextBuilder {
             result.append(NSAttributedString(string: notice, attributes: noticeAttributes))
         }
 
-        return BuiltChapter(chapter: chapter, text: result, verseOffsets: offsets)
+        var built = BuiltChapter(chapter: chapter, text: result, verseOffsets: offsets)
+        built.verseWords = verseWords
+        return built
+    }
+
+    /// A word's characters (`range`, in the verse's own text) once the
+    /// verse starts at `start` and footnote markers went in at `markers`
+    /// (offsets in the verse's text): a marker at or before the word's start
+    /// moves all of it, one inside it makes it longer.
+    nonisolated static func shifted(_ range: NSRange, by markers: [(offset: Int, length: Int)], from start: Int) -> NSRange {
+        let end = NSMaxRange(range)
+        let before = markers.filter { $0.offset <= range.location }.reduce(0) { $0 + $1.length }
+        let within = markers.filter { $0.offset > range.location && $0.offset < end }.reduce(0) { $0 + $1.length }
+        return NSRange(location: start + range.location + before, length: range.length + within)
+    }
+
+    /// Paints word highlights over a verse: from the first word's start to
+    /// the last word's end, spaces between included, in the mark's colour
+    /// (over the verse's own).
+    private static func applyWordMarks(
+        _ marks: [WordMark], words: [NSRange], style: ReaderStyle, into result: NSMutableAttributedString
+    ) {
+        let dark = style.theme.isDark
+        for mark in marks where mark.range.first >= 0 && mark.range.last < words.count && mark.range.first <= mark.range.last {
+            let start = words[mark.range.first].location
+            let span = NSRange(location: start, length: NSMaxRange(words[mark.range.last]) - start)
+            guard span.length > 0, NSMaxRange(span) <= result.length else { continue }
+            result.addAttribute(.backgroundColor, value: mark.color.textBackground(onDarkTheme: dark), range: span)
+            if style.differentiatesWithoutColor {
+                result.addAttribute(.underlineStyle, value: mark.color.underline.rawValue, range: span)
+                result.addAttribute(.underlineColor, value: style.palette.uiText.withAlphaComponent(0.55), range: span)
+            }
+            // Footnote markers stay unmarked, as in a highlighted verse.
+            var markers: [NSRange] = []
+            result.enumerateAttribute(.footnoteText, in: span) { value, range, _ in
+                if value != nil { markers.append(range) }
+            }
+            for range in markers { result.removeAttribute(.backgroundColor, range: range) }
+        }
     }
 
     /// Plain text for copying or sharing, with the reference and translation.
     static func shareText(for verses: [Verse], translation: Translation) -> String {
         guard let reference = PassageReference(verses: verses.map(\.id)) else { return "" }
         let body = verses.map { verses.count > 1 ? "\($0.numberLabel) \($0.plainText)" : $0.plainText }.joined(separator: " ")
+        return "\u{201C}\(body)\u{201D}\n\u{2014} \(reference.description(in: translation.language)) (\(translation.abbreviation))"
+    }
+
+    /// Plain text for copying or sharing some words: exactly as the verses
+    /// have them, with the reference and translation.
+    static func shareText(words: WordSelection, in verses: [Verse], translation: Translation) -> String {
+        guard let reference = PassageReference(verses: verses.map(\.id)) else { return "" }
+        let body = words.text(in: verses)
         return "\u{201C}\(body)\u{201D}\n\u{2014} \(reference.description(in: translation.language)) (\(translation.abbreviation))"
     }
 

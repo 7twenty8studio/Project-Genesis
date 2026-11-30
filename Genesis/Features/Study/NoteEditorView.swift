@@ -61,6 +61,9 @@ struct NoteEditorView: View {
         .onChange(of: scenePhase) {
             if scenePhase != .active { autosave.flush() }
         }
+        // Typed text is kept as it's written and when Versely leaves the
+        // screen; handwriting has its own autosave.
+        .autosaves([note.title, note.body, note.kind.rawValue, themeName], save: saveDraft)
         .onDisappear(perform: save)
     }
 
@@ -186,6 +189,24 @@ struct NoteEditorView: View {
         }
     }
 
+    /// Keeps what's written so far while the editor is open. Never discards
+    /// an empty note (closing does that) and leaves an emptied one as it was.
+    private func saveDraft() {
+        guard !wasDeleted else { return }
+        let hasText = !note.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard hasText || note.drawing != nil else { return }
+        applyTheme()
+        note.updatedAt = .now
+        StudyStore(context: modelContext).save()
+    }
+
+    private func applyTheme() {
+        if case .theme = note.anchor {
+            note.anchor = .theme(themeName.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
     private func save() {
         guard !wasDeleted else { return }
         autosave.flush()
@@ -197,9 +218,7 @@ struct NoteEditorView: View {
             StudyStore(context: modelContext).delete(note)
             return
         }
-        if case .theme = note.anchor {
-            note.anchor = .theme(themeName.trimmingCharacters(in: .whitespacesAndNewlines))
-        }
+        applyTheme()
         note.updatedAt = .now
         StudyStore(context: modelContext).save()
     }

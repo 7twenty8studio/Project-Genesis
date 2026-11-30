@@ -17,7 +17,7 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.0.9"
+    MARKETING_VERSION: "1.0.11"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
@@ -78,6 +78,9 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es, pt-BR]
         ITSAppUsesNonExemptEncryption: false
+        # Tips are consumables: listed in Transaction.all so a Supporter's
+        # seal is restored on a new device (VRS-26, SupporterService).
+        SKIncludeConsumableInAppPurchaseHistory: true
         # Listening carries on with the screen locked.
         UIBackgroundModes:
           - audio

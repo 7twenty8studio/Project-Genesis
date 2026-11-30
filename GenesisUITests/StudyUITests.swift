@@ -5,11 +5,11 @@ final class StudyUITests: GenesisUITestCase {
     private let john3 = 43_003_001
 
     @MainActor
-    func testLongPressSelectsVerseAndHighlightAppearsInLibrary() {
+    func testTapSelectsVerseAndHighlightAppearsInLibrary() {
         let app = Genesis.launch(verse: john3)
         XCTAssertTrue(Genesis.readerText(app).waitForExistence(timeout: Genesis.timeout))
 
-        XCTAssertTrue(Genesis.selectVerse(app), "Long-press should select a verse")
+        XCTAssertTrue(Genesis.selectVerse(app), "A tap should select a verse")
         let reference = app.staticTexts["selection.reference"]
         XCTAssertTrue(reference.label.hasPrefix("John 3:"), "Selected \(reference.label)")
         let selected = reference.label
@@ -22,12 +22,30 @@ final class StudyUITests: GenesisUITestCase {
                       "\(selected) should be listed under Highlights")
     }
 
+    /// A long press picks a word (VRS-20); a color highlights just the
+    /// words and ends the selection, and a tap still selects the verse.
+    @MainActor
+    func testLongPressHighlightsWords() {
+        let app = Genesis.launch(verse: john3)
+        XCTAssertTrue(Genesis.readerText(app).waitForExistence(timeout: Genesis.timeout))
+
+        XCTAssertTrue(Genesis.selectWord(app), "A long press should select a word")
+        let reference = app.staticTexts["selection.reference"]
+        XCTAssertTrue(reference.label.hasPrefix("John 3:"), "Selected \(reference.label)")
+        app.buttons["selection.highlight.blue"].tap()
+        XCTAssertTrue(Genesis.wait { !reference.exists }, "Highlighting the words ends the selection")
+
+        XCTAssertTrue(Genesis.selectVerse(app), "A tap still selects a whole verse")
+        app.buttons["selection.done"].tap()
+        XCTAssertTrue(Genesis.wait { !reference.exists })
+    }
+
     @MainActor
     func testWriteNoteOnVerse() {
         let app = Genesis.launch(verse: john3)
         XCTAssertTrue(Genesis.readerText(app).waitForExistence(timeout: Genesis.timeout))
 
-        XCTAssertTrue(Genesis.selectVerse(app), "Long-press should select a verse")
+        XCTAssertTrue(Genesis.selectVerse(app), "A tap should select a verse")
         XCTAssertTrue(app.buttons["selection.note"].waitForExistence(timeout: Genesis.timeout))
         app.buttons["selection.note"].tap()
 
@@ -96,7 +114,7 @@ final class StudyUITests: GenesisUITestCase {
     func testCancelSelection() {
         let app = Genesis.launch(verse: john3)
         XCTAssertTrue(Genesis.readerText(app).waitForExistence(timeout: Genesis.timeout))
-        XCTAssertTrue(Genesis.selectVerse(app), "Long-press should select a verse")
+        XCTAssertTrue(Genesis.selectVerse(app), "A tap should select a verse")
         XCTAssertTrue(app.buttons["selection.done"].waitForExistence(timeout: Genesis.timeout))
         app.buttons["selection.done"].tap()
         XCTAssertTrue(Genesis.wait { !app.staticTexts["selection.reference"].exists })

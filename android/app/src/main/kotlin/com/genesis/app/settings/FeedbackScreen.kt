@@ -106,9 +106,24 @@ fun FeedbackScreen(readingContext: String?, onDone: () -> Unit, modifier: Modifi
                 }
                 put("language", language)
             }
+            // This device's reply key, so a reply can find its way back (VRS-25).
+            // No push on Android yet, so notify stays off.
+            val withKey = kotlinx.serialization.json.JsonObject(row + mapOf(
+                "reply_key" to kotlinx.serialization.json.JsonPrimitive(app.feedbackReplies.replyKey()),
+                "notify" to kotlinx.serialization.json.JsonPrimitive(false),
+            ))
             val ok = runCatching {
                 val token = if (signedIn) runCatching { app.account.accessToken() }.getOrNull() else null
-                withContext(Dispatchers.IO) { client.insert("app_feedback", buildJsonArray { add(row) }.toString(), token) }
+                withContext(Dispatchers.IO) {
+                    try {
+                        client.insert("app_feedback", buildJsonArray { add(withKey) }.toString(), token)
+                    } catch (error: com.genesis.core.cloud.SupabaseError.Http) {
+                        // A server without replies yet (before migration 20261201000000): send it as before.
+                        val message = error.message.orEmpty()
+                        if (error.status != 400 || !(message.contains("reply_key") || message.contains("notify"))) throw error
+                        client.insert("app_feedback", buildJsonArray { add(row) }.toString(), token)
+                    }
+                }
             }.isSuccess
             sending = false
             if (ok) sent = true else error = R.string.feedback_failed
@@ -134,6 +149,8 @@ fun FeedbackScreen(readingContext: String?, onDone: () -> Unit, modifier: Modifi
                         Text("✓", fontSize = 40.sp, color = colors.accent)
                         Text(stringResource(R.string.thank_you), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = colors.text)
                         Text(stringResource(R.string.feedback_sent), color = colors.secondaryText, textAlign = TextAlign.Center)
+                        // Where an answer will arrive (VRS-25).
+                        Text(stringResource(R.string.feedback_reply_note), color = colors.secondaryText, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
                 }
                 return@Column

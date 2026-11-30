@@ -1446,6 +1446,8 @@
     <string name="left_handed_detail">Tap the left edge to turn forward; study panel on the left.</string>
     <string name="reset_to_defaults">Reset to Defaults</string>
     <string name="send_feedback">Send Feedback</string>
+    <string name="rate_versely">Rate Versely</string>
+    <string name="reset_rating_prompt">Reset Rating Prompt</string>
     <string name="help_and_support">Help &amp; Support</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="theme_and_reading">Theme &amp; Reading</string>
@@ -1539,6 +1541,11 @@
     <string name="wn_handouts_detail">When your church\'s outline has blanks, fill them in as you listen. Your answers are saved privately with your sermon notes.</string>
     <string name="wn_handouts_check">Check your answers</string>
     <string name="wn_handouts_check_detail">Once your church shares the answers, check yours, see the ones you missed, or practice again without losing your own.</string>
+    <string name="wn_words_title">Highlight just the words you want</string>
+    <string name="wn_words_hold">Press and hold a word</string>
+    <string name="wn_words_hold_detail">Touch and hold a word to select it, then drag the handles to take in more, even into the next verse.</string>
+    <string name="wn_words_color">Its own color</string>
+    <string name="wn_words_color_detail">Pick a color and only those words are highlighted, on top of the verse\'s own highlight. A tap still selects the whole verse.</string>
     <string name="wn_community_title">The Versely community</string>
     <string name="wn_community_wall">Prayer wall</string>
     <string name="wn_community_wall_detail">Share a prayer request with everyone in Versely, anonymously if you like, and pray for others.</string>
@@ -1791,4 +1798,13 @@
     <string name="add_a_comment">Add a comment</string>
     <string name="guidelines_community_intro">Before you post, please agree to keep the community a safe, encouraging place for everyone.</string>
     <string name="guidelines_community_footer">Posts are public to everyone signed in to Versely. You can block anyone, and report any post or comment.</string>
+    <string name="feedback_reply_note">If we reply, you\'ll find it on Home and in Settings › Replies to Your Feedback.</string>
+    <string name="feedback_replies">Replies to Your Feedback</string>
+    <string name="feedback_replies_empty_title">No replies yet</string>
+    <string name="feedback_replies_empty_message">When the Versely team answers something you sent from Send Feedback, you\'ll find it here.</string>
+    <string name="feedback_you_wrote">You wrote · %s</string>
+    <string name="feedback_versely_team">Versely team</string>
+    <string name="feedback_reply_new">New</string>
+    <string name="feedback_team_replied">The Versely team replied</string>
+    <string name="feedback_reply_card_message">Thank you for your feedback. Tap to read our reply.</string>
 </resources>

@@ -11,6 +11,8 @@ struct ReaderSettingsSheet: View {
     @Environment(AmbientSoundService.self) private var ambient
     @Environment(FeaturePreferences.self) private var features
     @State private var showsAmbient = false
+    /// Leather Bound, locked: the Founder's pass (Support Versely).
+    @State private var showsSupport = false
     /// The iPhone's Reduce Motion: pages slide and the season or scene
     /// holds still, so the sheet says why.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,6 +26,8 @@ struct ReaderSettingsSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 if theme.season != nil {
                     Text("Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and still when Reduce Motion is on.")
+                } else if theme.scene == .leather {
+                    Text("Candlelight breathes over the page and light catches the gilt edges now and then, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
                 } else {
                     Text("Mist, swells or embers move gently in the picture, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
                 }
@@ -182,6 +186,9 @@ struct ReaderSettingsSheet: View {
                 lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
             .premiumSheet($premium)
+            .sheet(isPresented: $showsSupport) {
+                NavigationStack { SupportVerselyView(isSheet: true) }
+            }
             .navigationDestination(isPresented: $showsAmbient) { AmbientSoundsView() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -204,6 +211,7 @@ struct ReaderSettingsSheet: View {
         case .forest: "tree.fill"
         case .ocean: "water.waves"
         case .hearth: "flame.fill"
+        case .leather: "book.closed.fill"
         default: nil
         }
     }
@@ -249,7 +257,8 @@ struct ReaderSettingsSheet: View {
                     let isLocked = !entitlements.allows(theme)
                     Button {
                         if isLocked {
-                            premium = .premiumThemes
+                            // Leather Bound comes with the Founder's pass, never Premium.
+                            if theme.isFoundersOnly { showsSupport = true } else { premium = .premiumThemes }
                         } else {
                             selection.wrappedValue = theme
                         }
@@ -297,7 +306,13 @@ struct ReaderSettingsSheet: View {
                             .frame(width: 48, height: 48)
                             .overlay(Circle().strokeBorder(isSelected ? palette.accent : palette.separator, lineWidth: isSelected ? 2.5 : 1))
                             .overlay(alignment: .topTrailing) {
-                                if isLocked { PremiumBadge().padding(2).background(palette.background, in: Circle()) }
+                                if isLocked {
+                                    if theme.isFoundersOnly {
+                                        FounderBadge().padding(1).background(palette.background, in: Circle())
+                                    } else {
+                                        PremiumBadge().padding(2).background(palette.background, in: Circle())
+                                    }
+                                }
                             }
                             Text(theme.title)
                                 .font(.caption2)
@@ -305,7 +320,9 @@ struct ReaderSettingsSheet: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isLocked ? "\(theme.title) theme, Premium" : "\(theme.title) theme")
+                    .accessibilityLabel(isLocked
+                        ? (theme.isFoundersOnly ? "\(theme.title) theme, for Founders" : "\(theme.title) theme, Premium")
+                        : "\(theme.title) theme")
                     .accessibilityIdentifier("settings.theme.\(theme.rawValue)")
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }

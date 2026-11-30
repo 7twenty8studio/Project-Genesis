@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(AppRouter.self) private var router
     @Environment(SyncService.self) private var sync
     @Environment(EntitlementService.self) private var entitlements
+    @Environment(SupporterService.self) private var supporters
     @Environment(AuthService.self) private var auth
     @Environment(FeatureFlagService.self) private var flags
     @Environment(WhatsNewService.self) private var whatsNew
@@ -22,6 +23,7 @@ struct RootView: View {
     @Environment(CommunityStore.self) private var community
     @Environment(MorningWelcome.self) private var welcome
     @Environment(ChallengeAutoTick.self) private var challengeAutoTick
+    @Environment(FeedbackReplies.self) private var feedbackReplies
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @State private var showsWelcome = false
@@ -51,6 +53,8 @@ struct RootView: View {
         }
         // A sermon link (QR code) goes first: What's New waits, and closes if it was showing.
         .whatsNewSheet(isReady: onboardingComplete && scenePhase == .active && !showsWelcome, yields: router.sermonLink != nil || router.pendingSermon != nil)
+        // Apple's rating prompt, after a good moment (VRS-23).
+        .reviewPrompts(isReady: onboardingComplete && !showsWelcome)
         // Premium: a quiet welcome the first time Versely opens each day.
         .fullScreenCover(isPresented: $showsWelcome) {
             MorningWelcomeView { showsWelcome = false }
@@ -90,10 +94,12 @@ struct RootView: View {
                 (try? bible.chapter(chapter))?.verses.last?.id.verse
             }
             entitlements.start()
+            supporters.start()
             sync.start()
             Task { await flags.refresh() }
             Task { await audio.catalog.refresh() }
             Task { await PushNotifications.shared.refreshRegistration() }
+            Task { await feedbackReplies.refresh() }
             Task { await library.refreshCatalog() }
             // Corrected editions of downloaded study packs, on Wi-Fi.
             if studyResources.hasAnyInstalled {
@@ -109,9 +115,9 @@ struct RootView: View {
             PrayerReminders.follow(PrayerReminders.change(wasOn: prayerSwitch, isOn: on), context: modelContext)
             prayerSwitch = on
         }
-        // Pushes (group announcements and nudges) follow Settings ›
-        // Notifications: the device stays registered while either is wanted.
-        .onChange(of: notifications.allows(.groups) || acceptsNudges, initial: true) { _, allowed in
+        // Pushes (group announcements, nudges, replies to feedback) follow
+        // Settings › Notifications: the device stays registered while any is wanted.
+        .onChange(of: wantsPushes, initial: true) { _, allowed in
             PushNotifications.shared.allowsGroupAnnouncements = allowed
         }
         // Reminders follow their settings straight away.
@@ -151,8 +157,16 @@ struct RootView: View {
             Task { await refreshGrant() }
             // A new account: tell the server about the subscription.
             Task { await entitlements.syncWithServer() }
+            // and about the Founder's pass and tips; its own seal.
+            Task {
+                await supporters.syncWithServer()
+                await supporters.refreshAccount(force: true)
+            }
             Task { await challengeAutoTick.refresh(force: true) }
+            // Another account (or none): its own replies to feedback.
+            Task { await feedbackReplies.refresh(force: true) }
         }
+        .onChange(of: supporters.hasLoaded) { keepThemeAvailable() }
         .onChange(of: entitlements.hasLoaded) {
             keepThemeAvailable()
             keepAmbientAvailable()
@@ -169,9 +183,11 @@ struct RootView: View {
                 Task { await refreshGrant() }
                 // Only when the subscription changed, or once a day.
                 Task { await entitlements.syncWithServer() }
+                Task { await supporters.refreshAccount() }
                 audio.liveActivity.appBecameActive()
                 Task { await flags.refresh() }
                 Task { await challengeAutoTick.refresh() }
+                Task { await feedbackReplies.refresh() }
                 refreshWidgets()
                 offerWelcome()
             case .background:
@@ -209,6 +225,8 @@ struct RootView: View {
     }
 
     private func keepThemeAvailable() {
+        // Leather Bound waits for the Founder's pass to be checked too.
+        if settings.preferences.theme.isFoundersOnly, !supporters.hasLoaded { return }
         guard entitlements.hasLoaded, !entitlements.allows(settings.preferences.theme) else { return }
         settings.preferences.theme = .automatic
     }
@@ -295,6 +313,16 @@ struct RootView: View {
         // Whatever changed the widgets (reading, a plan day, Memorize, the
         // Bible) can change the week's reminders too.
         refreshReminders()
+    }
+
+    /// The device stays registered for push while any pushed kind is wanted.
+    private var wantsPushes: Bool {
+        notifications.allows(.groups) || acceptsNudges || wantsReplyPushes
+    }
+
+    /// Replies to feedback can be pushed: signed in, something sent, and wanted.
+    private var wantsReplyPushes: Bool {
+        auth.isSignedIn && feedbackReplies.hasSentFeedback && notifications.allows(.feedbackReplies)
     }
 
     private var acceptsNudges: Bool {

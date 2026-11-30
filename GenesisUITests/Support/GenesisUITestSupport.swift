@@ -181,10 +181,16 @@ enum Genesis {
         return false
     }
 
-    /// Long-presses a verse to start selection. A press can land in the gap
-    /// between lines or paragraphs, so a few spots are tried.
+    /// Selects a whole verse (a tap; a long press now picks a word, `selectWord`).
     @discardableResult
     static func selectVerse(_ app: XCUIApplication) -> Bool {
+        tapVerse(app)
+    }
+
+    /// Long-presses a word to select it (part of a verse). A press can land
+    /// in the gap between lines or paragraphs, so a few spots are tried.
+    @discardableResult
+    static func selectWord(_ app: XCUIApplication) -> Bool {
         let reference = app.staticTexts["selection.reference"]
         let spots: [CGVector] = [.init(dx: 0.3, dy: 0.45), .init(dx: 0.4, dy: 0.6), .init(dx: 0.3, dy: 0.35), .init(dx: 0.5, dy: 0.7)]
         for spot in spots {

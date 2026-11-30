@@ -319,7 +319,8 @@ struct ReaderView: View {
                 pageTurnHaptic: preferences.pageTurnHaptic,
                 pageTurnVolume: preferences.pageTurnVolume,
                 pageTurnHapticStrength: preferences.pageTurnHapticStrength,
-                sceneMoves: preferences.seasonalEffects && !reduceMotion && !lowPower
+                sceneMoves: preferences.seasonalEffects && !reduceMotion && !lowPower,
+                wordSelection: reader.wordSelection
             )
             // The transition style can only be set when the controller is
             // created. Any new size (turning the device, an iPhone Duo
@@ -336,7 +337,8 @@ struct ReaderView: View {
                 decorationsVersion: reader.decorationsVersion,
                 translationID: reader.translation.id,
                 chapterID: reader.chapterID,
-                bottomObstruction: reader.isSelecting ? selectionBarHeight : 0
+                bottomObstruction: reader.isSelecting ? selectionBarHeight : 0,
+                wordSelection: reader.wordSelection
             )
         }
     }
@@ -480,6 +482,7 @@ struct ReaderView: View {
             scene: scene,
             size: size,
             safeBottom: layout.safeArea.bottom,
+            safeTop: layout.safeArea.top,
             textBottom: layout.size.height - layout.textInsets.bottom,
             animates: preferences.seasonalEffects,
             reduceMotion: reduceMotion,

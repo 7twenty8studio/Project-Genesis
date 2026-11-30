@@ -32,6 +32,9 @@ struct PagedReaderView: UIViewControllerRepresentable {
     /// The scene (Forest, Ocean, Hearth) is moving right now, so a still
     /// painted for a curl is taken at this moment rather than the composed one.
     var sceneMoves = false
+    /// Words being chosen (a long press, the handles): drawn on the pages,
+    /// and the pages hold still meanwhile.
+    var wordSelection: WordSelection?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(viewModel: viewModel)
@@ -148,6 +151,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         controller.view.backgroundColor = PaperTexture.surroundColor(for: layout.style.theme)
         coordinator.curlScene = curlScene
         coordinator.sceneMoves = sceneMoves
+        coordinator.showWordSelection(wordSelection)
         coordinator.update(
             layout: layout,
             navigationToken: navigationToken,
@@ -211,6 +215,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                         time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
                     )
                     let safeBottom = layout.safeArea.bottom
+                    let safeTop = layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
                     liveScene = sceneMoves ? AnyView(
                         // Sized by the space it's given (the whole reading
@@ -220,6 +225,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                                 scene: curlScene,
                                 size: proxy.size,
                                 safeBottom: safeBottom,
+                                safeTop: safeTop,
                                 textBottom: textBottom,
                                 animates: true,
                                 reduceMotion: false,
@@ -617,6 +623,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                 footerAlignment: spread ? (isLeft ? .left : .right) : .center,
                 spineEdge: spread ? (isLeft ? .right : .left) : nil
             )
+            page.setWords(chapter.built.words(onPage: chapter.pages[location.index]), selection: viewModel.wordSelection)
             paint(page)
             page.onEvent = { [weak self, weak page] event in self?.handle(event, on: page) }
             page.setChromeHidden(pageChromeHidden, animated: false)
@@ -745,6 +752,9 @@ struct PagedReaderView: UIViewControllerRepresentable {
             switch event {
             case let .longPress(verse):
                 viewModel.toggleSelection(verse)
+            case let .words(words, _):
+                viewModel.selectWords(words)
+                showWordSelection(words)
             case let .footnote(text, verse):
                 viewModel.showFootnote(text, verse: verse)
             case let .link(url):
@@ -770,6 +780,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                     x: x, pageWidth: width,
                     leftMargin: leftInset, rightMargin: rightInset,
                     verse: verse, isSelecting: viewModel.isSelecting,
+                    isSelectingWords: viewModel.isSelectingWords,
                     turnsPages: true, leftHanded: leftHanded
                 )
                 switch action {
@@ -781,10 +792,40 @@ struct PagedReaderView: UIViewControllerRepresentable {
             }
         }
 
+        // MARK: Choosing words
+
+        private var shownWordSelection: WordSelection?
+
+        /// Draws the chosen words on every page showing (a selection can
+        /// run onto the facing page) and keeps the pages still while
+        /// words are chosen: no swipe or curl until the selection ends.
+        func showWordSelection(_ words: WordSelection?) {
+            let stillChanged = (words != nil) != (shownWordSelection != nil)
+            shownWordSelection = words
+            for page in shownPages { page.setWordSelection(words) }
+            guard stillChanged, let pageController else { return }
+            let still = words != nil
+            for recognizer in pageController.gestureRecognizers where !(recognizer is UITapGestureRecognizer) {
+                recognizer.isEnabled = !still
+            }
+            for case let scroll as UIScrollView in pageController.view.subviews {
+                scroll.isScrollEnabled = !still
+            }
+        }
+
+        /// The pages on screen, inside a sliding spread too.
+        private var shownPages: [ReaderPageViewController] {
+            (pageController?.viewControllers ?? []).flatMap { controller -> [ReaderPageViewController] in
+                if let page = controller as? ReaderPageViewController { return [page] }
+                if let spread = controller as? ReaderSpreadViewController { return [spread.left, spread.right] }
+                return []
+            }
+        }
+
         /// Turns one page, as a tap in the margin or a keyboard arrow does.
         func turnPage(forward: Bool) {
             // One turn at a time: a second tap mid-curl is let go.
-            guard !isBusy,
+            guard !isBusy, shownWordSelection == nil,
                   let current = currentLocation,
                   let next = forward ? location(after: lastShown(from: current)) : location(before: current) else { return }
             // A spread turns to the next spread, which starts on its left page.
@@ -979,6 +1020,7 @@ final class ReaderPageViewController: UIViewController {
         textView.attributedText = text
         textView.textContainerInset = layout.textInsets
         textView.accessibilityLabel = header
+        textView.tintColor = layout.style.palette.uiAccent
 
         for label in [headerLabel, footerLabel] {
             label.font = .systemFont(ofSize: 12, weight: .medium)
@@ -992,10 +1034,11 @@ final class ReaderPageViewController: UIViewController {
         headerLabel.accessibilityLabel = header.uppercased()
         footerLabel.textAlignment = footerAlignment
         footerLabel.text = footer
-        // Over a scene (Forest, Ocean, Hearth), a soft shadow keeps the
-        // running head and page number clear of the picture.
+        // Over a dark scene (Forest, Ocean, Hearth), a soft shadow keeps the
+        // running head and page number clear of the picture. Leather Bound's
+        // are on its cream page and need none.
         for label in [headerLabel, footerLabel] {
-            let overScene = layout.style.theme.scene != nil
+            let overScene = layout.style.theme.scene?.isDark == true
             label.layer.shadowColor = UIColor.black.cgColor
             label.layer.shadowOpacity = overScene ? 0.75 : 0
             label.layer.shadowRadius = overScene ? 3 : 0
@@ -1008,6 +1051,19 @@ final class ReaderPageViewController: UIViewController {
         spineShade.endPoint = CGPoint(x: spineEdge == .left ? 1 : 0, y: 0.5)
         spineShade.isHidden = spineEdge == nil
         view.setNeedsLayout()
+    }
+
+    /// The words this page shows (`BuiltChapter.words(onPage:)`) and any
+    /// chosen now.
+    func setWords(_ words: [VerseID: [WordSlot]], selection: WordSelection?) {
+        loadViewIfNeeded()
+        textView.words = words
+        textView.wordSelection = selection
+    }
+
+    func setWordSelection(_ selection: WordSelection?) {
+        guard isViewLoaded, !textView.isChoosingWords else { return }
+        textView.wordSelection = selection
     }
 
     /// Paints the scene's still behind the page (a curl over Forest, Ocean

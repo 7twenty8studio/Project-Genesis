@@ -6,6 +6,7 @@ import {
   appStoreConnectToken,
   type AscResource,
   feedbackItem,
+  type FeedbackReplyRow,
   type FeedbackRow,
   type OpsItem,
   reportItems,
@@ -17,6 +18,7 @@ import {
   sortItems,
   testFlightItems,
   type TriageRow,
+  withReplies,
   withTriage,
 } from "./ops.ts";
 
@@ -43,14 +45,32 @@ async function fetchJSON(url: string, headers: Record<string, string>): Promise<
 
 async function feedbackItems(admin: Admin): Promise<OpsItem[]> {
   const since = new Date(Date.now() - 120 * 86_400_000).toISOString();
-  const { data, error } = await admin
+  const columns = "id, created_at, category, message, contact_email, app_version, os_version, device, language, context, resolved";
+  // With the feedback_replies migration (VRS-25): who can be reached, and the replies.
+  let result = await admin
     .from("app_feedback")
-    .select("id, created_at, category, message, contact_email, app_version, os_version, device, language, context, resolved")
+    .select(`${columns}, user_id, reply_key, notify`)
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(300);
-  if (error) throw error;
-  return ((data ?? []) as FeedbackRow[]).map(feedbackItem);
+  const replies = !result.error;
+  if (result.error) {
+    result = await admin.from("app_feedback").select(columns).gte("created_at", since).order("created_at", { ascending: false }).limit(300);
+  }
+  if (result.error) throw result.error;
+  const items = ((result.data ?? []) as FeedbackRow[]).map(feedbackItem);
+  if (!replies || items.length === 0) return items;
+  const rows: FeedbackReplyRow[] = [];
+  const ids = items.map((item) => item.id);
+  for (let index = 0; index < ids.length; index += 100) {
+    const { data, error } = await admin
+      .from("app_feedback_replies")
+      .select("id, feedback_id, created_at, message, sent_by, pushed_at, emailed_at")
+      .in("feedback_id", ids.slice(index, index + 100));
+    if (error) throw error;
+    rows.push(...((data ?? []) as FeedbackReplyRow[]));
+  }
+  return withReplies(items, rows);
 }
 
 async function reports(admin: Admin): Promise<OpsItem[]> {
@@ -175,6 +195,27 @@ export async function sendEmail(subject: string, html: string): Promise<boolean>
   }
   return true;
 }
+
+/** A reply to someone's feedback (VRS-25), from FEEDBACK_EMAIL_FROM (a
+ *  verified Resend sender, e.g. "Versely <hello@7twenty8studio.com>"), with
+ *  FEEDBACK_REPLY_TO as the address their answer goes to, if set. */
+export async function sendReplyEmail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+  const key = env("RESEND_API_KEY");
+  const from = env("FEEDBACK_EMAIL_FROM");
+  if (!key || !from) return false;
+  const replyTo = env("FEEDBACK_REPLY_TO");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+  });
+  if (!response.ok) {
+    throw new Error(`Resend HTTP ${response.status}: ${(await response.text().catch(() => "")).slice(0, 200)}`);
+  }
+  return true;
+}
+
+export const replyEmailConfigured = () => Boolean(env("RESEND_API_KEY") && env("FEEDBACK_EMAIL_FROM"));
 
 export const emailConfigured = () => Boolean(env("RESEND_API_KEY") && env("OPS_ALERT_EMAIL"));
 export const dashboardURL = () => env("OPS_DASHBOARD_URL");

@@ -103,6 +103,8 @@ final class ChapterMoments {
         celebrated.insert(key)
         defaults.set(Array(celebrated), forKey: Self.celebratedKey)
         current = Moment(kind: kind, place: place, createdAt: now)
+        // A good moment to ask for a rating, if the rule allows (VRS-23).
+        ReviewPrompter.shared.goodMoment(now: now)
         return true
     }
 }

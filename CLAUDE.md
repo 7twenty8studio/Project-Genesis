@@ -171,7 +171,18 @@ shares; README.md has the architecture.
 - Free trial: an introductory offer in App Store Connect (and in
   Config/Genesis.storekit); the paywall shows it when the account is eligible.
 - Settings › Send Feedback writes public.app_feedback (insert-only RLS; read
-  in the dashboard). Account › Delete Account calls the `delete-account` Edge
+  in the dashboard). Replies (VRS-25, migration 20261201000000): Studio OS's
+  Reply box on a Versely feedback card calls ops-dashboard `reply`, which
+  saves public.app_feedback_replies (RLS on, no policies), pushes
+  (_shared/apnsPush.ts, shared with group-notify; loc-key REPLY_PUSH_KEY,
+  link versely://feedback) when the sender was signed in and allowed it
+  (app_feedback.notify, `ReminderKind.feedbackReplies`), and emails only
+  when asked and an address is on file (FEEDBACK_EMAIL_FROM; pure rules in
+  _shared/ops.ts). The app reads `my_feedback_replies(p_reply_key)` (by
+  account, or the device's random `reply_key` sent with each message):
+  `FeedbackReplies` (iOS and Android; pure `FeedbackReplyRules`, checked at
+  most every six hours), a Home card while unread, Settings › Replies to
+  Your Feedback with a badge. Android has no push yet. Account › Delete Account calls the `delete-account` Edge
   Function (App Store 5.1.1(v)); every table cascades from auth.users. Order
   in `AccountView`: confirm; for a Sign in with Apple account
   (`AuthUser.providers`, checked against auth/v1/user) confirm with Apple
@@ -1005,6 +1016,60 @@ shares; README.md has the architecture.
   Notes and Commentary tabs), Library's toolbar (`StudyResourcesView`) and
   BDB/LSJ sections in `LexiconEntryView`.
 
+## Rating prompt (VRS-23)
+- Only the store's own prompt (`requestReview`; Play's in-app review on
+  Android), never a question of ours first (5.6.1; Google forbids review
+  gating), never tied to rewards. `ReviewPromptRule` (pure; shared cases in
+  fixtures/review_prompt.json, Android `ReviewPromptRule.kt`): 7+ days in
+  use, 5+ reading days, once per app version (MARKETING_VERSION, not the
+  build) on this device, 30+ days apart; a new phone or reinstall starts
+  fresh (owner, 30 November 2026; nothing on the server). Good moments call
+  `ReviewPrompter.shared.goodMoment()`: a chapter or plan day finished
+  (`ChapterMoments`), a milestone banner, a prayer marked answered;
+  `ReviewPromptPresenter` (RootView `.reviewPrompts`, Android
+  `ReviewPromptPresenter` in AppShell) asks 1.5 s later unless setup, the
+  morning welcome, the background or listening. Settings › Rate Versely
+  (App Store id 6822881349, write-review link) counts as asked. Never in UI
+  tests. Only App Store / Play copies keep the real record (`ReviewBuild`,
+  from `AppTransaction`'s environment; Android: installed by Play); TestFlight,
+  Xcode and debug copies keep their own ("review.record.test"), reset from
+  Settings › Developer, so testing never uses up a version's ask (VRS-27).
+
+## Supporting Versely (VRS-26)
+- Settings › Support Versely (`SupportVerselyView`): the Founder's pass
+  (`com.7twenty8studio.versely.founder`, non-consumable, $19.99) and three
+  tips (`.tip.small/.medium/.large`, consumables, $2.99/$6.99/$14.99;
+  `SupportProduct`), App Store only (3.1.1; Ko-fi stays out of the app,
+  owner 30 November 2026). Separate from Premium both ways: Premium never
+  includes them and they unlock nothing Premium has.
+- Seals (`SupporterLevel`, `SupporterSeal`): gold Founder, copper Supporter
+  (any tip); no numbering. Pictures from the owner-approved Runway art in
+  Tools/Supporters/Originals, built by make_supporter_art.py (also the
+  Founders' app icon, `AppIconChoice.founders`).
+- `SupporterService` (environment): the higher of this Apple Account's
+  purchases (`Transaction.all`; Info key SKIncludeConsumableInAppPurchaseHistory
+  so tips restore) and the signed-in account's (`my_supporter()`), cached;
+  purchases carry `appAccountToken`; sent to `supporter-sync` (pure rules in
+  supabase/functions/_shared/supporters.ts) when they or the account change;
+  refunds marked by appstore-notifications. Migration 20261202000000
+  (supporter_purchases, supporters, supporter_grants for seals the owner
+  gives by hand, like premium_grants; RLS on). It tells
+  `EntitlementService.setFounder`. UI tests: `-uiTestingFounder` /
+  `-uiTestingSupporter`, never StoreKit.
+- Founders get Leather Bound (`ReaderTheme.leather`, `ThemeScene.leather`,
+  `LeatherBound`: the page of an open leather-bound Bible, tall and wide
+  pictures from Tools/Themes/make_leather.py, words on the cream page, a
+  gilt fore-edge on the right of tall areas (`rightRoom`); Gentle Motion
+  adds candlelight, motes and a glint along the gilt (gilt masks), all
+  under the words). `isFoundersOnly`: locked for everyone else, Premium
+  too; the lock opens Support Versely, not the paywall.
+- Opt-ins, both off by default: the seal in one's groups' member lists
+  (`group_member_seals`) and, for Founders, a chosen name in the Founders'
+  Thank You list (`founders_thank_you()`, `FoundersThankYouView`), asked
+  once in the thank-you moment (`SupportThanksView`).
+- Later (not yet): Android purchases (with Play Billing), a Founders' widget
+  style, sponsoring a church (owner: not yet).
+
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"
   (master; off silences everything, each choice kept) and one switch per
@@ -1159,8 +1224,24 @@ shares; README.md has the architecture.
   fixed line height (min = max = body line height × spacing); the raised
   letter's room goes before the first paragraph
   (`ChapterTextBuilder.openingParagraph`, `LargeInitialMetrics`).
+- Word highlights (VRS-20, free): a long press selects the word under the
+  finger (`ReaderTextView`: dragging on, or either handle afterwards, takes
+  in more words, across verses of one chapter; `WordSelection`, drawn over
+  the text without rebuilding it); `selection` then holds those verses so
+  every verse action works, and the colors and eraser paint just the words.
+  Stored as word positions, never text: `WordHighlight` (verse, the Bible it
+  was made in, first/last word; one record per verse; shown only in that
+  Bible, while whole-verse highlights follow the reader), synced as
+  `word_highlights` (migration 20261130000000, ran 30 November 2026,
+  `WordHighlight.syncs`, own push cursor). Words are runs between Unicode
+  White_Space, punctuation kept (`WordPositions`; Android `VerseWords`; not Memorize's `VerseWords`); painting trims, splits and
+  joins marks (`WordMarks`); both shared with Android through
+  fixtures/word_highlights.json. Drawn by `ChapterTextBuilder` as their
+  own `.backgroundColor` run over the verse's highlight (footnote markers
+  moved past, `shifted`). While words are selected the pages hold still
+  (no swipe, curl, edge tap or chapter swipe); a tap ends the selection.
 - Reader taps (`ReaderTap`, pure, Swift Testing): a tap on a verse selects
-  it (long press too); in paged reading the page's very edge (margin + 10
+  it; in paged reading the page's very edge (margin + 10
   pt, 32 pt to 15% of the width) turns the page; anything else (running
   head, page number, blank space) toggles the controls. A selection
   survives page turns (edge taps, swipes, into the next chapter); the
@@ -1213,6 +1294,12 @@ shares; README.md has the architecture.
   the note editor): Versely Ink drawn directly; pen, pencil, marker,
   eraser (also a pen's eraser end or button), pressure from a stylus,
   Only Draw with a Pen. A page only in PencilKit's data shows a note.
+- Word highlights on Android (VRS-20): `WordHighlights.kt` (core:domain,
+  the shared fixture), `UserDatabase.wordHighlights`; `VerseText` takes
+  the long press and handles through `LocalWordChoosing` (words tagged
+  `WORD_TAG` by ChapterAnnotated, the selection drawn behind the text);
+  the pager and curl hold still while words are chosen. In scroll reading
+  each paragraph is its own Text, so a drag stays in its paragraph.
 - Strings: add the resource name and its English (as iOS writes it) to
   Tools/Localization/android_strings.json, its Spanish and Portuguese to
   es.json / pt.json as usual, then run
@@ -1228,6 +1315,13 @@ shares; README.md has the architecture.
   as Psalm 119 does in the KJV and ASV; the reader sets the paragraph
   direction instead). Copies, shares, games and the AI keep `plainText`.
 - Swift Testing for unit tests of business logic.
+- Editors save themselves (VRS-21): notes, prayers and sermon notes use
+  `.autosaves(value) { saveDraft() }` (`EditorAutosave`, pure `EditorDraft`):
+  2 s after typing pauses and at once when the app leaves the screen,
+  stamping updatedAt so it syncs; the draft save never discards an empty
+  entry (closing does). Android: `EditorAutosave` (app/journal) with
+  core:domain's `EditorDraft`, saving on ON_STOP; the note sheet through
+  `ReaderViewModel.saveNoteDraft` (its page too). New editors do the same.
 - Motion: use `Motion` (Genesis/DesignSystem/Motion.swift) and its
   transitions (`.rise`, `.drop`, `.nextCard`): strong ease-out, under 0.3 s
   for everyday UI, exits faster than entrances, small offsets rather than
