@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { blocksFromLines, linesFromText, mayQuoteScripture, referenceWithNote, scriptureBlocks, scriptureLine } from "./lines.ts";
 import { missingRuns, outlineWords, sourceWords } from "./completeness.ts";
 import { appendReview, reviewDone, reviewItems, stillOpen } from "./review.ts";
+import { markdownFromPastedHtml } from "./html.ts";
 
 const en = { language: "en" } as const;
 
@@ -200,4 +201,62 @@ test("Make it a Scripture reference splits a list of passages instead of swallow
   assert.deepEqual(out.map((b) => b.kind), ["scripture", "paragraph", "scripture", "paragraph", "scripture", "paragraph"]);
   assert.deepEqual(missingRuns(list.items.flatMap((i) => sourceWords(i)), outlineWords(out)), []);
   assert.equal(scriptureBlocks({ id: "p", kind: "paragraph", text: "Grace is enough" }, en), null);
+});
+
+// The same church's second paste (30 Nov 2026): copied as plain text, with
+// no blank lines, the title, headings and the verses on lines of their own
+// all ran into one paragraph.
+const plainPaste = [
+  "Título",
+  "O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade",
+  "Principais Pontos Abordados",
+  "Tempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado, sentindo ansiedade pelo tempo que passou.",
+  "Contar os Dias com Sabedoria: Em vez de se preocupar com o amanhã, o chamado é para valorizar e viver o dia de hoje.",
+  "Versículos Bíblicos Utilizados",
+  "Salmos 90:9–12",
+  "Mateus 6:34",
+  "Eclesiastes 3:1",
+  "Efésios 2:6–7",
+  "Isaías 6:1–3",
+  "Efésios 2:1–2",
+  "João 5:24",
+  "João 14:6",
+  "2 Pedro 3:8",
+].join("\n");
+
+test("plain text with no blank lines: one block per line, short title lines as headings, verse lines as passages", () => {
+  const blocks = blocksFromLines(linesFromText(plainPaste), pt);
+  assert.deepEqual(
+    blocks.map((b) => (b.kind === "scripture" ? `scripture ${b.ref.start}` : b.kind === "heading" ? `heading ${b.text}` : b.kind)),
+    [
+      "heading Título",
+      "heading O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade",
+      "heading Principais Pontos Abordados",
+      "paragraph",
+      "paragraph",
+      "heading Versículos Bíblicos Utilizados",
+      ...verseIDs.map(([start]) => `scripture ${start}`),
+    ],
+  );
+  assert.deepEqual(missingRuns(sourceWords(plainPaste), outlineWords(blocks)), []);
+  // A blank line anywhere means the writer set paragraphs apart: lines in a paragraph stay together, as before.
+  assert.deepEqual(linesFromText("Come to me.\nAll of you.\n\nAmen").map((l) => l.style), ["p", "p"]);
+});
+
+test("formatted text pasted from Gemini keeps its headings and lists", () => {
+  const html = `<meta charset="utf-8"><!--StartFragment--><h1>O Tempo Não É Senhor</h1>
+    <h2>Principais Pontos Abordados</h2>
+    <ul><li><p><strong>Tempo Terreno vs. Ansiedade:</strong> As pessoas estão vivendo
+    em um ritmo acelerado.</p></li><li><p><strong>Contar os Dias:</strong> O chamado é para viver o dia de hoje.</p></li></ul>
+    <p><b>Versículos Bíblicos Utilizados</b></p>
+    <ul><li><p><strong>Salmos 90:9–12</strong> – Aborda como os dias passam.</p></li><li><p><strong>João 5:24</strong></p></li></ul><!--EndFragment-->`;
+  const markdown = markdownFromPastedHtml(html);
+  assert.equal(
+    markdown,
+    "# O Tempo Não É Senhor\n\n## Principais Pontos Abordados\n\n- Tempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado.\n- Contar os Dias: O chamado é para viver o dia de hoje.\n\n### Versículos Bíblicos Utilizados\n\n- Salmos 90:9–12 – Aborda como os dias passam.\n- João 5:24",
+  );
+  const blocks = blocksFromLines(linesFromText(markdown ?? ""), pt);
+  assert.deepEqual(blocks.map((b) => b.kind), ["heading", "heading", "list", "heading", "scripture", "paragraph", "list"]);
+  // Paragraphs only: nothing to keep, so the plain text is pasted.
+  assert.equal(markdownFromPastedHtml("<p>Grace is <b>enough</b>.</p><p>Amen.</p>"), null);
 });

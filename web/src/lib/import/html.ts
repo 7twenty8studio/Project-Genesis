@@ -119,3 +119,37 @@ export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes
   flush();
   return { lines: [...lines, ...footnoteLines], notes };
 }
+
+/**
+ * Formatted text pasted from a web page, an AI chat (Gemini, ChatGPT) or a
+ * document, as the Markdown the paste box reads: headings "#", lists "-" /
+ * "1.", quotes ">", paragraphs apart. A paragraph that is all bold and short
+ * ("<p><strong>Principais Pontos</strong></p>") is a heading. Bold inside a
+ * sentence isn't kept (outlines have no bold yet); the words always are.
+ * Null when the HTML carries no structure beyond paragraphs, so the plain
+ * text is pasted as it is.
+ */
+export function markdownFromPastedHtml(html: string): string | null {
+  const cleaned = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(head|style|script|title|meta)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(meta|link)\b[^>]*>/gi, "")
+    // In HTML, line breaks in the source are spaces; <br> is the line break.
+    .replace(/[\r\n\t]+/g, " ")
+    // An all-bold short paragraph is a heading, except as a list item ("<li><p><b>João 5:24</b></p></li>").
+    .replace(/<p\b[^>]*>\s*<(strong|b)\b[^>]*>([^<]{1,100})<\/\1>\s*<\/p>/gi, (whole, _tag, words: string, at: number, all: string) =>
+      /<li\b[^>]*>\s*$/i.test(all.slice(Math.max(0, at - 200), at)) ? whole : `<h3>${words}</h3>`,
+    );
+  const { lines } = linesFromHtml(cleaned);
+  if (!lines.some((line) => line.style !== "p")) return null;
+  const marks: Record<LineStyle, string> = { h1: "# ", h2: "## ", h3: "### ", p: "", bullet: "- ", number: "1. ", quote: "> " };
+  const out: string[] = [];
+  lines.forEach((line, i) => {
+    const text = line.style === "quote" ? line.text.split("\n").join("\n> ") : line.text;
+    // List items of one list stay together; everything else is set apart by a blank line.
+    const previous = lines[i - 1];
+    if (i > 0 && !(previous.style === line.style && (line.style === "bullet" || line.style === "number"))) out.push("");
+    out.push(marks[line.style] + text);
+  });
+  return out.join("\n");
+}
