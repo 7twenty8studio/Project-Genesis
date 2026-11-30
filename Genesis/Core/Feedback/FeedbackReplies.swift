@@ -126,10 +126,12 @@ final class FeedbackReplies {
             var token: String?
             if auth.isSignedIn { token = try? await auth.accessToken() }
             let key = defaults.string(forKey: Keys.replyKey).flatMap(UUID.init(uuidString:))
-            let body = try JSONSerialization.data(withJSONObject: ["p_reply_key": key.map { $0.uuidString.lowercased() } ?? NSNull()])
+            var payload: [String: Any] = ["p_reply_key": NSNull()]
+            if let key { payload["p_reply_key"] = key.uuidString.lowercased() }
+            let body = try JSONSerialization.data(withJSONObject: payload)
             let data = try await client.send("POST", path: "rest/v1/rpc/my_feedback_replies", body: body, accessToken: token)
             let rows = try JSONDecoder().decode([Row].self, from: data)
-            apply(rows.compactMap(\.value))
+            apply(rows.compactMap { $0.value })
             defaults.set(Date.now, forKey: Keys.lastChecked)
         } catch {
             // Quietly tried again next time.
