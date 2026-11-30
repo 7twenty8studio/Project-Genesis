@@ -118,7 +118,7 @@ internal fun VerseText(
         val result = layout ?: return null to null
         val (range, startsHere, endsHere) = chosen(selection) ?: return null to null
         val start = result.getCursorRect(range.first)
-        val end = result.getCursorRect(range.last + 1)
+        val end = endCaret(result, range)
         return (if (startsHere) Offset(start.left, start.top - KNOB_LIFT) else null) to
             (if (endsHere) Offset(end.left, end.bottom + KNOB_LIFT) else null)
     }
@@ -145,7 +145,7 @@ internal fun VerseText(
                     drawCircle(words.tint, radius, Offset(rect.left, rect.top - KNOB_LIFT))
                 }
                 if (endsHere) {
-                    val rect = result.getCursorRect(range.last + 1)
+                    val rect = endCaret(result, range)
                     drawLine(words.tint, Offset(rect.left, rect.top), Offset(rect.left, rect.bottom), strokeWidth = stroke)
                     drawCircle(words.tint, radius, Offset(rect.left, rect.bottom + KNOB_LIFT))
                 }
@@ -218,6 +218,17 @@ internal fun VerseText(
                 }
             },
     )
+}
+
+/**
+ * The end handle's line: just after the last chosen character, on that
+ * character's own line. (The caret after it can sit at the start of the
+ * next line when the words end a line or a paragraph.)
+ */
+private fun endCaret(result: TextLayoutResult, range: IntRange): androidx.compose.ui.geometry.Rect {
+    val box = result.getBoundingBox(range.last)
+    val line = result.getLineForOffset(range.last)
+    return androidx.compose.ui.geometry.Rect(box.right, result.getLineTop(line), box.right, result.getLineBottom(line))
 }
 
 /** On each word of a verse: "<verse id>:<word index>" (ChapterAnnotated's appendVerses). */

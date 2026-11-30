@@ -270,6 +270,8 @@ final class ReaderTextView: UITextView {
             forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: textContainer
         ) { rect, _ in
             let shown = rect.offsetBy(dx: self.textContainerInset.left, dy: self.textContainerInset.top)
+            // TextKit can add an empty rect on the next line when the words end a paragraph.
+            guard shown.width > 0.5 else { return }
             rects.append(shown)
             path.append(UIBezierPath(roundedRect: shown, cornerRadius: 3))
         }
@@ -293,8 +295,20 @@ final class ReaderTextView: UITextView {
         }
         // While a long press is still choosing, iPhone shows no handles yet.
         let showsHandles = !isChoosingWords || handlePan?.state == .changed
-        handleKnobs.start = place(startHandle, at: chosen.startsHere && showsHandles ? rects.first : nil, top: true)
-        handleKnobs.end = place(endHandle, at: chosen.endsHere && showsHandles ? rects.last : nil, top: false)
+        // Each handle sits on its own glyph's line (the first and the last
+        // chosen glyph), never on whatever line follows the last word.
+        func glyphRect(_ glyph: Int) -> CGRect? {
+            guard glyph >= 0, glyph < layoutManager.numberOfGlyphs else { return nil }
+            let box = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
+                .offsetBy(dx: textContainerInset.left, dy: textContainerInset.top)
+            // As tall as the band on that line, so the handle matches the tint.
+            let band = rects.first { $0.intersects(box.insetBy(dx: 0, dy: box.height / 4)) }
+            return band.map { CGRect(x: box.minX, y: $0.minY, width: box.width, height: $0.height) } ?? box
+        }
+        let firstRect = glyphRect(glyphs.location) ?? rects.first
+        let lastRect = glyphRect(NSMaxRange(glyphs) - 1) ?? rects.last
+        handleKnobs.start = place(startHandle, at: chosen.startsHere && showsHandles ? firstRect : nil, top: true)
+        handleKnobs.end = place(endHandle, at: chosen.endsHere && showsHandles ? lastRect : nil, top: false)
     }
 
     /// Which handle a drag starts on, if any.
