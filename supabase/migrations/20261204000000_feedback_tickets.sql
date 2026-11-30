@@ -1,6 +1,6 @@
 -- Feedback tickets (VRS-25, second part): every message sent from Settings ›
 -- Send Feedback is a ticket the person follows in Versely (Settings ›
--- Feedback & Replies) with one status shared with Studio OS and Versely Ops:
+-- Your Feedback) with one status shared with Studio OS and Versely Ops:
 --   open         sent, not looked at yet
 --   in_progress  the team is on it (or the person just wrote again)
 --   waiting      the team asked the person for more information
