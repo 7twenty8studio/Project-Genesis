@@ -173,7 +173,19 @@ final class EntitlementService {
 
 
     func allows(_ theme: ReaderTheme) -> Bool {
-        isPremium || !theme.isPremium
+        // Leather Bound is the Founder's pass's own, never Premium's.
+        if theme.isFoundersOnly { return isFounder }
+        return isPremium || !theme.isPremium
+    }
+
+    // MARK: Founders (VRS-26)
+
+    /// The account or this Apple Account holds the Founder's pass
+    /// (`SupporterService` sets it). Separate from Premium.
+    private(set) var isFounder = false
+
+    func setFounder(_ founder: Bool) {
+        if isFounder != founder { isFounder = founder }
     }
 
     // MARK: Store

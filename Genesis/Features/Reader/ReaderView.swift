@@ -482,6 +482,7 @@ struct ReaderView: View {
             scene: scene,
             size: size,
             safeBottom: layout.safeArea.bottom,
+            safeTop: layout.safeArea.top,
             textBottom: layout.size.height - layout.textInsets.bottom,
             animates: preferences.seasonalEffects,
             reduceMotion: reduceMotion,

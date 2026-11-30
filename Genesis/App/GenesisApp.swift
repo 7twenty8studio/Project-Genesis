@@ -12,6 +12,7 @@ struct GenesisApp: App {
     @State private var auth: AuthService
     @State private var sync: SyncService
     @State private var entitlements: EntitlementService
+    @State private var supporters: SupporterService
     @State private var assistant: StudyAssistant
     @State private var flags: FeatureFlagService
     @State private var whatsNew: WhatsNewService
@@ -131,6 +132,25 @@ struct GenesisApp: App {
                 return await premiumSync.sync(signedTransaction: signedTransaction, accessToken: token)?.premium
             }
         }
+
+        // Supporting Versely (VRS-26): the Founder's pass and tips. UI tests
+        // never reach StoreKit or the server: -uiTestingFounder or
+        // -uiTestingSupporter gives the seal.
+        var supporterBackend: (any SupporterBackend)?
+        if !testing.isEnabled, let client = auth.client { supporterBackend = SupabaseSupporterBackend(client: client) }
+        let supporters = SupporterService(
+            backend: supporterBackend,
+            overridden: testing.isEnabled,
+            override: testing.supporterLevel
+        )
+        supporters.accountID = { [weak auth] in auth?.user?.id }
+        supporters.accessToken = { [weak auth] in
+            guard let auth, auth.isSignedIn else { return nil }
+            return try? await auth.accessToken()
+        }
+        // Leather Bound and the Founders' icon are the Founder's pass's own.
+        supporters.onChange = { [weak entitlements] level in entitlements?.setFounder(level == .founder) }
+        _supporters = State(initialValue: supporters)
 
         // UI tests get canned answers: no network and no AI cost.
         let backend: StudyAssistantBackend? = testing.isEnabled ? StubStudyBackend() : StudyAssistant.liveBackend(client: auth.client)
@@ -257,6 +277,7 @@ struct GenesisApp: App {
                 .environment(auth)
                 .environment(sync)
                 .environment(entitlements)
+                .environment(supporters)
                 .environment(assistant)
                 .environment(flags)
                 .environment(whatsNew)

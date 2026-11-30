@@ -27,7 +27,7 @@ struct WhatsNewAnnouncement: Identifiable, Hashable, Sendable {
 
 enum WhatsNewCatalog {
     /// Oldest first; the sheet shows the newest first.
-    static let all: [WhatsNewAnnouncement] = [studyAssistant, audioBible, churchGroups, community, yourWay, spanish, seasons, mapCertainty, readAndShare, ambientSounds, memorise, premiumWidgets, octoberUpdate, groupProgress, readingLibrary, freeSyncAndWelcome, studyAndJournal, deluxeEdition, groupChallenges, nightAndOriginalWord, prayerJournalAndSwitches, sermonCompanion, verseWidgetOptions, journalExtras, readAlongOriginal, studyLibrary, hearOriginalWords, notifications, goalsAndStreaks, moreBibles, livelierSkies, tapToSelect, footnotes, backgroundDownloads, slimSelectionBar, verseWallpapers, widgetBackgrounds, keepsakeWidgets, widgetPhotoFraming, movingSeasonsAndYourBible, newLook, freeWidgets, languageChoice, ambientLockScreen, groupNamesAndRoles, twoPageSpread, originalWithEveryBible, portuguese, studyInSpanishAndPortuguese, wordMeaningsInSpanishAndPortuguese, interlinearInSpanishAndPortuguese, commentaryInSpanishAndPortuguese, memoriseBibleChoice, churchSermons, truerSeasons, sceneThemes, livingWidgets, sermonHandouts, highlightWords, feedbackReplies]
+    static let all: [WhatsNewAnnouncement] = [studyAssistant, audioBible, churchGroups, community, yourWay, spanish, seasons, mapCertainty, readAndShare, ambientSounds, memorise, premiumWidgets, octoberUpdate, groupProgress, readingLibrary, freeSyncAndWelcome, studyAndJournal, deluxeEdition, groupChallenges, nightAndOriginalWord, prayerJournalAndSwitches, sermonCompanion, verseWidgetOptions, journalExtras, readAlongOriginal, studyLibrary, hearOriginalWords, notifications, goalsAndStreaks, moreBibles, livelierSkies, tapToSelect, footnotes, backgroundDownloads, slimSelectionBar, verseWallpapers, widgetBackgrounds, keepsakeWidgets, widgetPhotoFraming, movingSeasonsAndYourBible, newLook, freeWidgets, languageChoice, ambientLockScreen, groupNamesAndRoles, twoPageSpread, originalWithEveryBible, portuguese, studyInSpanishAndPortuguese, wordMeaningsInSpanishAndPortuguese, interlinearInSpanishAndPortuguese, commentaryInSpanishAndPortuguese, memoriseBibleChoice, churchSermons, truerSeasons, sceneThemes, livingWidgets, sermonHandouts, highlightWords, feedbackReplies, founders]
 
     static let truerSeasons = WhatsNewAnnouncement(
         id: "seasons-leaves-snowflakes-blossoms",
@@ -112,6 +112,28 @@ enum WhatsNewCatalog {
         ],
         flag: .churchSermons,
         feature: .churchSermons
+    )
+
+    static let founders = WhatsNewAnnouncement(
+        id: "founders-pass-and-tips",
+        title: String(localized: "Become a Founder"),
+        items: [
+            WhatsNewItem(
+                systemImage: "heart",
+                title: String(localized: "Support Versely"),
+                detail: String(localized: "If Versely has been a blessing, you can now help it grow with the Founder's pass or a tip, in Settings › Support Versely.")
+            ),
+            WhatsNewItem(
+                systemImage: "book.closed",
+                title: String(localized: "Leather Bound, for Founders"),
+                detail: String(localized: "Founders read on the page of a leather-bound Bible, with candlelight and gilt edges, and get the gold Founder's seal and the Founders' app icon.")
+            ),
+            WhatsNewItem(
+                systemImage: "person.2",
+                title: String(localized: "Your seal, your choice"),
+                detail: String(localized: "Your seal shows in your groups and your name in the Founders' Thank You list only if you turn them on.")
+            ),
+        ]
     )
 
     static let feedbackReplies = WhatsNewAnnouncement(

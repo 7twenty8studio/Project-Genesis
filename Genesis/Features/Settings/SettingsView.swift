@@ -15,6 +15,7 @@ struct SettingsView: View {
     @Environment(EntitlementService.self) private var entitlements
     @Environment(FeaturePreferences.self) private var features
     @Environment(FeedbackReplies.self) private var feedbackReplies
+    @Environment(SupporterService.self) private var supporters
 
     var body: some View {
         NavigationStack {
@@ -59,6 +60,19 @@ struct SettingsView: View {
                             Label("Versely Premium", systemImage: "sparkles")
                         }
                         .accessibilityIdentifier("settings.premium")
+                        // The Founder's pass and tips (VRS-26), apart from Premium.
+                        NavigationLink {
+                            SupportVerselyView()
+                        } label: {
+                            HStack {
+                                Label("Support Versely", systemImage: "heart")
+                                Spacer()
+                                if let level = supporters.level {
+                                    SupporterSeal(level: level, size: 22)
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("settings.supportVersely")
                         NavigationLink {
                             AppIconPickerView()
                         } label: {

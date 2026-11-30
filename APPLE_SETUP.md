@@ -324,6 +324,31 @@ Add four auto-renewable subscriptions. The product IDs must match exactly
   your Terms of Use; Apple's standard EULA is fine:
   `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`.
 
+### 5.3b Founder's pass and tips (VRS-26)
+
+Separate from Premium: not in the subscription group. App → **Monetization ›
+In-App Purchases** → **+**:
+
+| Type | Reference name | Product ID | Price (USD) | English name | English description | Spanish name | Spanish description |
+|---|---|---|---|---|---|---|---|
+| Non-Consumable | Founder's Pass | `com.7twenty8studio.versely.founder` | 19.99 | Founder's Pass | Gold seal, Leather Bound, Founders' icon | Pase de Fundador | Sello dorado, Encuadernado en piel, icono |
+| Consumable | Small Tip | `com.7twenty8studio.versely.tip.small` | 2.99 | Small Tip | A thank-you that helps Versely grow | Propina pequeña | Un gracias que ayuda a Versely a crecer |
+| Consumable | Generous Tip | `com.7twenty8studio.versely.tip.medium` | 6.99 | Generous Tip | A thank-you that helps Versely grow | Propina generosa | Un gracias que ayuda a Versely a crecer |
+| Consumable | Big Tip | `com.7twenty8studio.versely.tip.large` | 14.99 | Big Tip | A thank-you that helps Versely grow | Propina grande | Un gracias que ayuda a Versely a crecer |
+
+Add Portuguese (Brazil) too: Passe de Fundador ("Selo dourado, Encadernado em
+couro, ícone"), Gorjeta pequena / generosa / grande ("Um obrigado que ajuda o
+Versely a crescer"). Family Sharing off for all four. Review Information: a
+screenshot of Settings › Support Versely and the note "Optional support for
+the developer. The Founder's pass gives a seal, the Leather Bound reading
+theme and an app icon; tips give a seal. Nothing else is unlocked. Settings ›
+Support Versely." Add all four to the version under **In-App Purchases and
+Subscriptions** before submitting it. Ko-fi stays out of the app (3.1.1).
+
+The server: run migration `20261202000000_supporters.sql`, then deploy
+`supabase functions deploy supporter-sync` (JWT on) and redeploy
+`appstore-notifications` (it now marks refunded passes and tips).
+
 ### 5.4 Server notifications
 
 App → **App Information** → **App Store Server Notifications**:
@@ -360,12 +385,12 @@ These answers match the privacy manifest in
 | Category → Data type | Linked to the person | Purposes | What it is in Versely |
 |---|---|---|---|
 | Contact Info → Email Address | Yes | App Functionality | Account sign-in (email, Apple or Google); optional reply address in Send Feedback |
-| Contact Info → Name | Yes | App Functionality | Display name in groups and the community; the name Google or Apple shares at sign-in (Home's greeting) |
+| Contact Info → Name | Yes | App Functionality | Display name in groups and the community; the name Google or Apple shares at sign-in (Home's greeting); the name a Founder chooses to show in the Founders' Thank You list (only if they turn it on) |
 | User Content → Customer Support | Yes | App Functionality | Send Feedback messages (with a random reply key the app makes, so replies can be shown to a signed-out sender on that device) |
 | User Content → Other User Content | Yes | App Functionality | Notes, highlights, prayers, sermons, attachment captions, plans, group posts and nudges, and reports of a church's sermon |
 | Sensitive Info → Sensitive Info | Yes | App Functionality | Prayers and journal entries can reveal religious beliefs |
 | Identifiers → User ID | Yes | App Functionality | The account id |
-| Purchases → Purchase History | Yes | App Functionality | The subscription recorded for the account |
+| Purchases → Purchase History | Yes | App Functionality | The subscription recorded for the account; the Founder's pass and tips recorded for the account's supporter's seal |
 | Diagnostics → Crash Data | **No** | App Functionality, Analytics | Sentry crash reports (no user id) |
 | Diagnostics → Other Diagnostic Data | Yes | App Functionality, Analytics | Error reports; app/iOS version and device sent with feedback |
 | Usage Data → Product Interaction | **No** | Analytics | Church sermons: opening a church's sermon, a passage in it or starting notes adds to that sermon's counts for the church (no account, address or text kept) |
