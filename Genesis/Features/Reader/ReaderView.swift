@@ -147,8 +147,7 @@ struct ReaderView: View {
                     bibleLanguage: reader.translation.language,
                     allowsPremiumLook: allowsPremiumLook
                 ),
-                margins: preferences.margins,
-                openBook: showsSpread(size: stableSurfaceSize ?? proxy.size)
+                margins: preferences.margins
             )
             ZStack {
                 // Forest, Ocean and Hearth read over their scene, the
@@ -298,10 +297,13 @@ struct ReaderView: View {
             let turn = pageTurn(for: layout.style.theme)
             // Two pages like an open book, only with room for both and the
             // side panel closed. Judged on the settled size, like the key below.
-            let spread = showsSpread(size: layout.size)
+            let spread = showsSpread(layout)
+            // Leather Bound: the pages live on the book's cream page, so a
+            // curl lifts only the page and a slide stays inside the book.
+            let book = leatherBook(layout)
             PagedReaderView(
                 viewModel: reader,
-                layout: layout,
+                layout: book.map(layout.insideBook) ?? layout,
                 pageTurn: turn,
                 spread: spread,
                 leftHanded: preferences.leftHanded,
@@ -325,19 +327,29 @@ struct ReaderView: View {
             // page curl controller can otherwise keep a page laid out for
             // the old shape, or show nothing at all after the Duo opens.
             // One page or two is set when it's created too (the spine).
+            .padding(Self.paperPadding(book))
             .id(PageControllerKey(turn: turn, spread: spread, width: Int((settledSurfaceSize?.width ?? 0).rounded()), height: Int((settledSurfaceSize?.height ?? 0).rounded())))
         } else {
+            // Leather Bound: the words scroll only across the book's page.
+            let book = leatherBook(layout)
             ScrollReaderView(
                 viewModel: reader,
-                layout: layout,
+                layout: book.map(layout.insideBook) ?? layout,
                 navigationToken: reader.navigationToken,
                 decorationsVersion: reader.decorationsVersion,
                 translationID: reader.translation.id,
                 chapterID: reader.chapterID,
-                bottomObstruction: reader.isSelecting ? selectionBarHeight : 0,
+                bottomObstruction: reader.isSelecting ? max(0, selectionBarHeight - (book?.insets.bottom ?? 0)) : 0,
                 wordSelection: reader.wordSelection
             )
+            .padding(Self.paperPadding(book))
         }
+    }
+
+    /// The room around Leather Bound's cream page (none for other themes).
+    private static func paperPadding(_ book: LeatherBound.Book?) -> EdgeInsets {
+        guard let insets = book?.insets else { return EdgeInsets() }
+        return EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right)
     }
 
     /// Re-measures only for a real change of shape (rotation, a resized
@@ -450,15 +462,21 @@ struct ReaderView: View {
         }
     }
 
-    /// Two pages like an open book, only in paged reading with room for
-    /// both and the side panel closed. Judged on the settled size, like the
-    /// paged reader's key.
-    private func showsSpread(size: CGSize) -> Bool {
+    /// Two pages of text side by side (`PageSpread.shows`), judged on the
+    /// settled size like the page controller's key.
+    private func showsSpread(_ layout: ReaderLayout) -> Bool {
         textStaysInPlace && PageSpread.shows(
             enabled: preferences.twoPageSpread,
-            size: settledSurfaceSize ?? size,
+            size: settledSurfaceSize ?? layout.size,
             sidePanelShown: isWide && showsCompanion
         )
+    }
+
+    /// Leather Bound on the reading area, while one Bible is read (paged or
+    /// scrolling): the pages are laid out on its cream page only.
+    private func leatherBook(_ layout: ReaderLayout) -> LeatherBound.Book? {
+        guard layout.style.theme.scene == .leather, reader.parallelTranslation == nil, !showsOriginal else { return nil }
+        return LeatherBound.book(in: layout.size, safeTop: layout.safeArea.top, safeBottom: layout.safeArea.bottom, openBook: showsSpread(layout))
     }
 
     /// Whether text only ever sits inside the page's text area: in paged
@@ -495,7 +513,7 @@ struct ReaderView: View {
             animates: preferences.seasonalEffects,
             reduceMotion: reduceMotion,
             lowPower: lowPower,
-            openBook: layout.openBook
+            openBook: showsSpread(layout)
         )
         .id(scene)
     }

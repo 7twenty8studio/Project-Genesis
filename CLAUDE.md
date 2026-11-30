@@ -1068,17 +1068,20 @@ shares; README.md has the architecture.
   `-uiTestingSupporter`, never StoreKit.
 - Founders get Leather Bound (`ReaderTheme.leather`, `ThemeScene.leather`,
   `LeatherBound`: the page of an open leather-bound Bible, tall and wide
-  pictures from Tools/Themes/make_leather.py, plus 3:4 and 4:3 ones for
-  iPad and iPhone Duo shapes (`LeatherBound.Art`, chosen by the area's
-  shape; they cover the area so the whole book shows) and a single page
-  centred on leather (`.single`) for a wide area showing one page of text
-  (scrolling, or no spread: `ReaderLayout.openBook`), words on the cream
-  page (`textRoom`: off the gilt fore-edge, inside the iPad open book's
-  frame, clear of its gutter, the same width on both pages); with Slide the
-  pages carry the book's still while they move (`curlScene`), so it slides
-  with the words; Gentle Motion
-  adds candlelight, motes and a glint along the gilt (gilt masks), all
-  under the words). `isFoundersOnly`: locked for everyone else, Premium
+  pictures from Tools/Themes/make_leather.py, drawn from slices
+  (`Picture`: gilt, rules, corners and gutter at their own scale, plain
+  paper cut or drawn longer, so nothing is squeezed); a tall area shows
+  the gilt fore-edge on the right, a wide one the gilt on both sides, as
+  the open book while two pages of text show, else one page (the left
+  page and its mirror, no gutter). Pages of text live only on the cream
+  page (`Book.paper`, `ReaderLayout.insideBook`; the page and scroll views
+  padded to it), so a curl lifts only the page (its still cropped to the
+  paper, `setSceneStill(window:area:)`), a slide moves the words inside
+  the book (clear pages, like the other scenes) and scrolling never
+  leaves the page; words keep off the rules and gutter (`outerRoom`,
+  `gutterRoom`). Owner, 30 November 2026: no whole-book pictures on
+  leather. Gentle Motion adds candlelight, motes and a glint along the
+  gilt (gilt masks), all under the words). `isFoundersOnly`: locked for everyone else, Premium
   too; the lock opens Support Versely, not the paywall.
 - Opt-ins, both off by default: the seal in one's groups' member lists
   (`group_member_seals`) and, for Founders, a chosen name in the Founders'
