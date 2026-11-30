@@ -84,4 +84,25 @@ struct ReviewPromptTests {
         #expect(prompter.request == nil)
         #expect(!prompter.shouldAsk(readingDays: ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"], now: date(1)))
     }
+
+    @MainActor
+    @Test func testBuildsNeverUseUpTheAppStoreAsk() {
+        let defaults = UserDefaults(suiteName: "review.\(UUID().uuidString)")!
+        let days: Set<String> = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-05", "2026-12-08"]
+        let testFlight = ReviewPrompter(isEnabled: true, defaults: defaults, version: "1.1", build: .test)
+        testFlight.noteLaunch(now: date(1))
+        testFlight.didAsk(now: date(8))
+        #expect(!testFlight.shouldAsk(readingDays: days, now: date(9)))
+
+        // The App Store copy of the same version, installed over it, still asks.
+        let appStore = ReviewPrompter(isEnabled: true, defaults: defaults, version: "1.1", build: .appStore)
+        #expect(appStore.shouldAsk(readingDays: days, now: date(9)))
+
+        // A reset clears only the test copy's record.
+        appStore.didAsk(now: date(9))
+        testFlight.resetTestRecord()
+        appStore.resetTestRecord()
+        #expect(testFlight.shouldAsk(readingDays: days, now: date(9)))
+        #expect(!appStore.shouldAsk(readingDays: days, now: date(9)))
+    }
 }

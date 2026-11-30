@@ -18,9 +18,11 @@ struct ReviewPromptPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear { prompter.noteLaunch() }
+            .task { prompter.build = await ReviewBuild.detect() }
             .task(id: prompter.request) {
                 guard prompter.request != nil else { return }
                 try? await Task.sleep(for: ReviewPromptRule.delay)
+                prompter.build = await ReviewBuild.detect()
                 guard !Task.isCancelled else { return }
                 // Read now, not when the moment happened.
                 guard isReady, UIApplication.shared.applicationState == .active, !audio.isPlaying,

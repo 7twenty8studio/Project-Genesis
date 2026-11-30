@@ -12,6 +12,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.genesis.app.BuildConfig
 import com.genesis.app.VerselyApplication
 import com.genesis.core.domain.review.ReviewPromptRule
 import com.google.android.play.core.review.ReviewManagerFactory
@@ -30,10 +31,14 @@ import java.time.temporal.ChronoUnit
  * Good moments call [goodMoment]; [ReviewPromptPresenter] shows Google's
  * in-app review when the rule allows it, as ReviewPrompter on iOS. What's
  * remembered stays on this device. Settings › Rate Versely counts as an
- * answer for this version.
+ * answer for this version. Only copies from Google Play keep the real record;
+ * debug builds and copies installed another way keep their own, so testing
+ * never uses up Play's ask (VRS-27).
  */
 object ReviewPrompter {
     private const val PREFS = "review"
+    private const val TEST_PREFS = "review.test"
+    private const val PLAY_STORE = "com.android.vending"
     private const val FIRST_SEEN = "firstSeen"
     private const val LAST_ASKED_AT = "lastAskedAt"
     private const val LAST_ASKED_VERSION = "lastAskedVersion"
@@ -79,7 +84,24 @@ object ReviewPrompter {
     /** The store page, for Settings › Rate Versely. */
     fun storeUrl(context: Context) = "https://play.google.com/store/apps/details?id=${context.packageName}"
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    /** Settings › Developer: forget this copy's asks (test copies only). */
+    fun resetTestRecord(context: Context) {
+        if (!isTestBuild(context)) return
+        prefs(context).edit { clear() }
+        _request.value = null
+    }
+
+    /** A debug build, or a copy that didn't come from Google Play. */
+    fun isTestBuild(context: Context): Boolean {
+        if (BuildConfig.DEBUG) return true
+        val installer = runCatching {
+            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+        }.getOrNull()
+        return installer != PLAY_STORE
+    }
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(if (isTestBuild(context)) TEST_PREFS else PREFS, Context.MODE_PRIVATE)
     private fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     private fun version(context: Context): String? =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()?.takeIf { it.isNotBlank() }
