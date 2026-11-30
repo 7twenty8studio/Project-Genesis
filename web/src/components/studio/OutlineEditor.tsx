@@ -365,36 +365,36 @@ function BlockFields({
     case "heading":
       return (
         <>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <RichText
-            id={id}
-            t={t}
-            label={t("Heading")}
-            className="flex-1"
-            boxClassName="text-lg font-semibold"
-            multiline={false}
-            tools={["italic", "underline"]}
-            value={block.text}
-            onChange={(text) => onChange({ ...block, text })}
-          />
-          <label className="text-sm">
-            <span className="sr-only">{t("Heading size")}</span>
-            <select
-              className={`${inputClass} sm:w-48`}
-              value={block.level}
-              onChange={(e) =>
-                onChange({
-                  ...block,
-                  level: Number(e.target.value) as 1 | 2 | 3,
-                })
-              }
-            >
-              <option value={1}>{t("Main heading")}</option>
-              <option value={2}>{t("Heading")}</option>
-              <option value={3}>{t("Subheading")}</option>
-            </select>
-          </label>
-        </div>
+        <RichText
+          id={id}
+          t={t}
+          label={t("Heading")}
+          className="mt-3"
+          boxClassName="text-lg font-semibold"
+          multiline={false}
+          tools={["italic", "underline"]}
+          value={block.text}
+          onChange={(text) => onChange({ ...block, text })}
+          accessory={
+            <label className="text-sm">
+              <span className="sr-only">{t("Heading size")}</span>
+              <select
+                className={`${inputClass} w-44`}
+                value={block.level}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    level: Number(e.target.value) as 1 | 2 | 3,
+                  })
+                }
+              >
+                <option value={1}>{t("Main heading")}</option>
+                <option value={2}>{t("Heading")}</option>
+                <option value={3}>{t("Subheading")}</option>
+              </select>
+            </label>
+          }
+        />
         <BlankTools t={t} fieldId={id} first={firstBlank} text={block.text} onText={(text) => onChange({ ...block, text })} />
         </>
       );

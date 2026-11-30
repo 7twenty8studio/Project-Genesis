@@ -104,6 +104,14 @@ const QUOTED = /^[“"«„‘']([\s\S]*)[”"»“’']$/;
 const LABEL = /^(?:\(([^()]{1,60})\)|\[([^[\]]{1,60})\]|[-–—,]\s*([A-Za-zÀ-ÿ0-9 ]{2,40}))\s*/;
 const REFERENCE_START = /^((?:[1-3](?:ª|º|o|st|nd|rd|\.)?\s*)?\p{L}[\p{L}.]*(?:\s+(?:de|of|dos|das|do|da)?\s*\p{L}[\p{L}.]*){0,3}\.?\s+\d{1,3}(?:\s*[:.,]\s*\d{1,3}(?:\s*[-–]\s*\d{1,3}(?:\s*[:.,]\s*\d{1,3})?)?)?(?:\s*[-–]\s*\d{1,3})?)(?=$|[\s(\[,–—-])/u;
 
+/** A line that is only a reference ("2 Pedro 3:8", "John 3:16 (NIV)"), by its shape: no book lookup, so it needs no options. */
+export function looksLikeReference(text: string): boolean {
+  const trimmed = text.trim();
+  const match = REFERENCE_START.exec(trimmed);
+  if (!match || !/\d\s*[:.,]\s*\d/.test(match[1])) return false;
+  return /^(?:\(?[\p{Lu}\d-]{2,10}\)?)?$/u.test(trimmed.slice(match[1].length).trim());
+}
+
 /**
  * Reads a line that is a reference by itself, with an optional translation
  * name and quotation. Returns null for anything else (a sentence that

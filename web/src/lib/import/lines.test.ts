@@ -269,3 +269,37 @@ test("formatted text pasted from Gemini keeps its headings and lists", () => {
   // Plain paragraphs only: nothing to keep, so the plain text is pasted.
   assert.equal(markdownFromPastedHtml("<p>Grace is enough.</p><p>Amen.</p>"), null);
 });
+
+test("text copied from Apple Notes: no DOCTYPE, bold lines as headings, bold references as passages", () => {
+  // Cocoa HTML Writer's shape: a DOCTYPE, a style sheet, one <p> per line, spans, empty lines as <br>.
+  const html = `<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title></title><meta name="Generator" content="Cocoa HTML Writer">
+<style type="text/css">p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px 'Helvetica Neue'} span.s1 {font-kerning: none}</style></head>
+<body>
+<p class="p1"><b>Título</b></p>
+<p class="p1"><span class="s1"><b>O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade</b></span></p>
+<p class="p1"><b>Principais Pontos Abordados</b></p>
+<p class="p1"><b>Tempo Terreno vs. Ansiedade:</b> As pessoas estão vivendo em um ritmo acelerado.</p>
+<p class="p2"><br></p>
+<p class="p1"><b>Versículos Bíblicos Utilizados</b></p>
+<p class="p1"><span class="s1"><b>João 14:6</b></span></p>
+<p class="p1"><b>2 Pedro 3:8</b></p>
+<div><b>Salmos 90:9–12</b></div>
+</body></html>`;
+  const markdown = markdownFromPastedHtml(html) ?? "";
+  assert.ok(!markdown.includes("DOCTYPE") && !markdown.includes("w3.org"), markdown);
+  const blocks = blocksFromLines(linesFromText(markdown), pt);
+  assert.deepEqual(
+    blocks.map((b) => (b.kind === "scripture" ? `scripture ${b.ref.raw}` : b.kind === "heading" ? `heading ${b.text}` : b.kind)),
+    [
+      "heading Título",
+      "heading O Tempo Não É Senhor Daqueles Que Desfrutam a Eternidade",
+      "heading Principais Pontos Abordados",
+      "paragraph",
+      "heading Versículos Bíblicos Utilizados",
+      "scripture João 14:6",
+      "scripture 2 Pedro 3:8",
+      "scripture Salmos 90:9–12",
+    ],
+  );
+});
