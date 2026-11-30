@@ -9,6 +9,7 @@ struct DeveloperReviewPromptRow: View {
     @State private var prompter = ReviewPrompter.shared
     @State private var status = ""
     @State private var didReset = false
+    @State private var lastRequest: String?
 
     var body: some View {
         Button {
@@ -39,13 +40,20 @@ struct DeveloperReviewPromptRow: View {
 
         Button {
             prompter.didAsk()
-            ReviewRequest.show()
+            lastRequest = ReviewRequest.show()
             didReset = false
             refresh()
         } label: {
-            Text(verbatim: "Show Rating Prompt Now")
-                .foregroundStyle(palette.accent)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Show Rating Prompt Now")
+                    .foregroundStyle(palette.accent)
+                if let lastRequest {
+                    Text(verbatim: lastRequest)
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryText)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
