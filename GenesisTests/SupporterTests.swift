@@ -206,6 +206,29 @@ struct SupporterTests {
         }
     }
 
+    @Test func oneWidePageShowsOnePageNotTheOpenBook() {
+        for size in [Self.phoneSideways, Self.iPadSideways, Self.iPad11Sideways, Self.duoOpen] {
+            let art = LeatherBound.art(for: size, openBook: false)
+            let frame = LeatherBound.artFrame(in: size, safeTop: 24, safeBottom: 20, openBook: false)
+            let page = LeatherBound.pageFrame(in: size, safeTop: 24, safeBottom: 20, openBook: false)
+            let room = LeatherBound.textRoom(in: size, columns: 0...size.width, safeTop: 24, safeBottom: 20, openBook: false)
+            let head = LeatherBound.headTop(in: size, safeTop: 24, safeBottom: 20, openBook: false)
+            let covers = frame.minX <= 0.5 && frame.minY <= 0.5 && frame.maxX >= size.width - 0.5 && frame.maxY >= size.height - 0.5
+            #expect(art == .single, "\(size)")
+            #expect(covers, "\(size)")
+            // The words stay on the page, which runs top to bottom.
+            #expect(room.left > page.minX, "\(size)")
+            #expect(size.width - room.right < page.maxX, "\(size)")
+            #expect(page.minY <= 0 && page.maxY >= size.height, "\(size)")
+            #expect(head == nil, "\(size)")
+        }
+        // Upright areas keep their page either way.
+        let phone = LeatherBound.art(for: Self.phone, openBook: false)
+        let iPad = LeatherBound.art(for: Self.iPad, openBook: false)
+        #expect(phone == .tall)
+        #expect(iPad == .padTall)
+    }
+
     @Test func wideAreasCoverTheWidth() {
         let art = LeatherBound.artFrame(in: Self.phoneSideways, safeTop: 0, safeBottom: 21)
         let left = art.minX

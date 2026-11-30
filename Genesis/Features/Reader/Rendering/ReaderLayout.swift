@@ -7,6 +7,9 @@ struct ReaderLayout: Equatable {
     var safeArea: UIEdgeInsets
     var style: ReaderStyle
     var margins: ReaderMargins
+    /// Two pages show side by side (a spread), so Leather Bound shows its
+    /// open book; otherwise a wide area shows one page (`LeatherBound.Art`).
+    var openBook = true
 
     /// The whole reading area when this layout is one page of a two-page
     /// spread (`spreadPage`), so a scene drawn across both pages is measured
@@ -42,7 +45,7 @@ struct ReaderLayout: Equatable {
     var headerY: CGFloat {
         let standard = safeArea.top + Self.headOffset
         guard style.theme.scene == .leather,
-              let top = LeatherBound.headTop(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom) else { return standard }
+              let top = LeatherBound.headTop(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom, openBook: openBook) else { return standard }
         return max(standard, top)
     }
 
@@ -51,7 +54,7 @@ struct ReaderLayout: Equatable {
     var footerY: CGFloat {
         let standard = size.height - safeArea.bottom - 28
         guard style.theme.scene == .leather,
-              let limit = LeatherBound.footLimit(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom) else { return standard }
+              let limit = LeatherBound.footLimit(in: sceneArea ?? size, safeTop: safeArea.top, safeBottom: safeArea.bottom, openBook: openBook) else { return standard }
         return min(standard, limit - Self.chromeLabelHeight)
     }
 
@@ -64,7 +67,8 @@ struct ReaderLayout: Equatable {
             in: sceneArea ?? size,
             columns: sceneOffsetX...(sceneOffsetX + size.width),
             safeTop: safeArea.top,
-            safeBottom: safeArea.bottom
+            safeBottom: safeArea.bottom,
+            openBook: openBook
         )
     }
 

@@ -23,6 +23,9 @@ struct ThemeSceneView: View {
     /// The moment drawn when it isn't moving (a still taken mid-motion for
     /// a page curl); the composed `ThemeScene.stillTime` otherwise.
     var frozenTime: Double? = nil
+    /// Leather Bound on a wide area: the open book while two pages show,
+    /// otherwise one page (`LeatherBound.Art.single`).
+    var openBook = true
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
@@ -44,7 +47,7 @@ struct ThemeSceneView: View {
                             SwayingForest(size: size, time: time)
                         }
                     } else if scene == .leather {
-                        LeatherPicture(size: size, safeTop: safeTop, safeBottom: safeBottom)
+                        LeatherPicture(size: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
                     } else if scene == .ocean, let name = scene.artName {
                         OceanPicture(name: name, size: size)
                     } else if let name = scene.artName {
@@ -56,7 +59,7 @@ struct ThemeSceneView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
                 let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
                 if scene == .leather {
-                    LeatherMotionLayer(size: size, safeTop: safeTop, safeBottom: safeBottom, time: time, moving: moving || frozenTime != nil)
+                    LeatherMotionLayer(size: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook, time: time, moving: moving || frozenTime != nil)
                 } else {
                     SceneMotionLayer(scene: scene, size: size, time: time)
                 }
@@ -379,10 +382,11 @@ private struct LeatherPicture: View {
     let size: CGSize
     let safeTop: CGFloat
     let safeBottom: CGFloat
+    let openBook: Bool
 
     var body: some View {
-        let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-        Image(LeatherBound.art(for: size).name)
+        let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
+        Image(LeatherBound.art(for: size, openBook: openBook).name)
             .resizable()
             .interpolation(.high)
             .frame(width: frame.width, height: frame.height)
@@ -399,6 +403,7 @@ private struct LeatherMotionLayer: View {
     let size: CGSize
     let safeTop: CGFloat
     let safeBottom: CGFloat
+    let openBook: Bool
     let time: Double
     /// Moving (or a still taken mid-motion): motes and the glint show.
     let moving: Bool
@@ -446,8 +451,8 @@ private struct LeatherMotionLayer: View {
             // The glint, only on the gilt.
             if let position = LeatherBound.glint(at: time) {
                 let glow = LeatherBound.glintStrength(at: time)
-                let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-                let gilt = context.resolve(Image(LeatherBound.art(for: size).giltName))
+                let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
+                let gilt = context.resolve(Image(LeatherBound.art(for: size, openBook: openBook).giltName))
                 let band = size.height * 0.22
                 let y = -band + (size.height + band * 2) * position
                 context.blendMode = .plusLighter
@@ -513,7 +518,7 @@ enum SceneStill {
         let size = size ?? layout.size
         guard size.width > 1, size.height > 1 else { return nil }
         let textBottom = layout.size.height - layout.textInsets.bottom
-        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))-\(Int(layout.safeArea.top))"
+        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))-\(Int(layout.safeArea.top))-\(layout.openBook)"
         if time == nil, let cached, cached.key == key { return cached.image }
         let renderer = ImageRenderer(content: ThemeSceneView(
             scene: scene,
@@ -524,7 +529,8 @@ enum SceneStill {
             animates: false,
             reduceMotion: true,
             lowPower: true,
-            frozenTime: time
+            frozenTime: time,
+            openBook: layout.openBook
         ))
         renderer.scale = UITraitCollection.current.displayScale
         guard let image = renderer.uiImage else { return nil }

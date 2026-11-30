@@ -40,12 +40,16 @@ struct PagedReaderView: UIViewControllerRepresentable {
         Coordinator(viewModel: viewModel)
     }
 
-    /// The scene pages curl over (Forest, Ocean or Hearth): the pages stay
-    /// clear, showing the live scene, and are painted with its still only
-    /// while a page turns (a curl needs opaque pages). Nil for a slide,
-    /// which always shows the live scene through clear pages.
+    /// The scene pages carry while they turn: on a curl, any scene (the
+    /// pages stay clear, showing the live scene, and are painted with its
+    /// still only while a page turns, since a curl needs opaque pages). A
+    /// slide shows Forest, Ocean and Hearth through clear pages, but Leather
+    /// Bound's book slides with its words: the pages carry the book while
+    /// they move, and the book behind takes over once they settle.
     private var curlScene: ThemeScene? {
-        pageTurn == .curl ? layout.style.theme.scene : nil
+        let scene = layout.style.theme.scene
+        if pageTurn == .curl { return scene }
+        return scene == .leather ? scene : nil
     }
 
     func makeUIViewController(context: Context) -> ReaderPagesController {
@@ -81,9 +85,9 @@ struct PagedReaderView: UIViewControllerRepresentable {
         }
         controller.dataSource = context.coordinator
         controller.delegate = context.coordinator
-        if pageTurn == .curl {
-            // A finger down on a curling page over a scene: the still is
-            // painted before any curl can start (see `paintStill`).
+        if curlScene != nil {
+            // A finger down on a turning page over a scene: the still is
+            // painted before any turn can start (see `paintStill`).
             let touch = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.touchChanged(_:)))
             touch.minimumPressDuration = 0
             touch.cancelsTouchesInView = false
@@ -180,7 +184,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         /// `ReaderSpreadViewController` that slides.
         var spread = false
         var curlsSpread = false
-        /// Pages that curl over Forest, Ocean or Hearth.
+        /// The scene the pages carry while they turn (`PagedReaderView.curlScene`).
         var curlScene: ThemeScene? {
             didSet { if curlScene == nil { paintStill(false) } }
         }
@@ -217,6 +221,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                     let safeBottom = layout.safeArea.bottom
                     let safeTop = layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
+                    let openBook = layout.openBook
                     liveScene = sceneMoves ? AnyView(
                         // Sized by the space it's given (the whole reading
                         // area, see `setLiveScene`), never centred in it.
@@ -229,7 +234,8 @@ struct PagedReaderView: UIViewControllerRepresentable {
                                 textBottom: textBottom,
                                 animates: true,
                                 reduceMotion: false,
-                                lowPower: false
+                                lowPower: false,
+                                openBook: openBook
                             )
                         }
                         .ignoresSafeArea()

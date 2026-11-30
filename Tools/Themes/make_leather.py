@@ -8,13 +8,15 @@ pages, for areas wider than tall: iPad sideways, the open iPhone Duo, the
 two-page spread), and, for reading areas closer to square (iPad, the iPhone
 Duo), leather-ipad.png (one page, 3:4) and leather-ipad-wide.png (the whole
 open book on leather, 4:3), approved 30 November 2026 so nothing of the book
-is cropped there. Kept untouched; this script writes:
+is cropped there; and leather-single.png (one page centred on the leather,
+4:3, the page running top to bottom) for a wide area showing one page of
+text (scrolling, or the spread turned off), so no gutter runs through it. Kept untouched; this script writes:
 
 - ThemeSceneLeather / ThemeSceneLeatherWide: the pictures (JPEG). The wide
   one's plain white surround is painted the leather's dark colour, so nothing
   white ever shows past the book.
-- ThemeSceneLeatherPad / ThemeSceneLeatherPadWide: the iPad pictures
-  (JPEG, 2752 px on the long side).
+- ThemeSceneLeatherPad / ThemeSceneLeatherPadWide / ThemeSceneLeatherSingle:
+  the iPad and single-page pictures (JPEG, 2752 px on the long side).
 - ThemeSceneLeather(Pad)(Wide)Gilt: where the gilt page
   edges and gold corners are (white with alpha, half size), for the slow
   glint that runs along them with Gentle Motion (`LeatherBound` in Swift).
@@ -141,10 +143,15 @@ def main() -> None:
     imageset("ThemeSceneLeatherPadGilt", "scene-leather-pad-gilt.png", gilt_mask(pad), optimize=True)
     imageset("ThemeSceneLeatherPadWideGilt", "scene-leather-pad-wide-gilt.png", gilt_mask(pad_wide), optimize=True)
 
+    single = load_scaled("leather-single.png", (2752, 2064))
+    imageset("ThemeSceneLeatherSingle", "scene-leather-single.jpg", Image.fromarray(single.round().astype(np.uint8)), quality=86, optimize=True)
+    imageset("ThemeSceneLeatherSingleGilt", "scene-leather-single-gilt.png", gilt_mask(single), optimize=True)
+
     print("tall cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(tall, 0.5)])
     print("wide cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(wide, 0.25)])
     print("pad cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(pad, 0.5)])
     print("pad wide cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(pad_wide, 0.25)])
+    print("single cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(single, 0.5)])
     print("pad wide rules (head bottom, foot top, left, right, gutter):", rules(pad_wide))
     print("Leather Bound pictures written to", ASSETS)
 

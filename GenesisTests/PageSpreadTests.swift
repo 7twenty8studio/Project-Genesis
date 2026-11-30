@@ -45,6 +45,21 @@ struct PageSpreadTests {
         #expect(!PageSpread.isLeft(3))
     }
 
+    @Test func leatherBoundsTwoPagesKeepTheSameTextWidth() {
+        for size in [CGSize(width: 1194, height: 834), CGSize(width: 1366, height: 1024), CGSize(width: 951, height: 669)] {
+            let layout = ReaderLayout(
+                size: size,
+                safeArea: UIEdgeInsets(top: 24, left: 0, bottom: 20, right: 0),
+                style: ReaderStyle(preferences: ReaderPreferences(), theme: .leather, contentSizeCategory: .large, allowsPremiumLook: true),
+                margins: .regular
+            )
+            let left = layout.spreadPage(left: true)
+            let right = layout.spreadPage(left: false)
+            #expect(left.pageTextSize == right.pageTextSize, "\(size)")
+            #expect(left.textInsets.left == right.textInsets.right, "\(size)")
+        }
+    }
+
     @Test func bothHalvesKeepTheSameTextWidth() {
         let layout = ReaderLayout(
             size: CGSize(width: 1194, height: 834),
