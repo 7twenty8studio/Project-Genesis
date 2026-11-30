@@ -12,7 +12,6 @@ struct ReviewPromptPresenter: ViewModifier {
 
     @Environment(ReadingProgress.self) private var progress
     @Environment(AudioPlayerService.self) private var audio
-    @Environment(\.requestReview) private var requestReview
     @State private var prompter = ReviewPrompter.shared
 
     func body(content: Content) -> some View {
@@ -28,7 +27,7 @@ struct ReviewPromptPresenter: ViewModifier {
                 guard isReady, UIApplication.shared.applicationState == .active, !audio.isPlaying,
                       prompter.shouldAsk(readingDays: progress.readingDays) else { return }
                 prompter.didAsk()
-                requestReview()
+                ReviewRequest.show()
             }
     }
 }
