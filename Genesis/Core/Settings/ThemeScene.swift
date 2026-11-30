@@ -8,8 +8,15 @@ import Foundation
 /// behind the live text with a soft shade where the words sit, and moves one
 /// thing in each: mist in the Forest, swells on the Ocean, embers at the
 /// Hearth. Everything here is pure, so tests and the still agree.
+///
+/// Leather Bound (Founders only, VRS-26) is a scene too: the page of an open
+/// leather-bound Bible, with dark words on its cream page (`LeatherBound`).
 enum ThemeScene: String, CaseIterable, Sendable {
-    case forest, ocean, hearth
+    case forest, ocean, hearth, leather
+
+    /// Light words over a dark picture (Forest, Ocean, Hearth); Leather
+    /// Bound has dark words on its cream page.
+    var isDark: Bool { self != .leather }
 
     /// The picture in the asset catalog (Hearth has none: its glow is drawn).
     var artName: String? {
@@ -17,6 +24,7 @@ enum ThemeScene: String, CaseIterable, Sendable {
         case .forest: "ThemeSceneForest"
         case .ocean: "ThemeSceneOcean"
         case .hearth: nil
+        case .leather: LeatherBound.tallName
         }
     }
 
@@ -29,6 +37,7 @@ enum ThemeScene: String, CaseIterable, Sendable {
         case .forest: 0x1E3A2E
         case .ocean: 0x6A7A93
         case .hearth: 0x271C18
+        case .leather: 0x34201A
         }
     }
 
@@ -54,6 +63,8 @@ enum ThemeScene: String, CaseIterable, Sendable {
             return CGRect(x: (size.width - width) / 2, y: OceanSwells.sink(in: size), width: width, height: height)
         case .hearth:
             return CGRect(origin: .zero, size: size)
+        case .leather:
+            return LeatherBound.artFrame(in: size, safeTop: 0, safeBottom: safeBottom)
         }
     }
 
@@ -76,7 +87,8 @@ enum ThemeScene: String, CaseIterable, Sendable {
     /// narrower than the area. Forest on a wide area uses its wide picture
     /// instead (`ForestWide`); Hearth has no picture.
     func tiles(in size: CGSize, safeBottom: CGFloat) -> [SceneTile] {
-        guard self != .hearth else { return [] }
+        // Hearth has no picture; Leather Bound draws its own (`LeatherBound`).
+        guard self != .hearth, self != .leather else { return [] }
         let art = artFrame(in: size, safeBottom: safeBottom)
         return Self.tiles(of: art, across: size.width)
     }
@@ -105,7 +117,7 @@ enum ThemeScene: String, CaseIterable, Sendable {
         let textBottom = size.height - safeBottom - footHeight
         let limit: CGFloat
         switch self {
-        case .forest:
+        case .forest, .leather:
             return 0
         case .ocean:
             // Above the highest the swells rise, and a little more.
@@ -131,6 +143,10 @@ enum ThemeScene: String, CaseIterable, Sendable {
         case .hearth:
             SceneShade(hex: 0x1A1411, center: CGPoint(x: 0.5, y: 0.42), radii: CGSize(width: 0.85, height: 0.6),
                        stops: [(0, 0.72), (0.7, 0.35), (1, 0)])
+        case .leather:
+            // The words are on the page itself: no shade.
+            SceneShade(hex: 0xF4EAD5, center: CGPoint(x: 0.5, y: 0.5), radii: CGSize(width: 1, height: 1),
+                       stops: [(0, 0), (1, 0)])
         }
     }
 

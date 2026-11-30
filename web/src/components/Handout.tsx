@@ -8,6 +8,7 @@
 // this revision (published_sermon gives it no sooner). Practice Again starts
 // a fresh try without touching the saved answers.
 
+import { emphasisRuns } from "@/lib/emphasis";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isCorrect, pieces, type AnswersState, type PublishedBlank } from "@/lib/blanks";
 
@@ -168,10 +169,18 @@ function BarButton({ primary, onClick, children }: { primary?: boolean; onClick:
 /** The church's words with each "[[n]]" as a box to fill in (plain words outside a handout). */
 export function BlankText({ text }: { text: string }) {
   const handout = useContext(Ctx);
-  if (!handout) return <>{text}</>;
+  // Bold, italic and underline (emphasis.ts) first; blanks may sit inside them.
   return (
     <>
-      {pieces(text, (n) => handout.blanks.has(n)).map((p, i) => (p.kind === "text" ? <span key={i}>{p.text}</span> : <BlankBox key={i} n={p.n} handout={handout} />))}
+      {emphasisRuns(text).map((run, r) => {
+        let words: ReactNode = handout
+          ? pieces(run.text, (n) => handout.blanks.has(n)).map((p, i) => (p.kind === "text" ? <span key={i}>{p.text}</span> : <BlankBox key={i} n={p.n} handout={handout} />))
+          : run.text;
+        if (run.underline) words = <u className="underline-offset-2">{words}</u>;
+        if (run.italic) words = <em>{words}</em>;
+        if (run.bold) words = <strong className="font-semibold">{words}</strong>;
+        return <span key={r}>{words}</span>;
+      })}
     </>
   );
 }

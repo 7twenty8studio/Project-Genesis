@@ -21,6 +21,7 @@ const transaction: VerifiedTransaction = {
   bundleId: "com.7twenty8studio.versely",
   productId: "com.7twenty8studio.versely.premium.monthly",
   originalTransactionId: "2000000123",
+  transactionId: "2000000123",
   expiresDate: now.getTime() + 30 * day,
   appAccountToken: account,
   environment: "Production",

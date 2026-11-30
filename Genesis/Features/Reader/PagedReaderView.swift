@@ -32,6 +32,10 @@ struct PagedReaderView: UIViewControllerRepresentable {
     /// The scene (Forest, Ocean, Hearth) is moving right now, so a still
     /// painted for a curl is taken at this moment rather than the composed one.
     var sceneMoves = false
+    /// The size the scene behind the pages is drawn at (the live reading
+    /// area), so Leather Bound's turning page is a picture of exactly the
+    /// book behind it.
+    var sceneSize: CGSize = .zero
     /// Words being chosen (a long press, the handles): drawn on the pages,
     /// and the pages hold still meanwhile.
     var wordSelection: WordSelection?
@@ -100,6 +104,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         controller.view.frame = CGRect(origin: .zero, size: layout.size)
         context.coordinator.curlScene = curlScene
         context.coordinator.sceneMoves = sceneMoves
+        context.coordinator.sceneSize = sceneSize
         context.coordinator.pageController = controller
         // A new controller is often built in the middle of a size change
         // (turning the phone, opening an iPhone Duo: see the `.id` in
@@ -151,6 +156,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         controller.view.backgroundColor = PaperTexture.surroundColor(for: layout.style.theme)
         coordinator.curlScene = curlScene
         coordinator.sceneMoves = sceneMoves
+        coordinator.sceneSize = sceneSize
         coordinator.showWordSelection(wordSelection)
         coordinator.update(
             layout: layout,
@@ -185,12 +191,18 @@ struct PagedReaderView: UIViewControllerRepresentable {
             didSet { if curlScene == nil { paintStill(false) } }
         }
         var sceneMoves = false
+        /// The size the scene behind the pages is drawn at.
+        var sceneSize: CGSize = .zero
         /// While a page curls over a scene: the scene's still, painted on
         /// each page so the curl turns a whole, opaque page of it. Nil the
         /// rest of the time, so the pages are clear and the scene moves.
         private var sceneStill: UIImage?
         /// The moving scene laid over the still while the scene moves.
         private var liveScene: AnyView?
+        /// Where the pages sit in the scene the still was taken of: the
+        /// whole of it, or Leather Bound's cream page in the reading area.
+        private var sceneWindow = CGRect.zero
+        private var sceneArea = CGSize.zero
         /// Every page given the still, shown or not (a page UIKit was
         /// still curling into place when the still came off), so taking
         /// it off reaches them all and none keeps a stale scene.
@@ -210,13 +222,40 @@ struct PagedReaderView: UIViewControllerRepresentable {
                     guard let curlScene, let layout, let pageController else { return }
                     let size = pageController.view.bounds.size
                     let pageSize = size.width > 1 && size.height > 1 ? size : layout.size
-                    sceneStill = SceneStill.image(
-                        scene: curlScene, layout: layout, size: pageSize,
-                        time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
-                    )
-                    let safeBottom = layout.safeArea.bottom
+                    // Leather Bound's pages are its cream page: the still is
+                    // the whole book, and each page shows its own part.
+                    let book = layout.book
+                    if let book {
+                        // The book exactly as it's drawn behind the pages:
+                        // at the live size of the reading area (which can
+                        // differ a little from the settled size the pages
+                        // are laid out on), and each page shows the part of
+                        // it right under itself (the pages start at the
+                        // paper's corner). So nothing jumps as a turn starts.
+                        let area = sceneSize.width > 1 && sceneSize.height > 1 ? sceneSize : book.area
+                        let behind = LeatherBound.book(in: area, safeTop: book.safeTop, safeBottom: book.safeBottom, openBook: book.openBook)
+                        sceneArea = area
+                        sceneWindow = CGRect(origin: book.paper.origin, size: pageSize)
+                        sceneStill = SceneStill.image(
+                            scene: curlScene, layout: layout, size: area, book: behind,
+                            time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
+                        )
+                    } else {
+                        sceneArea = pageSize
+                        sceneWindow = CGRect(origin: .zero, size: pageSize)
+                        sceneStill = SceneStill.image(
+                            scene: curlScene, layout: layout, size: pageSize, book: nil,
+                            time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
+                        )
+                    }
+                    let safeBottom = book?.safeBottom ?? layout.safeArea.bottom
+                    let safeTop = book?.safeTop ?? layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
-                    liveScene = sceneMoves ? AnyView(
+                    let openBook = book?.openBook ?? true
+                    // Leather Bound's turning page is plain paper: its
+                    // still, cropped to the page, and no moving copy of the
+                    // book on it (the candlelight moves on the book behind).
+                    liveScene = sceneMoves && book == nil ? AnyView(
                         // Sized by the space it's given (the whole reading
                         // area, see `setLiveScene`), never centred in it.
                         GeometryReader { proxy in
@@ -224,10 +263,12 @@ struct PagedReaderView: UIViewControllerRepresentable {
                                 scene: curlScene,
                                 size: proxy.size,
                                 safeBottom: safeBottom,
+                                safeTop: safeTop,
                                 textBottom: textBottom,
                                 animates: true,
                                 reduceMotion: false,
-                                lowPower: false
+                                lowPower: false,
+                                openBook: openBook
                             )
                         }
                         .ignoresSafeArea()
@@ -240,8 +281,8 @@ struct PagedReaderView: UIViewControllerRepresentable {
                 sceneStill = nil
                 liveScene = nil
                 for page in paintedPages.allObjects {
-                    page.setSceneStill(nil, part: nil)
-                    page.setLiveScene(nil, part: nil)
+                    page.setSceneStill(nil, window: .zero, area: .zero)
+                    page.setLiveScene(nil, window: .zero, area: .zero)
                 }
                 paintedPages.removeAllObjects()
                 return
@@ -256,9 +297,14 @@ struct PagedReaderView: UIViewControllerRepresentable {
         /// under way.
         private func paint(_ page: ReaderPageViewController) {
             guard sceneStill != nil else { return }
-            let part: PageSpread.Half? = spread ? (PageSpread.isLeft(page.location.index) ? .left : .right) : nil
-            page.setSceneStill(sceneStill, part: part)
-            page.setLiveScene(liveScene, part: part)
+            var window = sceneWindow
+            if spread {
+                // A spread's page shows its half.
+                window.size.width /= 2
+                if !PageSpread.isLeft(page.location.index) { window.origin.x += window.width }
+            }
+            page.setSceneStill(sceneStill, window: window, area: sceneArea)
+            page.setLiveScene(liveScene, window: window, area: sceneArea)
             paintedPages.add(page)
         }
 
@@ -995,7 +1041,9 @@ final class ReaderPageViewController: UIViewController {
     /// pauses under a held curl (see `setLiveScene`).
     private let liveSceneBox = UIView()
     private var liveScene: UIHostingController<AnyView>?
-    private var liveScenePart: PageSpread.Half?
+    /// This page's place in the scene the live one is drawn across.
+    private var liveSceneWindow = CGRect.zero
+    private var liveSceneArea = CGSize.zero
 
     init(location: PageLocation) {
         self.location = location
@@ -1032,10 +1080,11 @@ final class ReaderPageViewController: UIViewController {
         headerLabel.accessibilityLabel = header.uppercased()
         footerLabel.textAlignment = footerAlignment
         footerLabel.text = footer
-        // Over a scene (Forest, Ocean, Hearth), a soft shadow keeps the
-        // running head and page number clear of the picture.
+        // Over a dark scene (Forest, Ocean, Hearth), a soft shadow keeps the
+        // running head and page number clear of the picture. Leather Bound's
+        // are on its cream page and need none.
         for label in [headerLabel, footerLabel] {
-            let overScene = layout.style.theme.scene != nil
+            let overScene = layout.style.theme.scene?.isDark == true
             label.layer.shadowColor = UIColor.black.cgColor
             label.layer.shadowOpacity = overScene ? 0.75 : 0
             label.layer.shadowRadius = overScene ? 3 : 0
@@ -1063,29 +1112,34 @@ final class ReaderPageViewController: UIViewController {
         textView.wordSelection = selection
     }
 
-    /// Paints the scene's still behind the page (a curl over Forest, Ocean
-    /// or Hearth): all of it, or in a spread the half this page shows.
-    func setSceneStill(_ image: UIImage?, part: PageSpread.Half?) {
+    /// Paints the scene's still behind the page (a curl over a scene): the
+    /// part of it this page covers (`window`, in a scene of size `area`),
+    /// such as its half of a spread or Leather Bound's cream page.
+    func setSceneStill(_ image: UIImage?, window: CGRect, area: CGSize) {
         loadViewIfNeeded()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         sceneLayer.contents = image?.cgImage
         sceneLayer.isHidden = image == nil
-        switch part {
-        case .left: sceneLayer.contentsRect = CGRect(x: 0, y: 0, width: 0.5, height: 1)
-        case .right: sceneLayer.contentsRect = CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
-        case nil: sceneLayer.contentsRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        if image != nil, area.width > 0, area.height > 0 {
+            sceneLayer.contentsRect = CGRect(
+                x: window.minX / area.width, y: window.minY / area.height,
+                width: window.width / area.width, height: window.height / area.height
+            )
+        } else {
+            sceneLayer.contentsRect = CGRect(x: 0, y: 0, width: 1, height: 1)
         }
         CATransaction.commit()
     }
 
     /// Shows the moving scene behind the text (a turn over a scene while
-    /// it moves), or takes it away. It covers the whole reading area,
-    /// shifted so a spread's page shows its own half; it draws from the
-    /// clock like the scene behind the pages, so the two match exactly.
-    func setLiveScene(_ content: AnyView?, part: PageSpread.Half?) {
+    /// it moves), or takes it away. It covers the whole scene (`area`),
+    /// shifted so this page shows its own part (`window`); it draws from
+    /// the clock like the scene behind the pages, so the two match exactly.
+    func setLiveScene(_ content: AnyView?, window: CGRect, area: CGSize) {
         loadViewIfNeeded()
-        liveScenePart = part
+        liveSceneWindow = window
+        liveSceneArea = area
         guard let content else {
             if let liveScene {
                 liveScene.willMove(toParent: nil)
@@ -1110,6 +1164,11 @@ final class ReaderPageViewController: UIViewController {
             liveScene = host
         }
         liveSceneBox.isHidden = false
+        // Sized now, not at the next layout: a page made for a turn is
+        // drawn at once, and the scene must never be drawn at the page's
+        // own size (a whole scene squeezed onto the page).
+        liveSceneBox.frame = view.bounds
+        liveScene?.view.frame = CGRect(x: -window.minX, y: -window.minY, width: area.width, height: area.height)
         view.setNeedsLayout()
     }
 
@@ -1162,8 +1221,8 @@ final class ReaderPageViewController: UIViewController {
         // bottom means a rounding difference can never clip the last line.
         textView.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: view.bounds.height + layout.style.fontSize)
         let insets = layout.textInsets
-        headerLabel.frame = CGRect(x: insets.left, y: layout.safeArea.top + 10, width: view.bounds.width - insets.left - insets.right, height: 20)
-        footerLabel.frame = CGRect(x: insets.left, y: view.bounds.height - layout.safeArea.bottom - 28, width: view.bounds.width - insets.left - insets.right, height: 20)
+        headerLabel.frame = CGRect(x: insets.left, y: layout.headerY, width: view.bounds.width - insets.left - insets.right, height: ReaderLayout.chromeLabelHeight)
+        footerLabel.frame = CGRect(x: insets.left, y: layout.footerY, width: view.bounds.width - insets.left - insets.right, height: ReaderLayout.chromeLabelHeight)
         let shadeWidth: CGFloat = 28
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1174,10 +1233,9 @@ final class ReaderPageViewController: UIViewController {
         sceneLayer.frame = view.bounds
         CATransaction.commit()
         liveSceneBox.frame = view.bounds
-        let width = view.bounds.width
         liveScene?.view.frame = CGRect(
-            x: liveScenePart == .right ? -width : 0, y: 0,
-            width: liveScenePart == nil ? width : width * 2, height: view.bounds.height
+            x: -liveSceneWindow.minX, y: -liveSceneWindow.minY,
+            width: liveSceneArea.width, height: liveSceneArea.height
         )
     }
 }

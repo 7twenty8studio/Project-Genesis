@@ -414,7 +414,7 @@ struct PublishedSermonView: View {
     /// A heading's words with its blanks as lines (menus, labels).
     private func plain(_ text: String) -> String {
         let known = Set(sermon.blanks.map(\.n))
-        return SermonBlanks.filled(text, known: known.contains)
+        return SermonBlanks.filled(SermonEmphasis.plain(text), known: known.contains)
     }
 
     // MARK: Actions

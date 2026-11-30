@@ -140,11 +140,13 @@ async function noSideScroll(page, label) {
     {
       const order = () => page.locator("ol[aria-label='Outline'] > li").evaluateAll((cards) => cards.map((c) => c.dataset.block));
       const before = await order();
+      // The cards are tall now (formatting bar), so start with the first one at the top: the drop point stays on screen and nothing scrolls.
+      await page.locator(`li[data-block='${before[0]}']`).evaluate((card) => window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - 90));
       const grip = await page.locator(`[data-drag-handle='${before[0]}']`).boundingBox();
       const second = await page.locator(`li[data-block='${before[1]}']`).boundingBox();
       await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
       await page.mouse.down();
-      await page.mouse.move(grip.x + grip.width / 2, second.y + second.height - 4, { steps: 12 });
+      await page.mouse.move(grip.x + grip.width / 2, second.y + second.height * 0.6, { steps: 12 });
       await page.mouse.up();
       const after = await order();
       if (after[0] !== before[1] || after[1] !== before[0]) problems.push("drag and drop didn't move the card: " + JSON.stringify(after.slice(0, 2)));
@@ -408,10 +410,39 @@ async function noSideScroll(page, label) {
     await sp.getByRole("tab", { name: "Outline" }).click();
     const para = sp.getByRole("textbox", { name: "Paragraph" }).first();
     await para.fill("Give thanks always");
-    await para.evaluate((el) => el.setSelectionRange(5, 11));
+    // Select "thanks" in the rich text box (its words are one text node after fill).
+    await para.evaluate((el) => {
+      const node = el.firstChild;
+      const range = document.createRange();
+      range.setStart(node, 5);
+      range.setEnd(node, 11);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
     await sp.locator("ol[aria-label='Outline'] > li", { has: para }).getByRole("button", { name: "Make Blank" }).click();
-    if ((await para.inputValue()) !== "Give [[thanks]] always") problems.push("studio handout: Make Blank made " + (await para.inputValue()));
+    if ((await para.innerText()) !== "Give [[thanks]] always") problems.push("studio handout: Make Blank made " + (await para.innerText()));
     if ((await sp.locator("ol[aria-label='Outline'] > li", { has: para }).getByLabel("Answer", { exact: true }).inputValue()) !== "thanks") problems.push("studio handout: Make Blank's answer isn't the selected words");
+    // Bold, italic and underline (the text editor, 30 Nov 2026): the toolbar and ⌘B mark the words, the preview shows them.
+    await para.fill("Rest in him");
+    await para.evaluate((el) => {
+      const range = document.createRange();
+      range.setStart(el.firstChild, 0);
+      range.setEnd(el.firstChild, 4);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    });
+    await sp.locator("ol[aria-label='Outline'] > li", { has: para }).getByRole("button", { name: "Bold", exact: true }).click();
+    await para.press("End");
+    await para.press("Shift+ArrowLeft");
+    await para.press("Shift+ArrowLeft");
+    await para.press("Shift+ArrowLeft");
+    await para.press("ControlOrMeta+i");
+    if ((await para.locator("strong, b").count()) !== 1 || (await para.locator("em, i").count()) !== 1) problems.push("studio formatting: bold or italic didn't apply: " + (await para.innerHTML()));
+    await sp.getByRole("tab", { name: "Preview" }).click().catch(() => {});
+    const preview = sp.locator("strong:not([data-rich-text] strong)", { hasText: "Rest" });
+    if (!(await preview.count())) problems.push("studio formatting: the preview doesn't show bold");
+    await sp.screenshot({ path: `${OUT}/studio-formatting.png`, fullPage: true });
     await sctx.close();
   }
   // The home page and Studio's sign-in: every language, light and dark, phone and desktop.

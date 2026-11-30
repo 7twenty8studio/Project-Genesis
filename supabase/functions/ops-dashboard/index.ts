@@ -3,19 +3,35 @@
 //
 // POST /functions/v1/ops-dashboard with the admin's access token and
 //   { action: "overview" }                      → { items, sources, metrics, email, generatedAt }
-//   { action: "update", source, id, status?, priority?, note? }
-//                                               → saves triage (priority null = back to automatic)
-//   { action: "reply", id, message, email? }    → answers in-app feedback (VRS-25):
+//   { action: "update", source, id, status?, priority?, note?, ticket? }
+//                                               → saves triage (priority null = back to automatic);
+//                                               ticket (feedback only): open, in_progress,
+//                                               waiting or resolved, shared with the app
+//   { action: "reply", id, message, email?, waiting? }
+//                                               → answers in-app feedback (VRS-25):
 //                                               saved for the app, pushed when allowed,
-//                                               emailed when asked and an address is on file
-//                                               → { ok, reply, pushed, emailed, emailSkipped? }
+//                                               emailed when asked and an address is on file;
+//                                               waiting: it asks the person for more
+//                                               → { ok, reply, pushed, emailed, ticket?, emailSkipped? }
 //   { action: "testEmail" }                     → sends a test email through Resend
 //
 // Keys for Sentry, App Store Connect and Resend stay here as secrets; the
 // page never sees them.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { pushConfigured, pushToAccounts } from "../_shared/apnsPush.ts";
-import { parseReplyRequest, PRIORITIES, replyEmail, replyPushPayload, SOURCES } from "../_shared/ops.ts";
+import {
+  opsStatusForTicket,
+  parseReplyRequest,
+  parseTicket,
+  PRIORITIES,
+  replyEmail,
+  replyPushPayload,
+  SOURCES,
+  type Status,
+  type TicketStatus,
+  ticketForOpsStatus,
+  ticketForTeamReply,
+} from "../_shared/ops.ts";
 import { collect, emailConfigured, metrics, replyEmailConfigured, sendEmail, sendReplyEmail } from "../_shared/opsCollect.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -25,6 +41,22 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ALLOWED_ORIGINS = (Deno.env.get("OPS_ALLOWED_ORIGINS") ?? "*").split(",").map((s) => s.trim()).filter(Boolean);
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+
+/** A feedback ticket's status, or undefined before the tickets migration. */
+async function currentTicket(id: string): Promise<TicketStatus | undefined> {
+  const { data, error } = await admin.from("app_feedback").select("status").eq("id", id).maybeSingle();
+  if (error) return undefined;
+  return parseTicket(data?.status);
+}
+
+/** Saves a ticket's status (and "resolved"); false before the tickets migration. */
+async function setTicket(id: string, ticket: TicketStatus): Promise<boolean> {
+  const { error } = await admin
+    .from("app_feedback")
+    .update({ status: ticket, resolved: ticket === "resolved", status_changed_at: new Date().toISOString() })
+    .eq("id", id);
+  return !error;
+}
 
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
@@ -66,7 +98,11 @@ Deno.serve(async (req) => {
         const id = String(body.id ?? "");
         if (!SOURCES.includes(source as never) || !id || id.length > 200) return json({ error: "Unknown item." }, 400);
         const row: Record<string, unknown> = { source, external_id: id, updated_at: new Date().toISOString() };
-        if (body.status !== undefined) {
+        // A feedback ticket's status (Studio OS's menu) sets the triage status too.
+        const ticket = body.ticket === undefined ? undefined : parseTicket(body.ticket);
+        if (body.ticket !== undefined && (!ticket || source !== "feedback")) return json({ error: "Unknown status." }, 400);
+        if (ticket) row.status = opsStatusForTicket(ticket);
+        if (body.status !== undefined && !ticket) {
           if (!["new", "seen", "resolved"].includes(body.status)) return json({ error: "Unknown status." }, 400);
           row.status = body.status;
         }
@@ -77,10 +113,16 @@ Deno.serve(async (req) => {
         if (body.note !== undefined) row.note = body.note === null ? null : String(body.note).slice(0, 2000);
         const { error } = await admin.from("ops_items").upsert(row, { onConflict: "source,external_id" });
         if (error) throw error;
-        // In-app feedback keeps its own "resolved" too (read elsewhere).
-        if (source === "feedback" && body.status !== undefined && /^[0-9a-f-]{36}$/i.test(id)) {
-          const { error: feedbackError } = await admin.from("app_feedback").update({ resolved: body.status === "resolved" }).eq("id", id);
-          if (feedbackError) throw feedbackError;
+        // In-app feedback keeps its own "resolved" and ticket status too (the app reads them).
+        if (source === "feedback" && (ticket || body.status !== undefined) && /^[0-9a-f-]{36}$/i.test(id)) {
+          const next = ticket ?? ticketForOpsStatus(body.status as Status, await currentTicket(id));
+          const saved = await setTicket(id, next);
+          if (!saved) {
+            // Before the tickets migration: only "resolved".
+            const { error: feedbackError } = await admin.from("app_feedback").update({ resolved: next === "resolved" }).eq("id", id);
+            if (feedbackError) throw feedbackError;
+          }
+          return json({ ok: true, ticket: next });
         }
         return json({ ok: true });
       }
@@ -100,11 +142,15 @@ Deno.serve(async (req) => {
           .select("id, created_at")
           .single();
         if (replyError) throw replyError;
-        // Answered counts as seen (unless it's already resolved).
+        // Answered counts as seen (unless it's already resolved), and the
+        // ticket moves on: waiting on the person, or in progress.
+        const before = await currentTicket(feedback.id);
+        const ticket = ticketForTeamReply(before, request.waiting);
+        const ticketSaved = ticket !== before ? await setTicket(feedback.id, ticket) : before !== undefined;
         const { data: triage } = await admin.from("ops_items").select("status").eq("source", "feedback").eq("external_id", feedback.id).maybeSingle();
-        if (!triage || triage.status === "new") {
+        if (!triage || triage.status === "new" || (ticketSaved && triage.status !== opsStatusForTicket(ticket))) {
           await admin.from("ops_items").upsert(
-            { source: "feedback", external_id: feedback.id, status: "seen", updated_at: new Date().toISOString() },
+            { source: "feedback", external_id: feedback.id, status: ticketSaved ? opsStatusForTicket(ticket) : "seen", updated_at: new Date().toISOString() },
             { onConflict: "source,external_id" },
           );
         }
@@ -151,9 +197,10 @@ Deno.serve(async (req) => {
         }
         return json({
           ok: true,
-          reply: { id: reply.id, createdAt: reply.created_at, message: request.message, sentBy: email, pushed, emailed },
+          reply: { id: reply.id, createdAt: reply.created_at, message: request.message, sentBy: email, pushed, emailed, fromSender: false },
           pushed,
           emailed,
+          ...(ticketSaved ? { ticket } : {}),
           ...(emailSkipped ? { emailSkipped } : {}),
         });
       }

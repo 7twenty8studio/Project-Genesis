@@ -139,9 +139,17 @@ struct PremiumLookTests {
         let free = service(premium: false)
         let premium = service(premium: true)
         for icon in AppIconChoice.allCases {
-            #expect(icon.isPremium == (icon != .standard))
+            #expect(icon.isPremium == (icon != .standard && icon != .founders))
             #expect(free.allows(icon: icon) == (icon == .standard))
-            #expect(premium.allows(icon: icon))
+            // Founders is the Founder's pass's own, never Premium's (VRS-26).
+            #expect(premium.allows(icon: icon) == (icon != .founders))
         }
+    }
+
+    @Test func theFoundersIconComesWithThePass() {
+        let founder = service(premium: false)
+        founder.setFounder(true)
+        #expect(founder.allows(icon: .founders))
+        #expect(!founder.allows(icon: .night))
     }
 }

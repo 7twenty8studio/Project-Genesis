@@ -33,6 +33,9 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case ocean
     /// A fireside with embers rising from the coals.
     case hearth
+    /// The page of an open leather-bound Bible, with gilt edges (Founders
+    /// only, VRS-26: the Founder's pass unlocks it, Premium doesn't).
+    case leather
 
     var id: String { rawValue }
 
@@ -57,6 +60,7 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         case .forest: String(localized: "Forest", comment: "Reader theme name: a misty cedar grove")
         case .ocean: String(localized: "Ocean", comment: "Reader theme name: a stormy lake")
         case .hearth: String(localized: "Hearth", comment: "Reader theme name: a fireside page")
+        case .leather: String(localized: "Leather Bound", comment: "Reader theme name: the page of a leather-bound Bible (Founders only)")
         }
     }
 
@@ -66,6 +70,7 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         case .forest: .forest
         case .ocean: .ocean
         case .hearth: .hearth
+        case .leather: .leather
         default: nil
         }
     }
@@ -92,6 +97,9 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Only for Founders (the Founder's pass), never part of Premium.
+    var isFoundersOnly: Bool { self == .leather }
+
     /// Premium themes are printed on textured paper: a faint grain and fibres.
     /// Night keeps the book feel on its dark page too.
     var hasPaperTexture: Bool { isPremium || self == .night }
@@ -113,7 +121,8 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .cream, .parchment, .midnight, .starlight, .sage, .seasons, .autumn, .winter, .spring, .summer,
              .forest, .ocean, .hearth: true
-        case .automatic, .paper, .sepia, .slate, .highContrast, .night: false
+        // Founders only (`isFoundersOnly`), not Premium.
+        case .automatic, .paper, .sepia, .slate, .highContrast, .night, .leather: false
         }
     }
 
@@ -162,6 +171,9 @@ enum ReaderTheme: String, Codable, CaseIterable, Identifiable, Sendable {
             ThemePalette(background: 0x1B2632, surface: 0x223040, text: 0xEAF0F5, secondaryText: 0xA3B2C0, accent: 0x9DB5C7, separator: 0x2E3D4D)
         case .hearth:
             ThemePalette(background: 0x211A17, surface: 0x2B231F, text: 0xF2E6D4, secondaryText: 0xB7A28C, accent: 0xD49A6A, separator: 0x3A302A)
+        // Leather Bound: the book's cream page, walnut ink, a gilt-brown accent.
+        case .leather:
+            ThemePalette(background: 0xF4E6CC, surface: 0xEADAB9, text: 0x2B2018, secondaryText: 0x6E5640, accent: 0x8A5A2B, separator: 0xDCC8A4)
         }
     }
 }

@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(AppRouter.self) private var router
     @Environment(SyncService.self) private var sync
     @Environment(EntitlementService.self) private var entitlements
+    @Environment(SupporterService.self) private var supporters
     @Environment(AuthService.self) private var auth
     @Environment(FeatureFlagService.self) private var flags
     @Environment(WhatsNewService.self) private var whatsNew
@@ -93,6 +94,7 @@ struct RootView: View {
                 (try? bible.chapter(chapter))?.verses.last?.id.verse
             }
             entitlements.start()
+            supporters.start()
             sync.start()
             Task { await flags.refresh() }
             Task { await audio.catalog.refresh() }
@@ -115,11 +117,9 @@ struct RootView: View {
         }
         // Pushes (group announcements, nudges, replies to feedback) follow
         // Settings › Notifications: the device stays registered while any is wanted.
-        .onChange(of: notifications.allows(.groups) || acceptsNudges || wantsReplyPushes, initial: true) { _, allowed in
+        .onChange(of: wantsPushes, initial: true) { _, allowed in
             PushNotifications.shared.allowsGroupAnnouncements = allowed
         }
-        // Another account (or none): its own replies.
-        .onChange(of: auth.user?.id) { Task { await feedbackReplies.refresh(force: true) } }
         // Reminders follow their settings straight away.
         .onChange(of: notifications.version) { refreshReminders() }
         // Streak shields (Settings › Goals & Streaks) change the streak, and
@@ -157,8 +157,16 @@ struct RootView: View {
             Task { await refreshGrant() }
             // A new account: tell the server about the subscription.
             Task { await entitlements.syncWithServer() }
+            // and about the Founder's pass and tips; its own seal.
+            Task {
+                await supporters.syncWithServer()
+                await supporters.refreshAccount(force: true)
+            }
             Task { await challengeAutoTick.refresh(force: true) }
+            // Another account (or none): its own replies to feedback.
+            Task { await feedbackReplies.refresh(force: true) }
         }
+        .onChange(of: supporters.hasLoaded) { keepThemeAvailable() }
         .onChange(of: entitlements.hasLoaded) {
             keepThemeAvailable()
             keepAmbientAvailable()
@@ -175,6 +183,7 @@ struct RootView: View {
                 Task { await refreshGrant() }
                 // Only when the subscription changed, or once a day.
                 Task { await entitlements.syncWithServer() }
+                Task { await supporters.refreshAccount() }
                 audio.liveActivity.appBecameActive()
                 Task { await flags.refresh() }
                 Task { await challengeAutoTick.refresh() }
@@ -216,6 +225,8 @@ struct RootView: View {
     }
 
     private func keepThemeAvailable() {
+        // Leather Bound waits for the Founder's pass to be checked too.
+        if settings.preferences.theme.isFoundersOnly, !supporters.hasLoaded { return }
         guard entitlements.hasLoaded, !entitlements.allows(settings.preferences.theme) else { return }
         settings.preferences.theme = .automatic
     }
@@ -304,6 +315,11 @@ struct RootView: View {
         refreshReminders()
     }
 
+    /// The device stays registered for push while any pushed kind is wanted.
+    private var wantsPushes: Bool {
+        notifications.allows(.groups) || acceptsNudges || wantsReplyPushes
+    }
+
     /// Replies to feedback can be pushed: signed in, something sent, and wanted.
     private var wantsReplyPushes: Bool {
         auth.isSignedIn && feedbackReplies.hasSentFeedback && notifications.allows(.feedbackReplies)
@@ -379,6 +395,8 @@ struct MainTabView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // The system's "More" list (when the tabs don't all fit) in the theme.
+        .background(MoreListTheming(palette: palette))
         // What's playing, on every tab but the reader (which has its own bar).
         .modifier(NowPlayingAccessoryModifier(isEnabled: showsPlayer, onOpen: { showsNowPlaying = true }))
         .sheet(isPresented: $showsNowPlaying) {

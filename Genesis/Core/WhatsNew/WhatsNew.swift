@@ -27,7 +27,7 @@ struct WhatsNewAnnouncement: Identifiable, Hashable, Sendable {
 
 enum WhatsNewCatalog {
     /// Oldest first; the sheet shows the newest first.
-    static let all: [WhatsNewAnnouncement] = [studyAssistant, audioBible, churchGroups, community, yourWay, spanish, seasons, mapCertainty, readAndShare, ambientSounds, memorise, premiumWidgets, octoberUpdate, groupProgress, readingLibrary, freeSyncAndWelcome, studyAndJournal, deluxeEdition, groupChallenges, nightAndOriginalWord, prayerJournalAndSwitches, sermonCompanion, verseWidgetOptions, journalExtras, readAlongOriginal, studyLibrary, hearOriginalWords, notifications, goalsAndStreaks, moreBibles, livelierSkies, tapToSelect, footnotes, backgroundDownloads, slimSelectionBar, verseWallpapers, widgetBackgrounds, keepsakeWidgets, widgetPhotoFraming, movingSeasonsAndYourBible, newLook, freeWidgets, languageChoice, ambientLockScreen, groupNamesAndRoles, twoPageSpread, originalWithEveryBible, portuguese, studyInSpanishAndPortuguese, wordMeaningsInSpanishAndPortuguese, interlinearInSpanishAndPortuguese, commentaryInSpanishAndPortuguese, memoriseBibleChoice, churchSermons, truerSeasons, sceneThemes, livingWidgets, sermonHandouts, highlightWords, feedbackReplies]
+    static let all: [WhatsNewAnnouncement] = [studyAssistant, audioBible, churchGroups, community, yourWay, spanish, seasons, mapCertainty, readAndShare, ambientSounds, memorise, premiumWidgets, octoberUpdate, groupProgress, readingLibrary, freeSyncAndWelcome, studyAndJournal, deluxeEdition, groupChallenges, nightAndOriginalWord, prayerJournalAndSwitches, sermonCompanion, verseWidgetOptions, journalExtras, readAlongOriginal, studyLibrary, hearOriginalWords, notifications, goalsAndStreaks, moreBibles, livelierSkies, tapToSelect, footnotes, backgroundDownloads, slimSelectionBar, verseWallpapers, widgetBackgrounds, keepsakeWidgets, widgetPhotoFraming, movingSeasonsAndYourBible, newLook, freeWidgets, languageChoice, ambientLockScreen, groupNamesAndRoles, twoPageSpread, originalWithEveryBible, portuguese, studyInSpanishAndPortuguese, wordMeaningsInSpanishAndPortuguese, interlinearInSpanishAndPortuguese, commentaryInSpanishAndPortuguese, memoriseBibleChoice, churchSermons, truerSeasons, sceneThemes, livingWidgets, sermonHandouts, highlightWords, feedbackTickets, founders]
 
     static let truerSeasons = WhatsNewAnnouncement(
         id: "seasons-leaves-snowflakes-blossoms",
@@ -114,14 +114,42 @@ enum WhatsNewCatalog {
         feature: .churchSermons
     )
 
-    static let feedbackReplies = WhatsNewAnnouncement(
-        id: "feedback-replies",
-        title: String(localized: "We can answer your feedback"),
+    static let founders = WhatsNewAnnouncement(
+        id: "founders-pass-and-tips",
+        title: String(localized: "Become a Founder"),
+        items: [
+            WhatsNewItem(
+                systemImage: "heart",
+                title: String(localized: "Support Versely"),
+                detail: String(localized: "If Versely has been a blessing, you can now help it grow with the Founder's pass or a tip, in Settings › Support Versely.")
+            ),
+            WhatsNewItem(
+                systemImage: "book.closed",
+                title: String(localized: "Leather Bound, for Founders"),
+                detail: String(localized: "Founders read on the page of a leather-bound Bible, with candlelight and gilt edges, and get the gold Founder's seal and the Founders' app icon.")
+            ),
+            WhatsNewItem(
+                systemImage: "person.2",
+                title: String(localized: "Your seal, your choice"),
+                detail: String(localized: "Your seal shows in your groups and your name in the Founders' Thank You list only if you turn them on.")
+            ),
+        ]
+    )
+
+    /// Replaces "feedback-replies" (1.0.10): the same news, now as tickets.
+    static let feedbackTickets = WhatsNewAnnouncement(
+        id: "feedback-tickets",
+        title: String(localized: "Talk with the Versely team"),
         items: [
             WhatsNewItem(
                 systemImage: "envelope.open",
-                title: String(localized: "Replies in Versely"),
-                detail: String(localized: "When you send feedback, the Versely team can now reply. You'll see it on Home and in Settings › Replies to Your Feedback.")
+                title: String(localized: "Your feedback, with our replies"),
+                detail: String(localized: "Everything you send from Send Feedback is in Settings › Your Feedback, each with its conversation, Open or Resolved.")
+            ),
+            WhatsNewItem(
+                systemImage: "bubble.left.and.bubble.right",
+                title: String(localized: "Answer us in the app"),
+                detail: String(localized: "When we ask for more details, answer right there. Mark it resolved when you're happy, or delete it.")
             ),
             WhatsNewItem(
                 systemImage: "bell.badge",

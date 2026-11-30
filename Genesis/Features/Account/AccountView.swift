@@ -233,6 +233,7 @@ private struct SignedInView: View {
     @Environment(SyncService.self) private var sync
     @Environment(AttachmentTransfers.self) private var attachments
     @Environment(\.palette) private var palette
+    @Environment(SupporterService.self) private var supporters
     @State private var confirmSignOut = false
     @State private var showsPasswordChange = false
     @State private var confirmDelete = false
@@ -246,6 +247,19 @@ private struct SignedInView: View {
                             .foregroundStyle(palette.secondaryText)
                     }
                     .accessibilityIdentifier("account.signedInAs")
+                    // Founder or Supporter (VRS-26).
+                    if let level = supporters.level {
+                        LabeledContent {
+                            HStack(spacing: 6) {
+                                SupporterSeals(levels: supporters.shownSeals, size: 22)
+                                Text(supporters.held.count > 1 ? String(localized: "Founder and Supporter") : level.title)
+                                    .foregroundStyle(palette.secondaryText)
+                            }
+                        } label: {
+                            Text("Supporting Versely")
+                        }
+                        .accessibilityIdentifier("account.supporter")
+                    }
                 }
 
                 Section {

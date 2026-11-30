@@ -310,7 +310,7 @@ enum SermonOutline {
     /// it, never verse text.
     static func copyText(_ blocks: [SermonBlock], blanks: [SermonBlank] = []) -> String {
         let known = Set(blanks.map(\.n))
-        let words = { (text: String) in SermonBlanks.filled(text, known: known.contains) }
+        let words = { (text: String) in SermonBlanks.filled(SermonEmphasis.plain(text), known: known.contains) }
         return blocks.map { block -> String in
             switch block {
             case let .heading(_, text, _), let .paragraph(_, text): words(text)

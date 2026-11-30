@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(BibleLibrary.self) private var library
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var showsBibles = false
     @State private var showsAccount = false
     @State private var showsReading = false
@@ -15,6 +16,7 @@ struct SettingsView: View {
     @Environment(EntitlementService.self) private var entitlements
     @Environment(FeaturePreferences.self) private var features
     @Environment(FeedbackReplies.self) private var feedbackReplies
+    @Environment(SupporterService.self) private var supporters
 
     var body: some View {
         NavigationStack {
@@ -59,6 +61,19 @@ struct SettingsView: View {
                             Label("Versely Premium", systemImage: "sparkles")
                         }
                         .accessibilityIdentifier("settings.premium")
+                        // The Founder's pass and tips (VRS-26), apart from Premium.
+                        NavigationLink {
+                            SupportVerselyView()
+                        } label: {
+                            HStack {
+                                Label("Support Versely", systemImage: "heart")
+                                Spacer()
+                                if !supporters.shownSeals.isEmpty {
+                                    SupporterSeals(levels: supporters.shownSeals, size: 22)
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("settings.supportVersely")
                         NavigationLink {
                             AppIconPickerView()
                         } label: {
@@ -154,21 +169,27 @@ struct SettingsView: View {
                             Label("Send Feedback", systemImage: "envelope")
                         }
                         .accessibilityIdentifier("settings.feedback")
-                        // Once something was sent (or an answer arrived): the replies, with a badge.
-                        if feedbackReplies.hasSentFeedback || !feedbackReplies.replies.isEmpty {
+                        // Once something was sent (or a ticket arrived): the tickets, with a badge.
+                        if feedbackReplies.hasSentFeedback || !feedbackReplies.tickets.isEmpty {
                             NavigationLink {
                                 FeedbackRepliesView()
                             } label: {
-                                Label("Replies to Your Feedback", systemImage: "envelope.open")
+                                Label("Your Feedback", systemImage: "envelope.open")
                             }
                             .badge(feedbackReplies.unseenCount)
                             .accessibilityIdentifier("settings.feedbackReplies")
                         }
                         // Counts as an answer to the rating prompt for this version.
-                        Link(destination: ReviewPrompter.writeReviewURL) {
+                        // A plain button: an extra tap gesture on a Link swallowed
+                        // taps on its words.
+                        Button {
+                            ReviewPrompter.shared.didAsk()
+                            openURL(ReviewPrompter.writeReviewURL)
+                        } label: {
                             Label("Rate Versely", systemImage: "star")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
-                        .simultaneousGesture(TapGesture().onEnded { ReviewPrompter.shared.didAsk() })
                         .accessibilityIdentifier("settings.rate")
                     } footer: {
                         Text("Report a problem, a mistake in a Bible text, or share an idea.")
@@ -206,12 +227,7 @@ struct SettingsView: View {
                         Toggle("Test as Premium", isOn: Binding(get: { entitlements.isTestingPremium }, set: { entitlements.isTestingPremium = $0 }))
                             .tint(palette.accent)
                             .accessibilityIdentifier("settings.testPremium")
-                        Button {
-                            ReviewPrompter.shared.resetTestRecord()
-                        } label: {
-                            Text(verbatim: "Reset Rating Prompt")
-                        }
-                        .accessibilityIdentifier("settings.resetReviewPrompt")
+                        DeveloperReviewPromptRow()
                     } header: {
                         Text(verbatim: "Developer")
                     } footer: {

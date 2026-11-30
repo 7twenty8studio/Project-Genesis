@@ -20,11 +20,15 @@
 //   whose end is no later than the period that ended, so retries and
 //   out-of-order deliveries are harmless. Verified notifications always get
 //   200 (Apple retries anything else), even when nothing matched.
+// - The Founder's pass and tips (VRS-26): a refund or revoke marks the
+//   purchase in public.supporter_purchases, a reversed refund clears it
+//   (_shared/supporters.ts).
 // - App Store Connect → the app → App Information → App Store Server
 //   Notifications: Version 2, this URL for Production and Sandbox.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { decodeNotification, familyKeyPattern, PRODUCT_IDS } from "../_shared/appstore.ts";
 import { appleRootCertificate, BUNDLE_ID } from "../_shared/premium.ts";
+import { supportNotificationAction } from "../_shared/supporters.ts";
 import { type NotificationAction, notificationAction } from "./lib.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -55,6 +59,24 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.warn("appstore-notifications: unverifiable notification", error instanceof Error ? error.message : error);
     return json({ error: "The notification couldn't be verified." }, 400);
+  }
+
+  // The Founder's pass and tips (VRS-26): a refund takes the seal away.
+  const support = supportNotificationAction(notification, { bundleId: BUNDLE_ID, environments: ENVIRONMENTS });
+  if (support.kind !== "ignore") {
+    const label = `${notification.notificationType} ${notification.notificationUUID}`;
+    const { data, error } = await admin
+      .from("supporter_purchases")
+      .update({ revoked_at: support.kind === "revoke" ? new Date().toISOString() : null })
+      .eq("transaction_id", support.transactionId)
+      .eq("environment", support.environment)
+      .select("user_id");
+    if (error) {
+      console.error(`appstore-notifications: ${label} supporter failed`, error);
+      return json({ error: "Try again later." }, 500);
+    }
+    console.log(`appstore-notifications: ${label} → supporter ${support.kind}, ${data?.length ?? 0} row(s)`);
+    return json({ ok: true, action: `supporter_${support.kind}`, changed: data?.length ?? 0 });
   }
 
   const action = notificationAction(notification, {

@@ -118,3 +118,37 @@ class ChurchSermonsTest {
         assertEquals(sermon.blocks, back[1].blocks.map { if (it is SermonBlock.Scripture) it.copy(reference = it.reference.copy(quoteWithheld = false)) else it })
     }
 }
+
+/** Bold, italic and underline against the cases the web and iOS read too (supabase/functions/_shared/fixtures/emphasis.json). */
+class SermonEmphasisTest {
+    private val cases = run {
+        val file = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .map { java.io.File(it, "supabase/functions/_shared/fixtures/emphasis.json") }
+            .first { it.exists() }
+        kotlinx.serialization.json.Json.parseToJsonElement(file.readText())
+            .let { it as kotlinx.serialization.json.JsonObject }
+            .getValue("cases").let { it as kotlinx.serialization.json.JsonArray }
+            .map { it as kotlinx.serialization.json.JsonObject }
+    }
+
+    private fun flags(run: com.genesis.core.cloud.community.SermonEmphasis.Run) =
+        (if (run.bold) "b" else "") + (if (run.italic) "i" else "") + (if (run.underline) "u" else "")
+
+    @Test fun sharedCases() {
+        assertTrue(cases.size >= 10)
+        for (item in cases) {
+            val name = (item.getValue("name") as kotlinx.serialization.json.JsonPrimitive).content
+            val text = (item.getValue("text") as kotlinx.serialization.json.JsonPrimitive).content
+            val expected = (item.getValue("runs") as kotlinx.serialization.json.JsonArray).map { pair ->
+                val parts = pair as kotlinx.serialization.json.JsonArray
+                "${(parts[0] as kotlinx.serialization.json.JsonPrimitive).content}|${(parts[1] as kotlinx.serialization.json.JsonPrimitive).content}"
+            }
+            val actual = com.genesis.core.cloud.community.SermonEmphasis.runs(text).map { "${it.text}|${flags(it)}" }
+            assertEquals(expected, actual, name)
+        }
+    }
+
+    @Test fun copyLeavesTheMarksOut() {
+        assertEquals("Label: we rest", SermonOutline.copyText(listOf(SermonBlock.Paragraph("p", "**Label:** we *rest*"))))
+    }
+}

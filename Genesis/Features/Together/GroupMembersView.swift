@@ -17,6 +17,9 @@ struct GroupMembersView: View {
     @State private var banning: GroupMember?
     @State private var newOwner: GroupMember?
     @State private var confirmingStepDown = false
+    /// Seals of members who chose to show theirs here (VRS-26).
+    @State private var seals: [UUID: [SupporterLevel]] = [:]
+    @Environment(SupporterService.self) private var supporters
 
     /// The signed-in person's own row, while they're one of the church's preachers.
     private var myPreacherRow: GroupMember? {
@@ -29,7 +32,7 @@ struct GroupMembersView: View {
                 inviteSection
                 Section {
                     ForEach(model.members) { member in
-                        GroupMemberRow(model: model, member: member, removing: $removing, banning: $banning, newOwner: $newOwner)
+                        GroupMemberRow(model: model, member: member, seals: seals[member.userID] ?? [], removing: $removing, banning: $banning, newOwner: $newOwner)
                     }
                 } header: {
                     Text("Members")
@@ -45,6 +48,7 @@ struct GroupMembersView: View {
         .sheet(isPresented: $editing) {
             GroupFormView(existing: group) { _ in }
         }
+        .task(id: model.members.count) { seals = await supporters.seals(in: group.id) }
         .modifier(GroupLeaveAndCloseDialogs(group: group, confirmingLeave: $confirmingLeave, confirmingDelete: $confirmingDelete))
         .modifier(GroupMemberDialogs(model: model, removing: $removing, banning: $banning, newOwner: $newOwner))
         .confirmationDialog("Step down as preacher?", isPresented: $confirmingStepDown, titleVisibility: .visible) {
@@ -135,6 +139,9 @@ struct GroupMembersView: View {
 private struct GroupMemberRow: View {
     let model: GroupDetailModel
     let member: GroupMember
+    /// Their supporter's seals (gold first), when they chose to show them
+    /// in their groups.
+    let seals: [SupporterLevel]
     @Binding var removing: GroupMember?
     @Binding var banning: GroupMember?
     @Binding var newOwner: GroupMember?
@@ -153,8 +160,13 @@ private struct GroupMemberRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(isMe ? String(localized: "\(member.displayName) (you)") : member.displayName)
-                    .foregroundStyle(palette.text)
+                HStack(spacing: 6) {
+                    Text(isMe ? String(localized: "\(member.displayName) (you)") : member.displayName)
+                        .foregroundStyle(palette.text)
+                    if !seals.isEmpty {
+                        SupporterSeals(levels: seals, size: 18)
+                    }
+                }
                 details
             }
             Spacer()

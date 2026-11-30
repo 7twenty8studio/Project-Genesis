@@ -11,11 +11,14 @@ struct SceneThemeTests {
     static let iPad = CGSize(width: 1024, height: 1366)
     static let iPadSideways = CGSize(width: 1366, height: 1024)
 
-    @Test func exactlyThreeInThePickerOrder() {
+    /// Forest, Ocean and Hearth (Premium), then Leather Bound (Founders, VRS-26).
+    @Test func scenesInThePickerOrder() {
         let order = ReaderTheme.allCases.filter { $0.scene != nil }
-        #expect(order == Self.themes)
-        let scenes = Self.themes.compactMap { $0.scene }
+        #expect(order == Self.themes + [.leather])
+        let scenes = order.compactMap { $0.scene }
         #expect(scenes == ThemeScene.allCases)
+        let dark = ThemeScene.allCases.filter(\.isDark)
+        #expect(dark == [.forest, .ocean, .hearth])
     }
 
     @Test func premiumAndDark() {
@@ -45,7 +48,8 @@ struct SceneThemeTests {
     }
 
     @Test func theShadeIsDeepestBehindTheWords() {
-        for scene in ThemeScene.allCases {
+        // Leather Bound's words are on its page: it has no shade.
+        for scene in ThemeScene.allCases where scene.isDark {
             let shade = scene.shade
             let middle = shade.opacity(at: CGPoint(x: 195, y: 371), in: Self.phone)
             let corner = shade.opacity(at: CGPoint(x: 0, y: 844), in: Self.phone)

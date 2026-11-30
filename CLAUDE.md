@@ -178,11 +178,23 @@ shares; README.md has the architecture.
   link versely://feedback) when the sender was signed in and allowed it
   (app_feedback.notify, `ReminderKind.feedbackReplies`), and emails only
   when asked and an address is on file (FEEDBACK_EMAIL_FROM; pure rules in
-  _shared/ops.ts). The app reads `my_feedback_replies(p_reply_key)` (by
-  account, or the device's random `reply_key` sent with each message):
-  `FeedbackReplies` (iOS and Android; pure `FeedbackReplyRules`, checked at
-  most every six hours), a Home card while unread, Settings › Replies to
-  Your Feedback with a badge. Android has no push yet. Account › Delete Account calls the `delete-account` Edge
+  _shared/ops.ts). Tickets (migration 20261204000000): `app_feedback.status`
+  open / in_progress / waiting / resolved (`TicketStatus` in ops.ts,
+  `FeedbackTicketStatus` in the apps; the person sees Received, In Progress,
+  Waiting on You, Resolved), set from Studio OS's Ticket row (ops-dashboard
+  `update` with `ticket`) or by a reply (`waiting` when it asks for more:
+  "Ask for more info" / Wait for their answer); the person's own answers are
+  app_feedback_replies rows with `from_sender`. The app reads
+  `my_feedback_tickets(p_reply_key)` (by account, or the device's random
+  `reply_key` sent with each message) and changes only through
+  `reply_to_my_feedback` (20 a day per ticket; back to in_progress and new
+  in the Inbox), `set_my_feedback_resolved` and `delete_my_feedback`
+  (tests: supabase/tests/feedback/run.sh). `FeedbackReplies` (iOS and
+  Android; pure `FeedbackReplyRules`, checked at most every six hours): a
+  Home card while a team reply is unread, Settings › Your Feedback with a
+  badge (`FeedbackRepliesView`: Open / Resolved, one row per ticket;
+  `FeedbackTicketView`: the conversation, an answer box, Mark Resolved /
+  Reopen, Delete). Android has no push yet. Account › Delete Account calls the `delete-account` Edge
   Function (App Store 5.1.1(v)); every table cascades from auth.users. Order
   in `AccountView`: confirm; for a Sign in with Apple account
   (`AuthUser.providers`, checked against auth/v1/user) confirm with Apple
@@ -896,6 +908,16 @@ shares; README.md has the architecture.
   and `SermonBlanks` (case, accents, spacing and outer punctuation don't
   count). App: `HandoutModel`, `HandoutViews`, `SavedHandoutView` (Sermon
   Notes' Your Handout). Printing is for later.
+- Bold, italic and underline in outlines (owner, 30 November 2026):
+  headings, paragraphs and list items carry "**bold**", "*italic*" and
+  "__underline__" marks in their text (nothing new in the database). One
+  reading everywhere: web/src/lib/emphasis.ts, `SermonEmphasis` (iOS,
+  Genesis/Core/ChurchSermons; Android, core:cloud), shared cases in
+  supabase/functions/_shared/fixtures/emphasis.json. Copy and section names
+  leave the marks out. Studio edits them as they look (RichText.tsx:
+  B / I / U and ⌘B/I/U; headings have no Bold); pasted HTML and Word files
+  keep them (html.ts). Quotes and Scripture never carry them. Versions
+  before this show the marks as typed.
 - Release checks: CHURCH_SERMONS_PILOT.md maps every acceptance check to its
   test or hand steps. Browser checks: web/e2e/run.sh (Playwright, axe,
   stand-in server mock.mjs; keep it passing when the guest page or Studio
@@ -1034,6 +1056,60 @@ shares; README.md has the architecture.
   from `AppTransaction`'s environment; Android: installed by Play); TestFlight,
   Xcode and debug copies keep their own ("review.record.test"), reset from
   Settings › Developer, so testing never uses up a version's ask (VRS-27).
+
+## Supporting Versely (VRS-26)
+- Settings › Support Versely (`SupportVerselyView`): the Founder's pass
+  (`com.7twenty8studio.versely.founder`, non-consumable, $19.99) and three
+  tips (`.tip.small/.medium/.large`, consumables, $2.99/$6.99/$14.99;
+  `SupportProduct`), App Store only (3.1.1; Ko-fi stays out of the app,
+  owner 30 November 2026). Separate from Premium both ways: Premium never
+  includes them and they unlock nothing Premium has.
+- Seals (`SupporterLevel`, `SupporterSeal`): gold Founder, copper Supporter
+  (any tip); no numbering. Pictures from the owner-approved Runway art in
+  Tools/Supporters/Originals, built by make_supporter_art.py (also the
+  Founders' app icon, `AppIconChoice.founders`). A Founder who also
+  tipped holds both (`SupporterService.held`) and picks Gold, Copper or
+  Both in Support Versely › Seal to Show (`SealChoice`, `SealChoiceSection`;
+  both show, gold first, until chosen), kept on the device and as
+  supporters.shown_seal (migration 20261203000000, `set_supporter_seal`,
+  `my_supporter_seals`); `group_member_seals` gives one row per seal shown.
+  Server tests: supabase/tests/supporters/run.sh. Android: with its
+  purchases, later.
+- `SupporterService` (environment): the higher of this Apple Account's
+  purchases (`Transaction.all`; Info key SKIncludeConsumableInAppPurchaseHistory
+  so tips restore) and the signed-in account's (`my_supporter()`), cached;
+  purchases carry `appAccountToken`; sent to `supporter-sync` (pure rules in
+  supabase/functions/_shared/supporters.ts) when they or the account change;
+  refunds marked by appstore-notifications. Migration 20261202000000
+  (supporter_purchases, supporters, supporter_grants for seals the owner
+  gives by hand, like premium_grants; RLS on). It tells
+  `EntitlementService.setFounder`. UI tests: `-uiTestingFounder` /
+  `-uiTestingSupporter`, never StoreKit.
+- Founders get Leather Bound (`ReaderTheme.leather`, `ThemeScene.leather`,
+  `LeatherBound`: the page of an open leather-bound Bible, tall and wide
+  pictures from Tools/Themes/make_leather.py, drawn from slices
+  (`Picture`: gilt, rules, corners and gutter at their own scale, plain
+  paper cut or drawn longer on a tall page, drawn narrower rather than
+  cut on the open book so its curving edges never break); a tall area shows
+  the gilt fore-edge on the right, a wide one the gilt on both sides, as
+  the open book while two pages of text show, else one page (the left
+  page and its mirror, no gutter). Pages of text live only on the cream
+  page (`Book.paper`; on the open book the top sheet only, in from the
+  stacked gilt edges, `wideSheetEdge`/`wideSheetFoot`; `ReaderLayout.insideBook`; the page and scroll views
+  padded to it), so a curl lifts only the page (its still cropped to the
+  paper, `setSceneStill(window:area:)`), a slide moves the words inside
+  the book (clear pages, like the other scenes) and scrolling never
+  leaves the page; words keep off the rules and gutter (`outerRoom`,
+  `gutterRoom`). Owner, 30 November 2026: no whole-book pictures on
+  leather. Gentle Motion adds candlelight, motes and a glint along the
+  gilt (gilt masks), all under the words). `isFoundersOnly`: locked for everyone else, Premium
+  too; the lock opens Support Versely, not the paywall.
+- Opt-ins, both off by default: the seal in one's groups' member lists
+  (`group_member_seals`) and, for Founders, a chosen name in the Founders'
+  Thank You list (`founders_thank_you()`, `FoundersThankYouView`), asked
+  once in the thank-you moment (`SupportThanksView`).
+- Later (not yet): Android purchases (with Play Billing), a Founders' widget
+  style, sponsoring a church (owner: not yet).
 
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"

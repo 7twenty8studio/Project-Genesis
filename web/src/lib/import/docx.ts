@@ -22,6 +22,8 @@ const STYLE_MAP = [
   "p[style-name='Intense Quote'] => blockquote > p:fresh",
   "p[style-name='Cita'] => blockquote > p:fresh",
   "p[style-name='Citação'] => blockquote > p:fresh",
+  // Underlined words keep their underline (bold and italic come through by default).
+  "u => u",
 ];
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
