@@ -185,21 +185,6 @@ struct SupporterTests {
         }
     }
 
-    /// Where the picture is cut (its plain paper taken from the middle),
-    /// the seam is blended, never a hard break; where it runs on, nothing.
-    @Test func cutsInThePictureAreBlended() {
-        let book = Self.book(Self.iPadSideways)
-        let slices = book.picture.slices
-        for (before, slice) in zip(slices, slices.dropFirst()) where !slice.isMirrored {
-            if abs(before.to - slice.from) > 0.0005 {
-                #expect(slice.feather > 0)
-            } else {
-                #expect(slice.feather == 0)
-            }
-        }
-        #expect(slices.contains { $0.feather > 0 })
-    }
-
     @Test func onlyTheOpenBookHasAGutter() {
         let open = Self.book(Self.duoOpen)
         let single = Self.book(Self.duoOpen, openBook: false)

@@ -506,11 +506,7 @@ struct ReaderView: View {
     private func sceneBackdrop(_ scene: ThemeScene, layout: ReaderLayout, size: CGSize) -> some View {
         ThemeSceneView(
             scene: scene,
-            // Leather Bound is laid out on the reading area the pages are
-            // (`layout.size`), so the book behind them, the paper they sit
-            // on and the still painted on them while one turns all match
-            // to the point; the live size can differ a little.
-            size: scene == .leather ? layout.size : size,
+            size: size,
             safeBottom: layout.safeArea.bottom,
             safeTop: layout.safeArea.top,
             textBottom: layout.size.height - layout.textInsets.bottom,
