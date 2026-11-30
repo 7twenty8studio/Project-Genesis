@@ -215,6 +215,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                         time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
                     )
                     let safeBottom = layout.safeArea.bottom
+                    let safeTop = layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
                     liveScene = sceneMoves ? AnyView(
                         // Sized by the space it's given (the whole reading
@@ -224,6 +225,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
                                 scene: curlScene,
                                 size: proxy.size,
                                 safeBottom: safeBottom,
+                                safeTop: safeTop,
                                 textBottom: textBottom,
                                 animates: true,
                                 reduceMotion: false,
@@ -1032,10 +1034,11 @@ final class ReaderPageViewController: UIViewController {
         headerLabel.accessibilityLabel = header.uppercased()
         footerLabel.textAlignment = footerAlignment
         footerLabel.text = footer
-        // Over a scene (Forest, Ocean, Hearth), a soft shadow keeps the
-        // running head and page number clear of the picture.
+        // Over a dark scene (Forest, Ocean, Hearth), a soft shadow keeps the
+        // running head and page number clear of the picture. Leather Bound's
+        // are on its cream page and need none.
         for label in [headerLabel, footerLabel] {
-            let overScene = layout.style.theme.scene != nil
+            let overScene = layout.style.theme.scene?.isDark == true
             label.layer.shadowColor = UIColor.black.cgColor
             label.layer.shadowOpacity = overScene ? 0.75 : 0
             label.layer.shadowRadius = overScene ? 3 : 0

@@ -78,6 +78,9 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es, pt-BR]
         ITSAppUsesNonExemptEncryption: false
+        # Tips are consumables: listed in Transaction.all so a Supporter's
+        # seal is restored on a new device (VRS-26, SupporterService).
+        SKIncludeConsumableInAppPurchaseHistory: true
         # Listening carries on with the screen locked.
         UIBackgroundModes:
           - audio

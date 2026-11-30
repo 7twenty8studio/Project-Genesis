@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ icon, for Founders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icono %@, para Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ícone %@, para Fundadores"
+          }
+        }
+      }
+    },
     "%@ is free to read, always. Listening isn't available for it, and Premium tools such as Memorize use the %@ instead.": {
       "localizations": {
         "es": {
@@ -206,22 +222,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tema %@"
-          }
-        }
-      }
-    },
-    "%@ theme, Premium": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tema %@, Premium"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tema %@, Premium"
           }
         }
       }
@@ -2576,6 +2576,22 @@
         }
       }
     },
+    "Add My Name": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir mi nombre"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar meu nome"
+          }
+        }
+      }
+    },
     "Add Verse": {
       "localizations": {
         "es": {
@@ -3627,6 +3643,22 @@
         }
       }
     },
+    "Any tip gives you the copper Supporter's seal. Tips are a thank-you and can be given as often as you like.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier propina te da el sello de cobre de Colaborador. Las propinas son un agradecimiento y puedes darlas cuantas veces quieras."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualquer gorjeta dá a você o selo de cobre de Apoiador. As gorjetas são um agradecimento e podem ser dadas quantas vezes você quiser."
+          }
+        }
+      }
+    },
     "Anyone with the code can ask to join, and a moderator lets them in.": {
       "localizations": {
         "es": {
@@ -4501,6 +4533,38 @@
         }
       }
     },
+    "Become a Founder": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazte Fundador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torne-se Fundador"
+          }
+        }
+      }
+    },
+    "Become a Founder for %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazte Fundador por %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torne-se Fundador por %@"
+          }
+        }
+      }
+    },
     "Before you post, please agree to keep the community a safe, encouraging place for everyone.": {
       "localizations": {
         "es": {
@@ -4740,6 +4804,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bíblias neste dispositivo"
+          }
+        }
+      }
+    },
+    "Big Tip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propina grande"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gorjeta grande"
           }
         }
       }
@@ -5004,6 +5084,22 @@
         }
       }
     },
+    "Both are off until you turn them on. Your seal shows beside your name in your groups' member lists, and the Thank You list shows only the name you type here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambas están desactivadas hasta que las actives. Tu sello aparece junto a tu nombre en las listas de miembros de tus grupos, y la lista de agradecimientos muestra solo el nombre que escribas aquí."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As duas ficam desativadas até você ativá-las. Seu selo aparece ao lado do seu nome nas listas de membros dos seus grupos, e a lista de agradecimentos mostra apenas o nome que você digitar aqui."
+          }
+        }
+      }
+    },
     "Brief, practical notes on the whole Bible from the founder of Methodism.": {
       "localizations": {
         "es": {
@@ -5258,6 +5354,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Candlelight breathes over the page and light catches the gilt edges now and then, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La luz de una vela respira sobre la página y, de vez en cuando, un destello recorre los cantos dorados, nunca sobre las palabras. Se pausa en Modo de bajo consumo y queda quieto con Reducir movimiento."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A luz de uma vela respira sobre a página e, de vez em quando, um brilho percorre as bordas douradas, nunca sobre as palavras. Pausa no Modo Pouca Energia e fica parado com Reduzir Movimento."
           }
         }
       }
@@ -10123,6 +10235,22 @@
         }
       }
     },
+    "For Founders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para Fundadores"
+          }
+        }
+      }
+    },
     "For church members": {
       "localizations": {
         "es": {
@@ -10313,6 +10441,103 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linguagem formal"
+          }
+        }
+      }
+    },
+    "Founder": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundador"
+          }
+        }
+      }
+    },
+    "Founder's Pass": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pase de Fundador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passe de Fundador"
+          }
+        }
+      }
+    },
+    "Founders": {
+      "comment": "App icon name: gold on leather, for Founders",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundadores"
+          }
+        }
+      }
+    },
+    "Founders read on the page of a leather-bound Bible, with candlelight and gilt edges, and get the gold Founder's seal and the Founders' app icon.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los Fundadores leen en la página de una Biblia encuadernada en piel, con luz de vela y cantos dorados, y reciben el sello dorado de Fundador y el icono de los Fundadores."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os Fundadores leem na página de uma Bíblia encadernada em couro, com luz de vela e bordas douradas, e recebem o selo dourado de Fundador e o ícone dos Fundadores."
+          }
+        }
+      }
+    },
+    "Founders' Thank You": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias a los Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado aos Fundadores"
+          }
+        }
+      }
+    },
+    "Founders, gold on leather, comes with the Founder's pass in Support Versely.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundadores, oro sobre piel, viene con el Pase de Fundador en Apoyar a Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundadores, ouro sobre couro, vem com o Passe de Fundador em Apoiar o Versely."
           }
         }
       }
@@ -10603,6 +10828,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Genealogia de Jesus"
+          }
+        }
+      }
+    },
+    "Generous Tip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propina generosa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gorjeta generosa"
           }
         }
       }
@@ -11878,6 +12119,22 @@
         }
       }
     },
+    "Help keep Versely growing.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda a que Versely siga creciendo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajude o Versely a continuar crescendo."
+          }
+        }
+      }
+    },
     "Help me to": {
       "comment": "Morning offering heading",
       "localizations": {
@@ -12469,6 +12726,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Já sei de cor"
+          }
+        }
+      }
+    },
+    "If Versely has been a blessing, you can now help it grow with the Founder's pass or a tip, in Settings › Support Versely.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si Versely ha sido una bendición, ahora puedes ayudarlo a crecer con el Pase de Fundador o una propina, en Ajustes › Apoyar a Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se o Versely tem sido uma bênção, agora você pode ajudá-lo a crescer com o Passe de Fundador ou uma gorjeta, em Ajustes › Apoiar o Versely."
           }
         }
       }
@@ -13259,6 +13532,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Será baixado quando você estiver online. Se você o adicionou em outro dispositivo, abra o Versely lá para terminar o envio."
+          }
+        }
+      }
+    },
+    "It's off unless you add your name. You can change this any time in Support Versely.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está desactivado a menos que añadas tu nombre. Puedes cambiarlo cuando quieras en Apoyar a Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fica desativado a menos que você adicione seu nome. Você pode mudar isso quando quiser em Apoiar o Versely."
           }
         }
       }
@@ -14150,6 +14439,71 @@
         }
       }
     },
+    "Leather Bound": {
+      "comment": "Reader theme name: the page of a leather-bound Bible (Founders only)",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuadernado en piel"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encadernado em couro"
+          }
+        }
+      }
+    },
+    "Leather Bound theme preview": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista previa del tema Encuadernado en piel"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévia do tema Encadernado em couro"
+          }
+        }
+      }
+    },
+    "Leather Bound, a reading theme only for Founders, with gentle candlelight": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuadernado en piel, un tema de lectura solo para Fundadores, con una suave luz de vela"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encadernado em couro, um tema de leitura só para Fundadores, com uma suave luz de vela"
+          }
+        }
+      }
+    },
+    "Leather Bound, for Founders": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuadernado en piel, para Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encadernado em couro, para Fundadores"
+          }
+        }
+      }
+    },
     "Leave": {
       "localizations": {
         "es": {
@@ -14194,6 +14548,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sair do grupo"
+          }
+        }
+      }
+    },
+    "Leave a Tip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja una propina"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe uma gorjeta"
           }
         }
       }
@@ -16702,6 +17072,22 @@
         }
       }
     },
+    "Name to show, like Maria G.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre que se mostrará, como María G."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome a mostrar, como Maria G."
+          }
+        }
+      }
+    },
     "Name what you need forgiveness for, honestly and without fear.": {
       "localizations": {
         "es": {
@@ -17296,6 +17682,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma igreja"
+          }
+        }
+      }
+    },
+    "No Founder's pass or tips were found for this Apple Account.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún Pase de Fundador ni propinas en esta cuenta de Apple."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum Passe de Fundador ou gorjeta foi encontrado nesta Conta Apple."
           }
         }
       }
@@ -18442,6 +18844,22 @@
         }
       }
     },
+    "Off until you turn it on. Your seal shows beside your name in your groups' member lists.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado hasta que lo actives. Tu sello aparece junto a tu nombre en las listas de miembros de tus grupos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado até você ativar. Seu selo aparece ao lado do seu nome nas listas de membros dos seus grupos."
+          }
+        }
+      }
+    },
     "Offer God the hours ahead.": {
       "localizations": {
         "es": {
@@ -18680,6 +19098,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Perder um dia na semana não quebra mais sua sequência."
+          }
+        }
+      }
+    },
+    "One payment, yours for good. Thank you for helping Versely grow.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo pago, tuyo para siempre. Gracias por ayudar a que Versely crezca."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um único pagamento, seu para sempre. Obrigado por ajudar o Versely a crescer."
           }
         }
       }
@@ -19734,6 +20168,22 @@
         }
       }
     },
+    "Payments go through the App Store. The Founder's pass and tips are separate from Versely Premium: Premium doesn't include them, and they don't include Premium.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pagos se hacen a través del App Store. El Pase de Fundador y las propinas son aparte de Versely Premium: Premium no los incluye, y ellos no incluyen Premium."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os pagamentos são feitos pela App Store. O Passe de Fundador e as gorjetas são separados do Versely Premium: o Premium não os inclui, e eles não incluem o Premium."
+          }
+        }
+      }
+    },
     "Pencil pages": {
       "localizations": {
         "es": {
@@ -20230,6 +20680,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca %@, entrando suavemente."
+          }
+        }
+      }
+    },
+    "Please choose another name.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige otro nombre, por favor."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha outro nome, por favor."
           }
         }
       }
@@ -22073,6 +22539,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ler todo dia durante %lld dias"
+          }
+        }
+      }
+    },
+    "Read in Leather Bound": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer en Encuadernado en piel"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ler em Encadernado em couro"
           }
         }
       }
@@ -25812,6 +26294,22 @@
         }
       }
     },
+    "Show My Seal in My Groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar mi sello en mis grupos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar meu selo nos meus grupos"
+          }
+        }
+      }
+    },
     "Show Sermons from %@": {
       "localizations": {
         "es": {
@@ -26068,6 +26566,22 @@
         }
       }
     },
+    "Sign In to Choose": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión para elegir"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre para escolher"
+          }
+        }
+      }
+    },
     "Sign Out": {
       "localizations": {
         "es": {
@@ -26144,6 +26658,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entre para fazer backup dos seus destaques, anotações, planos de leitura e orações, e vê-los em todos os seus dispositivos. Tudo também funciona sem conta."
+          }
+        }
+      }
+    },
+    "Sign in to choose this.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión para elegir esto."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre para escolher isso."
           }
         }
       }
@@ -26373,6 +26903,22 @@
         }
       }
     },
+    "Since %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde el %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde %@"
+          }
+        }
+      }
+    },
     "Singular": {
       "localizations": {
         "es": {
@@ -26531,6 +27077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pequeno"
+          }
+        }
+      }
+    },
+    "Small Tip": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propina pequeña"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gorjeta pequena"
           }
         }
       }
@@ -28005,6 +28567,54 @@
         }
       }
     },
+    "Support Versely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoyar a Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoiar o Versely"
+          }
+        }
+      }
+    },
+    "Supporter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colaborador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoiador"
+          }
+        }
+      }
+    },
+    "Supporting Versely": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoyo a Versely"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoio ao Versely"
+          }
+        }
+      }
+    },
     "Swipe to look back on what you read, highlighted and prayed.": {
       "localizations": {
         "es": {
@@ -28777,6 +29387,22 @@
         }
       }
     },
+    "Thank Me by Name": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecerme por mi nombre"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agradecer pelo meu nome"
+          }
+        }
+      }
+    },
     "Thank you": {
       "localizations": {
         "es": {
@@ -28793,6 +29419,38 @@
         }
       }
     },
+    "Thank you for helping Versely grow. Your gold seal, Leather Bound and the Founders' app icon are yours.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias por ayudar a que Versely crezca. Tu sello dorado, Encuadernado en piel y el icono de los Fundadores ya son tuyos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado por ajudar o Versely a crescer. Seu selo dourado, o Encadernado em couro e o ícone dos Fundadores agora são seus."
+          }
+        }
+      }
+    },
+    "Thank you for supporting Versely.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias por apoyar a Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado por apoiar o Versely."
+          }
+        }
+      }
+    },
     "Thank you for your feedback. Tap to read our reply.": {
       "localizations": {
         "es": {
@@ -28805,6 +29463,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obrigado pelo seu comentário. Toque para ler nossa resposta."
+          }
+        }
+      }
+    },
+    "Thank you!": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Gracias!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado!"
+          }
+        }
+      }
+    },
+    "Thank you, Founder.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias, Fundador."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrigado, Fundador."
           }
         }
       }
@@ -28918,6 +29608,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Não foi possível salvar isso neste dispositivo."
+          }
+        }
+      }
+    },
+    "That couldn't be saved. Please try again.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar. Inténtalo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar. Tente de novo."
           }
         }
       }
@@ -29258,6 +29964,22 @@
         }
       }
     },
+    "The Founders' app icon": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El icono de los Fundadores"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ícone dos Fundadores"
+          }
+        }
+      }
+    },
     "The Gospels in 30 Days": {
       "localizations": {
         "es": {
@@ -29578,6 +30300,22 @@
         }
       }
     },
+    "The first names will appear here soon.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los primeros nombres aparecerán aquí pronto."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os primeiros nomes vão aparecer aqui em breve."
+          }
+        }
+      }
+    },
     "The first time you open Versely each day, a quiet welcome shows today's verse and reading.": {
       "localizations": {
         "es": {
@@ -29626,6 +30364,22 @@
         }
       }
     },
+    "The gold Founder's seal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sello dorado de Fundador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O selo dourado de Fundador"
+          }
+        }
+      }
+    },
     "The grace you need today: patience, courage, kindness.": {
       "localizations": {
         "es": {
@@ -29670,6 +30424,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "O widget de versículo grande, de graça"
+          }
+        }
+      }
+    },
+    "The list couldn't be loaded. Please try again later.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar la lista. Inténtalo más tarde."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível carregar a lista. Tente mais tarde."
           }
         }
       }
@@ -32581,6 +33351,22 @@
         }
       }
     },
+    "Type the name to show first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero escribe el nombre que se mostrará."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeiro digite o nome a mostrar."
+          }
+        }
+      }
+    },
     "Typewriter": {
       "localizations": {
         "es": {
@@ -33288,6 +34074,22 @@
         }
       }
     },
+    "Versely is made by a small studio. Every Bible we can offer free stays free for everyone. If Versely has been a blessing to you, you can help it grow.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versely lo hace un pequeño estudio. Toda Biblia que podemos ofrecer gratis sigue siendo gratis para todos. Si Versely ha sido una bendición para ti, puedes ayudarlo a crecer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Versely é feito por um pequeno estúdio. Toda Bíblia que podemos oferecer de graça continua grátis para todos. Se o Versely tem sido uma bênção para você, você pode ajudá-lo a crescer."
+          }
+        }
+      }
+    },
     "Versely reads aloud and turns the pages as it goes, even with your phone locked.": {
       "localizations": {
         "es": {
@@ -33752,6 +34554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volte quando quiser"
+          }
+        }
+      }
+    },
+    "Welcome, Founder!": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Bienvenido, Fundador!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bem-vindo, Fundador!"
           }
         }
       }
@@ -35349,6 +36167,22 @@
         }
       }
     },
+    "With gratitude to the Founders who helped Versely grow. Founders choose whether their name is shown.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con gratitud a los Fundadores que ayudaron a que Versely creciera. Cada Fundador elige si se muestra su nombre."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com gratidão aos Fundadores que ajudaram o Versely a crescer. Cada Fundador escolhe se o nome dele aparece."
+          }
+        }
+      }
+    },
     "Withdraw": {
       "localizations": {
         "es": {
@@ -35587,6 +36421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fundo de adoração"
+          }
+        }
+      }
+    },
+    "Would you like your name in the Founders' Thank You list?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quieres que tu nombre aparezca en la lista de agradecimientos a los Fundadores?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você gostaria que seu nome aparecesse na lista de agradecimentos aos Fundadores?"
           }
         }
       }
@@ -36217,6 +37067,22 @@
         }
       }
     },
+    "You're a Founder. Thank you!": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eres Fundador. ¡Gracias!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você é Fundador. Obrigado!"
+          }
+        }
+      }
+    },
     "You're in control": {
       "localizations": {
         "es": {
@@ -36698,6 +37564,22 @@
         }
       }
     },
+    "Your Seal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sello"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu selo"
+          }
+        }
+      }
+    },
     "Your Verses": {
       "localizations": {
         "es": {
@@ -37053,6 +37935,38 @@
         }
       }
     },
+    "Your name in the Founders' Thank You list, if you'd like": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre en la lista de agradecimientos a los Fundadores, si quieres"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu nome na lista de agradecimentos aos Fundadores, se você quiser"
+          }
+        }
+      }
+    },
+    "Your name is on the list. Thank you!": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre está en la lista. ¡Gracias!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu nome está na lista. Obrigado!"
+          }
+        }
+      }
+    },
     "Your name is shown with your prayer requests and messages. Your first name, or how your church knows you, works well.": {
       "localizations": {
         "es": {
@@ -37197,6 +38111,22 @@
         }
       }
     },
+    "Your purchase is waiting for approval. Your seal appears once it's approved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu compra está esperando aprobación. Tu sello aparecerá cuando se apruebe."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua compra está aguardando aprovação. Seu selo aparece assim que ela for aprovada."
+          }
+        }
+      }
+    },
     "Your quiet place to read": {
       "comment": "Welcome page: reading",
       "localizations": {
@@ -37226,6 +38156,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu tempo de leitura, livros favoritos e um olhar para o seu ano."
+          }
+        }
+      }
+    },
+    "Your seal is back. Thank you for supporting Versely.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sello ha vuelto. Gracias por apoyar a Versely."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu selo voltou. Obrigado por apoiar o Versely."
+          }
+        }
+      }
+    },
+    "Your seal shows in your groups and your name in the Founders' Thank You list only if you turn them on.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sello aparece en tus grupos y tu nombre en la lista de agradecimientos a los Fundadores solo si los activas."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu selo aparece nos seus grupos e seu nome na lista de agradecimentos aos Fundadores só se você ativá-los."
+          }
+        }
+      }
+    },
+    "Your seal, your choice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sello, tu elección"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu selo, sua escolha"
           }
         }
       }
@@ -37274,6 +38252,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sua história com Deus"
+          }
+        }
+      }
+    },
+    "Your tip helps keep Versely growing. The copper Supporter's seal is yours.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu propina ayuda a que Versely siga creciendo. El sello de cobre de Colaborador ya es tuyo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua gorjeta ajuda o Versely a continuar crescendo. O selo de cobre de Apoiador agora é seu."
           }
         }
       }

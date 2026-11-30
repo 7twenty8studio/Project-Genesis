@@ -20,8 +20,13 @@ struct ReaderLayout: Equatable {
             top: safeArea.top + Self.headHeight,
             left: side + safeArea.left,
             bottom: safeArea.bottom + Self.footHeight + sceneFootRoom,
-            right: side + safeArea.right
+            right: max(side, sceneRightRoom) + safeArea.right
         )
+    }
+
+    /// Leather Bound keeps the words off its gilt fore-edge (`LeatherBound.rightRoom`).
+    var sceneRightRoom: CGFloat {
+        style.theme.scene == .leather ? LeatherBound.rightRoom(in: size) : 0
     }
 
     /// Forest, Ocean and Hearth keep the last lines above their swells and

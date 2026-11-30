@@ -2,9 +2,10 @@ import UIKit
 
 /// The Home Screen icon people choose in Settings › App Icon, including
 /// Seasons, which changes the icon with the calendar (like the Seasons theme).
-/// The standard icon is free; the others are Premium (`isPremium`).
+/// The standard icon is free; the others are Premium (`isPremium`), except
+/// Founders (gold on leather), which is the Founder's pass's own (VRS-26).
 enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
-    case standard, night, autumn, winter, spring, summer, seasons
+    case standard, night, autumn, winter, spring, summer, seasons, founders
 
     var id: String { rawValue }
 
@@ -17,11 +18,15 @@ enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
         case .spring: String(localized: "Spring")
         case .summer: String(localized: "Summer")
         case .seasons: String(localized: "Seasons", comment: "Reader theme name: follows the time of year")
+        case .founders: String(localized: "Founders", comment: "App icon name: gold on leather, for Founders")
         }
     }
 
     /// Night and the seasonal icons come with Premium (`.premiumThemes`).
-    var isPremium: Bool { self != .standard }
+    var isPremium: Bool { self != .standard && self != .founders }
+
+    /// Only for Founders (the Founder's pass), never part of Premium.
+    var isFoundersOnly: Bool { self == .founders }
 
     /// The preview image in the asset catalog.
     var previewName: String {
@@ -32,6 +37,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
         case .winter: "IconPreview-Winter"
         case .spring: "IconPreview-Spring"
         case .summer: "IconPreview-Summer"
+        case .founders: "IconPreview-Founders"
         }
     }
 
@@ -49,6 +55,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
         case .spring: "AppIcon-Spring"
         case .summer: "AppIcon-Summer"
         case .seasons: "AppIcon-\(Season.current(on: date).rawValue.capitalized)"
+        case .founders: "AppIcon-Founders"
         }
     }
 }
@@ -58,7 +65,8 @@ extension EntitlementService {
     /// the icon already set stays (iOS shows an alert whenever an icon
     /// changes, so it's never switched silently); only choosing is locked.
     func allows(icon: AppIconChoice) -> Bool {
-        !icon.isPremium || allows(.premiumThemes)
+        if icon.isFoundersOnly { return isFounder }
+        return !icon.isPremium || allows(.premiumThemes)
     }
 }
 

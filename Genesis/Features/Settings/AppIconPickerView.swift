@@ -8,6 +8,8 @@ struct AppIconPickerView: View {
     @Environment(EntitlementService.self) private var entitlements
     @State private var choice = AppIcon.choice
     @State private var premium: PremiumFeature?
+    /// Founders, locked: the Founder's pass (Support Versely).
+    @State private var showsSupport = false
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 18)]
 
@@ -18,7 +20,7 @@ struct AppIconPickerView: View {
                     let isLocked = !entitlements.allows(icon: item)
                     Button {
                         if isLocked {
-                            premium = .premiumThemes
+                            if item.isFoundersOnly { showsSupport = true } else { premium = .premiumThemes }
                         } else {
                             choice = item
                             AppIcon.choice = item
@@ -45,7 +47,12 @@ struct AppIconPickerView: View {
                                         .padding(-4)
                                 )
                                 .overlay(alignment: .topTrailing) {
-                                    if isLocked {
+                                    if isLocked && item.isFoundersOnly {
+                                        FounderBadge()
+                                            .padding(3)
+                                            .background(palette.background, in: Circle())
+                                            .offset(x: 6, y: -6)
+                                    } else if isLocked {
                                         PremiumBadge()
                                             .padding(5)
                                             .background(palette.background, in: Circle())
@@ -58,7 +65,9 @@ struct AppIconPickerView: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isLocked ? String(localized: "\(item.title) icon, Premium") : item.title)
+                    .accessibilityLabel(!isLocked ? item.title
+                        : item.isFoundersOnly ? String(localized: "\(item.title) icon, for Founders")
+                        : String(localized: "\(item.title) icon, Premium"))
                     .accessibilityAddTraits(choice == item ? .isSelected : [])
                     .accessibilityIdentifier("appIcon.\(item.rawValue)")
                 }
@@ -77,9 +86,19 @@ struct AppIconPickerView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
             }
+            if !entitlements.isFounder {
+                Text("Founders, gold on leather, comes with the Founder's pass in Support Versely.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.secondaryText)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+            }
         }
         .themedScreen()
         .premiumSheet($premium)
+        .sheet(isPresented: $showsSupport) {
+            NavigationStack { SupportVerselyView(isSheet: true) }
+        }
         .navigationTitle("App Icon")
         .navigationBarTitleDisplayMode(.inline)
     }

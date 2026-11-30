@@ -108,7 +108,7 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- The App Store subscription (product, transaction id, end date) recorded for the account to unlock Premium on the server. -->
+		<!-- The App Store subscription (product, transaction id, end date) recorded for the account to unlock Premium on the server; the Founder's pass and tips (product, transaction id, date) recorded for the account's supporter's seal (VRS-26). -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>

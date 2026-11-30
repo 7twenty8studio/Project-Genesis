@@ -1035,6 +1035,40 @@ shares; README.md has the architecture.
   Xcode and debug copies keep their own ("review.record.test"), reset from
   Settings › Developer, so testing never uses up a version's ask (VRS-27).
 
+## Supporting Versely (VRS-26)
+- Settings › Support Versely (`SupportVerselyView`): the Founder's pass
+  (`com.7twenty8studio.versely.founder`, non-consumable, $19.99) and three
+  tips (`.tip.small/.medium/.large`, consumables, $2.99/$6.99/$14.99;
+  `SupportProduct`), App Store only (3.1.1; Ko-fi stays out of the app,
+  owner 30 November 2026). Separate from Premium both ways: Premium never
+  includes them and they unlock nothing Premium has.
+- Seals (`SupporterLevel`, `SupporterSeal`): gold Founder, copper Supporter
+  (any tip); no numbering. Pictures from the owner-approved Runway art in
+  Tools/Supporters/Originals, built by make_supporter_art.py (also the
+  Founders' app icon, `AppIconChoice.founders`).
+- `SupporterService` (environment): the higher of this Apple Account's
+  purchases (`Transaction.all`; Info key SKIncludeConsumableInAppPurchaseHistory
+  so tips restore) and the signed-in account's (`my_supporter()`), cached;
+  purchases carry `appAccountToken`; sent to `supporter-sync` (pure rules in
+  supabase/functions/_shared/supporters.ts) when they or the account change;
+  refunds marked by appstore-notifications. Migration 20261202000000
+  (supporter_purchases, supporters; RLS on). It tells
+  `EntitlementService.setFounder`. UI tests: `-uiTestingFounder` /
+  `-uiTestingSupporter`, never StoreKit.
+- Founders get Leather Bound (`ReaderTheme.leather`, `ThemeScene.leather`,
+  `LeatherBound`: the page of an open leather-bound Bible, tall and wide
+  pictures from Tools/Themes/make_leather.py, words on the cream page, a
+  gilt fore-edge on the right of tall areas (`rightRoom`); Gentle Motion
+  adds candlelight, motes and a glint along the gilt (gilt masks), all
+  under the words). `isFoundersOnly`: locked for everyone else, Premium
+  too; the lock opens Support Versely, not the paywall.
+- Opt-ins, both off by default: the seal in one's groups' member lists
+  (`group_member_seals`) and, for Founders, a chosen name in the Founders'
+  Thank You list (`founders_thank_you()`, `FoundersThankYouView`), asked
+  once in the thank-you moment (`SupportThanksView`).
+- Later (not yet): Android purchases (with Play Billing), a Founders' widget
+  style, sponsoring a church (owner: not yet).
+
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"
   (master; off silences everything, each choice kept) and one switch per
