@@ -227,7 +227,10 @@ struct PagedReaderView: UIViewControllerRepresentable {
                     let safeTop = book?.safeTop ?? layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
                     let openBook = book?.openBook ?? true
-                    liveScene = sceneMoves ? AnyView(
+                    // Leather Bound's turning page is plain paper: its
+                    // still, cropped to the page, and no moving copy of the
+                    // book on it (the candlelight moves on the book behind).
+                    liveScene = sceneMoves && book == nil ? AnyView(
                         // Sized by the space it's given (the whole reading
                         // area, see `setLiveScene`), never centred in it.
                         GeometryReader { proxy in
@@ -1136,6 +1139,11 @@ final class ReaderPageViewController: UIViewController {
             liveScene = host
         }
         liveSceneBox.isHidden = false
+        // Sized now, not at the next layout: a page made for a turn is
+        // drawn at once, and the scene must never be drawn at the page's
+        // own size (a whole scene squeezed onto the page).
+        liveSceneBox.frame = view.bounds
+        liveScene?.view.frame = CGRect(x: -window.minX, y: -window.minY, width: area.width, height: area.height)
         view.setNeedsLayout()
     }
 
