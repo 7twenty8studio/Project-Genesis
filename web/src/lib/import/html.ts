@@ -1,7 +1,7 @@
 // Mammoth's HTML (DOCX import) to Lines, without a browser DOM so the same
 // code runs in Node tests. Mammoth writes plain, well-formed HTML: h1–h6, p,
 // ul/ol/li, blockquote, table/tr/td, strong/em/a/sup/img, br.
-import type { Line, LineStyle } from "./lines.ts";
+import { looksLikeReference, type Line, type LineStyle } from "./lines.ts";
 import { markupFromRuns, withoutEmphasis, type Run } from "../emphasis.ts";
 
 export interface HtmlNotes {
@@ -28,9 +28,11 @@ interface Token {
 
 function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
-  const re = /<(\/?)([a-zA-Z0-9]+)([^>]*?)(\/?)>|([^<]+)/g;
+  // "<!DOCTYPE …>" (Apple Notes, Pages) and "<?xml …?>" are skipped, never read as words; a stray "<" stays text.
+  const re = /<[!?][^>]*>|<(\/?)([a-zA-Z0-9]+)([^>]*?)(\/?)>|([^<]+|<)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
+    if (m[2] === undefined && m[5] === undefined) continue;
     if (m[5] !== undefined) tokens.push({ kind: "text", name: "", attrs: "", text: decode(m[5]) });
     else {
       const name = m[2].toLowerCase();
@@ -47,7 +49,7 @@ function tokenize(html: string): Token[] {
  * Footnote markers ("[1]") are dropped from the text and the footnotes
  * themselves come last, as paragraphs, so none of their words is lost.
  */
-export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes } {
+export function linesFromHtml(source: string, options: { boldLinesAsHeadings?: boolean } = {}): { lines: Line[]; notes: HtmlNotes } {
   const notes: HtmlNotes = { tables: 0, images: 0, footnotes: 0 };
   // Footnote reference markers and their back links are Mammoth's, not the document's words.
   const html = source
@@ -70,7 +72,12 @@ export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes
 
   const listStyle = (): LineStyle => (lists.length ? (lists[lists.length - 1] === "ol" ? "number" : "bullet") : "p");
   const flush = () => {
-    const lineStyle: LineStyle = footnoteDepth > 0 ? "p" : style;
+    let lineStyle: LineStyle = footnoteDepth > 0 ? "p" : style;
+    // Pasted text: a short paragraph that is all bold is a heading ("Principais Pontos Abordados"), unless it's a reference by itself ("2 Pedro 3:8"), which becomes a passage.
+    if (options.boldLinesAsHeadings && lineStyle === "p" && allBold(buffer)) {
+      const words = buffer.map((c) => c.ch).join("").replace(/\s+/g, " ").trim();
+      if (words.length <= 100 && !looksLikeReference(words)) lineStyle = "h3";
+    }
     const text = markupFromRuns(tidy(buffer, lineStyle.startsWith("h")));
     if (text) (footnoteDepth > 0 ? footnoteLines : lines).push({ text, style: lineStyle });
     buffer = [];
@@ -90,7 +97,7 @@ export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes
       if (/^h[1-6]$/.test(name)) {
         flush();
         style = name === "h1" ? "h1" : name === "h2" ? "h2" : "h3";
-      } else if (name === "p") {
+      } else if (name === "p" || name === "div") {
         flush();
         style = stack.includes("blockquote") ? "quote" : stack.includes("li") ? listStyle() : "p";
       } else if (name === "li") {
@@ -118,7 +125,7 @@ export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes
       if (lookIndex >= 0) looks.splice(lookIndex, 1);
       const index = stack.lastIndexOf(name);
       if (index >= 0) stack.splice(index);
-      if (/^h[1-6]$/.test(name) || ["p", "li", "td", "th", "blockquote"].includes(name)) {
+      if (/^h[1-6]$/.test(name) || ["p", "div", "li", "td", "th", "blockquote"].includes(name)) {
         flush();
         if (name === "li" && footnoteDepth > 0 && !stack.includes("li")) footnoteDepth = 0;
         style = stack.includes("li") ? listStyle() : stack.includes("blockquote") ? "quote" : "p";
@@ -134,6 +141,12 @@ export function linesFromHtml(source: string): { lines: Line[]; notes: HtmlNotes
 }
 
 type Look = Omit<Run, "text">;
+
+/** Every letter bold, on one line. */
+function allBold(chars: { ch: string; look: Look }[]): boolean {
+  const letters = chars.filter((c) => !/\s/.test(c.ch));
+  return letters.length > 0 && letters.every((c) => c.look.bold) && !chars.map((c) => c.ch).join("").trim().includes("\n");
+}
 
 /** How an element changes the look of the words inside it: <b>, <strong>, <i>, <em>, <u>, or a span's style (Google Docs). */
 function lookOf(name: string, attrs: string): Partial<Look> | null {
@@ -188,12 +201,8 @@ export function markdownFromPastedHtml(html: string): string | null {
     .replace(/<(head|style|script|title|meta)\b[\s\S]*?<\/\1>/gi, "")
     .replace(/<(meta|link)\b[^>]*>/gi, "")
     // In HTML, line breaks in the source are spaces; <br> is the line break.
-    .replace(/[\r\n\t]+/g, " ")
-    // An all-bold short paragraph is a heading, except as a list item ("<li><p><b>João 5:24</b></p></li>").
-    .replace(/<p\b[^>]*>\s*<(strong|b)\b[^>]*>([^<]{1,100})<\/\1>\s*<\/p>/gi, (whole, _tag, words: string, at: number, all: string) =>
-      /<li\b[^>]*>\s*$/i.test(all.slice(Math.max(0, at - 200), at)) ? whole : `<h3>${words}</h3>`,
-    );
-  const { lines } = linesFromHtml(cleaned);
+    .replace(/[\r\n\t]+/g, " ");
+  const { lines } = linesFromHtml(cleaned, { boldLinesAsHeadings: true });
   if (!lines.some((line) => line.style !== "p" || withoutEmphasis(line.text) !== line.text)) return null;
   const marks: Record<LineStyle, string> = { h1: "# ", h2: "## ", h3: "### ", p: "", bullet: "- ", number: "1. ", quote: "> " };
   const out: string[] = [];
