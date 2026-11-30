@@ -1169,7 +1169,7 @@ shares; README.md has the architecture.
   Bible, while whole-verse highlights follow the reader), synced as
   `word_highlights` (migration 20261130000000, ran 30 November 2026,
   `WordHighlight.syncs`, own push cursor). Words are runs between Unicode
-  White_Space, punctuation kept (`VerseWords`); painting trims, splits and
+  White_Space, punctuation kept (`WordPositions`; Android `VerseWords`; not Memorize's `VerseWords`); painting trims, splits and
   joins marks (`WordMarks`); both shared with Android through
   fixtures/word_highlights.json. Drawn by `ChapterTextBuilder` as their
   own `.backgroundColor` run over the verse's highlight (footnote markers

@@ -32,7 +32,7 @@ struct WordHighlightTests {
         for item in cases {
             let text = item["text"] as? String ?? ""
             let expected = item["words"] as? [String] ?? []
-            #expect(VerseWords.words(in: text) == expected, "\(text)")
+            #expect(WordPositions.words(in: text) == expected, "\(text)")
         }
     }
 
@@ -44,7 +44,7 @@ struct WordHighlightTests {
             let first = (item["first"] as? NSNumber)?.intValue ?? 0
             let last = (item["last"] as? NSNumber)?.intValue ?? 0
             let expected = item["expect"] as? String
-            #expect(VerseWords.text(of: WordRange(first: first, last: last), in: text) == expected, "\(text)")
+            #expect(WordPositions.text(of: WordRange(first: first, last: last), in: text) == expected, "\(text)")
         }
     }
 
@@ -83,7 +83,7 @@ struct WordHighlightTests {
     @Test func wordRangesMovePastFootnoteMarkers() {
         // "In the beginning": markers of one letter at offset 3 ("the") and 16 (the end).
         let markers = [(offset: 16, length: 1), (offset: 3, length: 1)]
-        let words = VerseWords.ranges(in: "In the beginning")
+        let words = WordPositions.ranges(in: "In the beginning")
         let placed = words.map { ChapterTextBuilder.shifted($0, by: markers, from: 100) }
         #expect(placed == [
             NSRange(location: 100, length: 2),
