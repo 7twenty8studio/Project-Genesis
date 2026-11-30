@@ -24,6 +24,10 @@ enum LeatherBound {
     /// edges and all, with almost nothing cropped.
     enum Art: Sendable, CaseIterable {
         case tall, wide, padTall, padWide
+        /// One page centred on the leather, for a wide area showing one
+        /// page of text (scrolling, or the spread turned off): the open
+        /// book would put its gutter through the middle of the words.
+        case single
 
         var name: String {
             switch self {
@@ -31,6 +35,7 @@ enum LeatherBound {
             case .wide: "ThemeSceneLeatherWide"
             case .padTall: "ThemeSceneLeatherPad"
             case .padWide: "ThemeSceneLeatherPadWide"
+            case .single: "ThemeSceneLeatherSingle"
             }
         }
 
@@ -44,6 +49,7 @@ enum LeatherBound {
             case .wide: 2752.0 / 1536.0
             case .padTall: 2055.0 / 2752.0
             case .padWide: 2752.0 / 2055.0
+            case .single: LeatherBound.singleAspect
             }
         }
 
@@ -57,15 +63,19 @@ enum LeatherBound {
             case .wide: Page(top: 0.0143, bottom: 0.9134, left: 0.0342, right: 0.9509)
             case .padTall: Page(top: 0.0908, bottom: 0.8463, left: 0.0, right: 0.8457)
             case .padWide: Page(top: 0.1217, bottom: 0.8423, left: 0.0640, right: 0.9219)
+            case .single: LeatherBound.singlePage
             }
         }
     }
 
     /// The picture for a reading area: the iPad's when the area's shape is
     /// nearer its 3:4 or 4:3 than the phone's (`padTallFrom`, `padWideUpTo`).
-    static func art(for size: CGSize) -> Art {
+    /// A wide area shows the open book only while it shows two pages
+    /// (`openBook`); otherwise one page on the leather (`single`).
+    static func art(for size: CGSize, openBook: Bool = true) -> Art {
         guard size.height > 0, size.width > 0 else { return .tall }
         let ratio = size.width / size.height
+        if ratio >= 1, !openBook { return .single }
         if ratio >= 1 { return ratio < padWideUpTo ? .padWide : .wide }
         return ratio > padTallFrom ? .padTall : .tall
     }
@@ -116,10 +126,10 @@ enum LeatherBound {
     /// - The iPad pictures just cover the area: the page held to the right
     ///   (anything cropped is on the spine side, never the fore-edge), the
     ///   open book centred.
-    static func artFrame(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGRect {
-        let art = Self.art(for: size)
+    static func artFrame(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat, openBook: Bool = true) -> CGRect {
+        let art = Self.art(for: size, openBook: openBook)
         switch art {
-        case .padTall, .padWide:
+        case .padTall, .padWide, .single:
             let height = max(size.height, size.width / art.aspect)
             let width = height * art.aspect
             let x = art == .padTall ? size.width - width : (size.width - width) / 2
@@ -146,6 +156,11 @@ enum LeatherBound {
         art(for: size) == .tall ? foreEdge + foreEdgeGap : 0
     }
 
+    /// The single page's picture (make_leather.py): 4:3, the page running
+    /// from top to bottom, centred.
+    static let singleAspect: CGFloat = 2752.0 / 2064.0
+    static let singlePage = Page(top: 0, bottom: 1, left: 0.235, right: 0.766)
+
     /// The iPad open book's printed frame (its rules, the same on both
     /// sides) and how far its gutter's shadow reaches either side of the
     /// middle (the wider side, 0.5 − 0.4673, kept on both so the two pages
@@ -160,15 +175,20 @@ enum LeatherBound {
     /// off a fore-edge, inside the iPad open book's printed frame and clear
     /// of its gutter. Zero where nothing is in the way. The two pages of a
     /// spread always get mirrored rooms.
-    static func textRoom(in area: CGSize, columns: ClosedRange<CGFloat>, safeTop: CGFloat, safeBottom: CGFloat) -> (left: CGFloat, right: CGFloat) {
-        let art = Self.art(for: area)
-        let frame = artFrame(in: area, safeTop: safeTop, safeBottom: safeBottom)
+    static func textRoom(in area: CGSize, columns: ClosedRange<CGFloat>, safeTop: CGFloat, safeBottom: CGFloat, openBook: Bool = true) -> (left: CGFloat, right: CGFloat) {
+        let art = Self.art(for: area, openBook: openBook)
+        let frame = artFrame(in: area, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
         let reachesRight = columns.upperBound >= area.width - 0.5
         switch art {
         case .tall:
             return (0, reachesRight ? foreEdge + foreEdgeGap : 0)
         case .wide:
             return (0, 0)
+        case .single:
+            // Centred, so its page is as far in on both sides.
+            let inset = (frame.minX + frame.width * art.page.left + foreEdgeGap).rounded(.up)
+            let side = (area.width - (frame.minX + frame.width * art.page.right) + foreEdgeGap).rounded(.up)
+            return (max(0, inset - columns.lowerBound), max(0, side - (area.width - columns.upperBound)))
         case .padTall:
             let pageRight = frame.minX + frame.width * art.page.right
             return (0, reachesRight ? (area.width - pageRight + foreEdgeGap).rounded(.up) : 0)
@@ -199,39 +219,39 @@ enum LeatherBound {
     /// The highest the running head may sit: under the open book's rules
     /// at the top of its pages, or under the top of the iPad's tall page,
     /// never on them. Nil on a phone held upright (its page reaches the top).
-    static func headTop(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGFloat? {
-        let art = Self.art(for: size)
+    static func headTop(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat, openBook: Bool = true) -> CGFloat? {
+        let art = Self.art(for: size, openBook: openBook)
         let share: CGFloat
         switch art {
-        case .tall: return nil
+        case .tall, .single: return nil
         case .wide: share = wideHeadRuleBottom
         case .padWide: share = padWideHeadRuleBottom
         case .padTall: share = art.page.top
         }
-        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
         return (frame.minY + frame.height * share + ruleGap).rounded(.up)
     }
 
     /// The lowest the page number's bottom may reach: above the rules at
     /// the foot of the open book's pages, or above the foot of the iPad's
     /// tall page. Nil on a phone held upright.
-    static func footLimit(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGFloat? {
-        let art = Self.art(for: size)
+    static func footLimit(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat, openBook: Bool = true) -> CGFloat? {
+        let art = Self.art(for: size, openBook: openBook)
         let share: CGFloat
         switch art {
-        case .tall: return nil
+        case .tall, .single: return nil
         case .wide: share = wideFootRuleTop
         case .padWide: share = padWideFootRuleTop
         case .padTall: share = art.page.bottom
         }
-        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
+        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
         return (frame.minY + frame.height * share - ruleGap).rounded(.down)
     }
 
     /// The page's frame on the area (in points), for tests and the shade.
-    static func pageFrame(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat) -> CGRect {
-        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-        let page = art(for: size).page
+    static func pageFrame(in size: CGSize, safeTop: CGFloat, safeBottom: CGFloat, openBook: Bool = true) -> CGRect {
+        let frame = artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
+        let page = art(for: size, openBook: openBook).page
         return CGRect(
             x: frame.minX + frame.width * page.left,
             y: frame.minY + frame.height * page.top,

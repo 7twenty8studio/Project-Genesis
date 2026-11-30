@@ -147,7 +147,8 @@ struct ReaderView: View {
                     bibleLanguage: reader.translation.language,
                     allowsPremiumLook: allowsPremiumLook
                 ),
-                margins: preferences.margins
+                margins: preferences.margins,
+                openBook: showsSpread(size: stableSurfaceSize ?? proxy.size)
             )
             ZStack {
                 // Forest, Ocean and Hearth read over their scene, the
@@ -297,11 +298,7 @@ struct ReaderView: View {
             let turn = pageTurn(for: layout.style.theme)
             // Two pages like an open book, only with room for both and the
             // side panel closed. Judged on the settled size, like the key below.
-            let spread = PageSpread.shows(
-                enabled: preferences.twoPageSpread,
-                size: settledSurfaceSize ?? layout.size,
-                sidePanelShown: isWide && showsCompanion
-            )
+            let spread = showsSpread(size: layout.size)
             PagedReaderView(
                 viewModel: reader,
                 layout: layout,
@@ -453,6 +450,17 @@ struct ReaderView: View {
         }
     }
 
+    /// Two pages like an open book, only in paged reading with room for
+    /// both and the side panel closed. Judged on the settled size, like the
+    /// paged reader's key.
+    private func showsSpread(size: CGSize) -> Bool {
+        textStaysInPlace && PageSpread.shows(
+            enabled: preferences.twoPageSpread,
+            size: settledSurfaceSize ?? size,
+            sidePanelShown: isWide && showsCompanion
+        )
+    }
+
     /// Whether text only ever sits inside the page's text area: in paged
     /// reading (one Bible) nothing scrolls through the margins above it.
     private var textStaysInPlace: Bool {
@@ -486,7 +494,8 @@ struct ReaderView: View {
             textBottom: layout.size.height - layout.textInsets.bottom,
             animates: preferences.seasonalEffects,
             reduceMotion: reduceMotion,
-            lowPower: lowPower
+            lowPower: lowPower,
+            openBook: layout.openBook
         )
         .id(scene)
     }

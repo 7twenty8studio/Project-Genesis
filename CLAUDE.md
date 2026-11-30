@@ -1070,9 +1070,13 @@ shares; README.md has the architecture.
   `LeatherBound`: the page of an open leather-bound Bible, tall and wide
   pictures from Tools/Themes/make_leather.py, plus 3:4 and 4:3 ones for
   iPad and iPhone Duo shapes (`LeatherBound.Art`, chosen by the area's
-  shape; they cover the area so the whole book shows), words on the cream
+  shape; they cover the area so the whole book shows) and a single page
+  centred on leather (`.single`) for a wide area showing one page of text
+  (scrolling, or no spread: `ReaderLayout.openBook`), words on the cream
   page (`textRoom`: off the gilt fore-edge, inside the iPad open book's
-  frame, clear of its gutter, the same width on both pages); Gentle Motion
+  frame, clear of its gutter, the same width on both pages); with Slide the
+  pages carry the book's still while they move (`curlScene`), so it slides
+  with the words; Gentle Motion
   adds candlelight, motes and a glint along the gilt (gilt masks), all
   under the words). `isFoundersOnly`: locked for everyone else, Premium
   too; the lock opens Support Versely, not the paywall.
