@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var premium: PremiumFeature?
     @Environment(EntitlementService.self) private var entitlements
     @Environment(FeaturePreferences.self) private var features
+    @Environment(FeedbackReplies.self) private var feedbackReplies
 
     var body: some View {
         NavigationStack {
@@ -153,6 +154,16 @@ struct SettingsView: View {
                             Label("Send Feedback", systemImage: "envelope")
                         }
                         .accessibilityIdentifier("settings.feedback")
+                        // Once something was sent (or an answer arrived): the replies, with a badge.
+                        if feedbackReplies.hasSentFeedback || !feedbackReplies.replies.isEmpty {
+                            NavigationLink {
+                                FeedbackRepliesView()
+                            } label: {
+                                Label("Replies to Your Feedback", systemImage: "envelope.open")
+                            }
+                            .badge(feedbackReplies.unseenCount)
+                            .accessibilityIdentifier("settings.feedbackReplies")
+                        }
                         // Counts as an answer to the rating prompt for this version.
                         Link(destination: ReviewPrompter.writeReviewURL) {
                             Label("Rate Versely", systemImage: "star")
