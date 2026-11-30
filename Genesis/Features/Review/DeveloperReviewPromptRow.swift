@@ -1,5 +1,4 @@
 #if DEBUG
-import StoreKit
 import SwiftUI
 
 /// Settings › Developer (Xcode builds only): what the rating prompt
@@ -7,7 +6,6 @@ import SwiftUI
 /// again at the next finished chapter (VRS-27).
 struct DeveloperReviewPromptRow: View {
     @Environment(\.palette) private var palette
-    @Environment(\.requestReview) private var requestReview
     @State private var prompter = ReviewPrompter.shared
     @State private var status = ""
     @State private var didReset = false
@@ -41,7 +39,7 @@ struct DeveloperReviewPromptRow: View {
 
         Button {
             prompter.didAsk()
-            requestReview()
+            ReviewRequest.show()
             didReset = false
             refresh()
         } label: {
@@ -58,7 +56,7 @@ struct DeveloperReviewPromptRow: View {
         let record = prompter.record
         if let asked = record.lastAskedAt {
             let date = asked.formatted(date: .abbreviated, time: .shortened)
-            status = "Asked in \(record.lastAskedVersion ?? "?") on \(date). Asks again next version, 30+ days later."
+            status = "Asked Apple in \(record.lastAskedVersion ?? "?") on \(date). No pop-up? Check iPhone Settings › Apps › App Store › In-App Ratings & Reviews."
         } else if didReset {
             status = "Reset. The next finished chapter asks about 1.5 s later, whatever the day rules say (until Versely closes)."
         } else {
