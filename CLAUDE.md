@@ -896,6 +896,16 @@ shares; README.md has the architecture.
   and `SermonBlanks` (case, accents, spacing and outer punctuation don't
   count). App: `HandoutModel`, `HandoutViews`, `SavedHandoutView` (Sermon
   Notes' Your Handout). Printing is for later.
+- Bold, italic and underline in outlines (owner, 30 November 2026):
+  headings, paragraphs and list items carry "**bold**", "*italic*" and
+  "__underline__" marks in their text (nothing new in the database). One
+  reading everywhere: web/src/lib/emphasis.ts, `SermonEmphasis` (iOS,
+  Genesis/Core/ChurchSermons; Android, core:cloud), shared cases in
+  supabase/functions/_shared/fixtures/emphasis.json. Copy and section names
+  leave the marks out. Studio edits them as they look (RichText.tsx:
+  B / I / U and ⌘B/I/U; headings have no Bold); pasted HTML and Word files
+  keep them (html.ts). Quotes and Scripture never carry them. Versions
+  before this show the marks as typed.
 - Release checks: CHURCH_SERMONS_PILOT.md maps every acceptance check to its
   test or hand steps. Browser checks: web/e2e/run.sh (Playwright, axe,
   stand-in server mock.mjs; keep it passing when the guest page or Studio

@@ -1,5 +1,6 @@
 import { config } from "@/config";
 import { withBlanks } from "@/lib/blanks";
+import { withoutEmphasis } from "@/lib/emphasis";
 import { formatDay, type Lang, type Translate } from "@/lib/i18n";
 import { addressLines, dayNames, localToday, mapsLink, scheduleLines, type ChurchLocation } from "@/lib/locations";
 import { anchorFor, copyText, sections, type Block, type PublishedSermon, type SermonSummary } from "@/lib/outline";
@@ -41,7 +42,7 @@ export function SermonView({
   const locations = sermon.locations ?? [];
   const blanks = sermon.blanks ?? [];
   const known = new Set(blanks.map((b) => b.n));
-  const plain = (text: string) => withBlanks(text, (n) => known.has(n));
+  const plain = (text: string) => withBlanks(withoutEmphasis(text), (n) => known.has(n));
   const labels: HandoutLabels = {
     blank: t("Blank {n}"),
     ownWords: t("Your own words"),

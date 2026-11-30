@@ -68,6 +68,7 @@ import com.genesis.core.cloud.community.PublishedSermon
 import com.genesis.core.cloud.community.ReportReason
 import com.genesis.core.cloud.community.SermonAnswers
 import com.genesis.core.cloud.community.SermonBlanks
+import com.genesis.core.cloud.community.SermonEmphasis
 import com.genesis.core.cloud.community.SermonOutline
 import com.genesis.core.cloud.community.SermonReference
 import com.genesis.app.together.title
@@ -221,7 +222,7 @@ private fun PublishedSermonView(sermon: PublishedSermon, context: ChurchSermonCo
         }
     }
     val known = sermon.blanks.map { it.n }.toSet()
-    fun plain(text: String) = SermonBlanks.filled(text, known::contains)
+    fun plain(text: String) = SermonBlanks.filled(SermonEmphasis.plain(text), known::contains)
     fun copy(text: String) {
         (android.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(sermon.title, text))
     }

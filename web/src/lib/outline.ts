@@ -4,6 +4,7 @@
 // outline: references carry verse ids (KJV numbering) and, for a quotation
 // from a free translation, only its code (KJV, WEB, ASV, RV1909, BLIVRE).
 
+import { withoutEmphasis } from "./emphasis.ts";
 import type { AnswersState, PublishedBlank } from "./blanks.ts";
 import { withBlanks } from "./blanks.ts";
 import type { ChurchLocation } from "./locations.ts";
@@ -94,7 +95,7 @@ export function sections(blocks: Block[]): Section[] {
  */
 export function copyText(blocks: Block[], blanks: PublishedBlank[] = [], fill?: (n: number) => string): string {
   const known = new Set(blanks.map((b) => b.n));
-  const words = (text: string) => withBlanks(text, (n) => known.has(n), fill);
+  const words = (text: string) => withBlanks(withoutEmphasis(text), (n) => known.has(n), fill);
   return blocks
     .map((block) => {
       switch (block.kind) {

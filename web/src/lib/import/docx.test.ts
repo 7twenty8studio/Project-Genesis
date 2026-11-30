@@ -175,3 +175,15 @@ test("a bilingual Word sermon keeps both languages word for word and links each 
     ["John 1:16", 43001016, "KJV"],
   ]);
 });
+
+test("bold, italic and underline in a Word sermon are kept; a bold reference still opens its passage", async () => {
+  const run = (text: string, props = "") => `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const file = await docx(
+    `<w:p>${run("Label:", "<w:b/>")}${run(" we ")}${run("rest", "<w:i/>")}${run(" in ")}${run("him", '<w:u w:val="single"/>')}${run(".")}</w:p>` +
+      `<w:p>${run("John 3:16", "<w:b/>")}</w:p>`,
+  );
+  const result = await importDocx(file, en);
+  assert.equal(result.blocks[0].kind === "paragraph" && result.blocks[0].text, "**Label:** we *rest* in __him__.");
+  assert.equal(result.blocks[1].kind === "scripture" && result.blocks[1].ref.start, 43003016);
+  assert.deepEqual(missingRuns(sourceWords(result.source), outlineWords(result.blocks)), []);
+});

@@ -14,6 +14,7 @@ import {
   type DraftBlock,
   type DraftRow,
 } from "@/lib/draft";
+import { RichText, richReplace, richSelection, richWords } from "./RichText";
 import { blankProblems, blankTexts, draftBlanks, makeBlank, setBlank } from "@/lib/blanks";
 import type { Lang, Translate } from "@/lib/i18n";
 import { describe, resolve } from "@/lib/shared/references";
@@ -365,12 +366,16 @@ function BlockFields({
       return (
         <>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
+          <RichText
             id={id}
-            aria-label={t("Heading")}
-            className={`${inputClass} text-lg font-semibold`}
+            t={t}
+            label={t("Heading")}
+            className="flex-1"
+            boxClassName="text-lg font-semibold"
+            multiline={false}
+            tools={["italic", "underline"]}
             value={block.text}
-            onChange={(e) => onChange({ ...block, text: e.target.value })}
+            onChange={(text) => onChange({ ...block, text })}
           />
           <label className="text-sm">
             <span className="sr-only">{t("Heading size")}</span>
@@ -394,13 +399,29 @@ function BlockFields({
         </>
       );
     case "paragraph":
+      return (
+        <>
+          <RichText
+            id={id}
+            t={t}
+            label={t("Paragraph")}
+            className="mt-3"
+            multiline
+            minLines={3}
+            tools={["bold", "italic", "underline"]}
+            value={block.text}
+            onChange={(text) => onChange({ ...block, text })}
+          />
+          <BlankTools t={t} fieldId={id} first={firstBlank} text={block.text} onText={(text) => onChange({ ...block, text })} />
+        </>
+      );
     case "quote":
       return (
         <>
         <textarea
           id={id}
-          aria-label={block.kind === "quote" ? t("Quotation") : t("Paragraph")}
-          className={`${inputClass} mt-3 ${block.kind === "quote" ? "italic" : ""}`}
+          aria-label={t("Quotation")}
+          className={`${inputClass} mt-3 italic`}
           rows={Math.min(
             14,
             Math.max(
@@ -413,24 +434,21 @@ function BlockFields({
           value={block.text}
           onChange={(e) => onChange({ ...block, text: e.target.value })}
         />
-        {block.kind === "paragraph" ? (
-          <BlankTools t={t} fieldId={id} first={firstBlank} text={block.text} onText={(text) => onChange({ ...block, text })} />
-        ) : null}
         </>
       );
     case "list":
       return (
         <div className="mt-3">
-          <textarea
+          <RichText
             id={id}
-            aria-label={t("List items, one per line")}
-            aria-describedby={`${id}-hint`}
-            className={inputClass}
-            rows={Math.max(3, block.items.length + 1)}
+            t={t}
+            label={t("List items, one per line")}
+            describedBy={`${id}-hint`}
+            multiline
+            minLines={Math.max(3, block.items.length)}
+            tools={["bold", "italic", "underline"]}
             value={block.items.join("\n")}
-            onChange={(e) =>
-              onChange({ ...block, items: e.target.value.split("\n") })
-            }
+            onChange={(text) => onChange({ ...block, items: text.split("\n") })}
             onBlur={() =>
               onChange({
                 ...block,
@@ -473,12 +491,27 @@ function BlockFields({
 function BlankTools({ t, fieldId, first, text, onText }: { t: Translate; fieldId: string; first: number; text: string; onText: (text: string) => void }) {
   const found = draftBlanks(text);
   const make = () => {
-    const field = document.getElementById(fieldId) as HTMLInputElement | HTMLTextAreaElement | null;
-    const start = field?.selectionStart ?? text.length;
-    const end = field?.selectionEnd ?? start;
+    const field = document.getElementById(fieldId);
+    if (field?.isContentEditable) {
+      // A rich text box: the selection is in its words (marks left out); the blank goes in there, the looks around it kept.
+      const words = richWords(field);
+      const chosen = richSelection(field) ?? { start: words.length, end: words.length };
+      const blanked = makeBlank(words, chosen.start, chosen.end);
+      if (blanked !== words) {
+        // makeBlank changes only the selected stretch: find where its words end in the new text.
+        const tail = words.length - Math.max(chosen.start, chosen.end);
+        const from = Math.min(chosen.start, chosen.end);
+        onText(richReplace(field, from, Math.max(chosen.start, chosen.end), blanked.slice(from, blanked.length - tail)));
+      }
+      requestAnimationFrame(() => field.focus());
+      return;
+    }
+    const input = field as HTMLInputElement | HTMLTextAreaElement | null;
+    const start = input?.selectionStart ?? text.length;
+    const end = input?.selectionEnd ?? start;
     const next = makeBlank(text, start, end);
     onText(next);
-    requestAnimationFrame(() => field?.focus());
+    requestAnimationFrame(() => input?.focus());
   };
   return (
     <div className="mt-2">

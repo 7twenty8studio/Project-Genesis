@@ -241,7 +241,7 @@ object SermonOutline {
     /** What Copy puts on the clipboard: the church's words as published; a reference as typed, never verse text. */
     fun copyText(blocks: List<SermonBlock>, blanks: List<SermonBlank> = emptyList()): String {
         val known = blanks.map { it.n }.toSet()
-        fun words(text: String) = SermonBlanks.filled(text, known::contains)
+        fun words(text: String) = SermonBlanks.filled(SermonEmphasis.plain(text), known::contains)
         return blocks.map { block ->
             when (block) {
                 is SermonBlock.Heading -> words(block.text)
@@ -251,6 +251,97 @@ object SermonOutline {
                 is SermonBlock.Scripture -> block.reference.label?.let { "${block.reference.raw} ($it)" } ?: block.reference.raw
             }
         }.filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+}
+
+/**
+ * Bold, italic and underline in a church sermon's outline: "**bold**", "*italic*" and "__underline__" in headings,
+ * paragraphs and list items. The same reading as web/src/lib/emphasis.ts and SermonEmphasis on iOS, with shared
+ * cases in supabase/functions/_shared/fixtures/emphasis.json. Pure: it only decides how words look.
+ */
+object SermonEmphasis {
+    data class Run(val text: String, val bold: Boolean = false, val italic: Boolean = false, val underline: Boolean = false)
+
+    private enum class Mark(val token: String) { Bold("**"), Underline("__"), Italic("*") }
+
+    /**
+     * The text in runs. A mark pair counts when it's on one line, the words inside don't start or end with a space,
+     * and it isn't inside a word ("2*3*4", "snake__case"); marks of different kinds may nest. Anything else stays as typed.
+     */
+    fun runs(text: String): List<Run> {
+        val out = mutableListOf<Run>()
+        parse(text, Run(""), out)
+        return out
+    }
+
+    /** The words without the marks (Copy, menus, section names). */
+    fun plain(text: String): String = runs(text).joinToString("") { it.text }
+
+    private fun isWord(c: Char) = c.isLetterOrDigit()
+
+    private fun markAt(text: String, i: Int): Mark? = when {
+        text.startsWith("**", i) -> Mark.Bold
+        text.startsWith("__", i) -> Mark.Underline
+        i < text.length && text[i] == '*' -> Mark.Italic
+        else -> null
+    }
+
+    /** Where the pair opened at [open] closes, or -1. */
+    private fun closing(text: String, open: Int, mark: Mark): Int {
+        if (open > 0 && isWord(text[open - 1])) return -1
+        val start = open + mark.token.length
+        if (start >= text.length || text[start].isWhitespace()) return -1
+        var j = start
+        while (j < text.length) {
+            if (text[j] == '\n') return -1
+            val here = markAt(text, j)
+            if (here == null) {
+                j += 1
+                continue
+            }
+            val after = j + mark.token.length
+            val closes = j > start && text.startsWith(mark.token, j) && !text[j - 1].isWhitespace() &&
+                !(after < text.length && isWord(text[after]))
+            // A pair of another kind inside is read whole ("*a **b** c*"); stars that can't open one may close this one ("***Both***").
+            val inner = if (here == mark) -1 else closing(text, j, here)
+            if (closes && inner < 0) return j
+            j = if (inner >= 0) inner + here.token.length else j + here.token.length
+        }
+        return -1
+    }
+
+    private fun parse(text: String, style: Run, out: MutableList<Run>) {
+        val plain = StringBuilder()
+        fun add(words: String, look: Run) {
+            if (words.isEmpty()) return
+            val last = out.lastOrNull()
+            if (last != null && last.bold == look.bold && last.italic == look.italic && last.underline == look.underline) {
+                out[out.size - 1] = last.copy(text = last.text + words)
+            } else {
+                out += look.copy(text = words)
+            }
+        }
+        var i = 0
+        while (i < text.length) {
+            val found = markAt(text, i)
+            val close = if (found != null) closing(text, i, found) else -1
+            if (found != null && close >= 0) {
+                add(plain.toString(), style)
+                plain.clear()
+                val inner = when (found) {
+                    Mark.Bold -> style.copy(bold = true)
+                    Mark.Italic -> style.copy(italic = true)
+                    Mark.Underline -> style.copy(underline = true)
+                }
+                parse(text.substring(i + found.token.length, close), inner, out)
+                i = close + found.token.length
+            } else {
+                val step = found?.token?.length ?: 1
+                plain.append(text, i, minOf(text.length, i + step))
+                i += step
+            }
+        }
+        add(plain.toString(), style)
     }
 }
 

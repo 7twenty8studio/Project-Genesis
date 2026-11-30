@@ -297,3 +297,9 @@ html {
   from { translate: -6px 0; }
   to { translate: 6px 0; }
 }
+
+/* Studio's rich text boxes (RichText.tsx): bold, italic and underline as they look. */
+.rich-text strong,
+.rich-text b {
+  font-weight: 700;
+}
