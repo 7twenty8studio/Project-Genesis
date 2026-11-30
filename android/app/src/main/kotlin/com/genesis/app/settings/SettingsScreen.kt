@@ -155,13 +155,13 @@ fun SettingsScreen(
             Group {
                 Row_(stringResource(R.string.send_feedback), onClick = onFeedback, trailing = "›", icon = "✉")
                 Divider_()
-                // Once something was sent (or an answer arrived): the replies, with the unread count (VRS-25).
+                // Once something was sent (or a ticket arrived): the tickets, with the unread count (VRS-25).
                 val replyStore = (context.applicationContext as com.genesis.app.VerselyApplication).feedbackReplies
-                val replies by replyStore.replies.collectAsStateWithLifecycle()
+                val feedbackTickets by replyStore.tickets.collectAsStateWithLifecycle()
                 val repliesSeen by replyStore.seen.collectAsStateWithLifecycle()
                 val sentFeedback by replyStore.hasSentFeedback.collectAsStateWithLifecycle()
-                if (sentFeedback || replies.isNotEmpty()) {
-                    val unseen = replyStore.unseen(replies, repliesSeen)
+                if (sentFeedback || feedbackTickets.isNotEmpty()) {
+                    val unseen = replyStore.unseen(feedbackTickets, repliesSeen)
                     Row_(stringResource(R.string.feedback_replies), onClick = onFeedbackReplies, trailing = "›", icon = "✉", value = unseen.takeIf { it > 0 }?.toString())
                     Divider_()
                 }

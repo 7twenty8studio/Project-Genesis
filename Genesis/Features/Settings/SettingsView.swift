@@ -169,12 +169,12 @@ struct SettingsView: View {
                             Label("Send Feedback", systemImage: "envelope")
                         }
                         .accessibilityIdentifier("settings.feedback")
-                        // Once something was sent (or an answer arrived): the replies, with a badge.
-                        if feedbackReplies.hasSentFeedback || !feedbackReplies.replies.isEmpty {
+                        // Once something was sent (or a ticket arrived): the tickets, with a badge.
+                        if feedbackReplies.hasSentFeedback || !feedbackReplies.tickets.isEmpty {
                             NavigationLink {
                                 FeedbackRepliesView()
                             } label: {
-                                Label("Replies to Your Feedback", systemImage: "envelope.open")
+                                Label("Your Feedback", systemImage: "envelope.open")
                             }
                             .badge(feedbackReplies.unseenCount)
                             .accessibilityIdentifier("settings.feedbackReplies")

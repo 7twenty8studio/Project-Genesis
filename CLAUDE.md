@@ -178,11 +178,23 @@ shares; README.md has the architecture.
   link versely://feedback) when the sender was signed in and allowed it
   (app_feedback.notify, `ReminderKind.feedbackReplies`), and emails only
   when asked and an address is on file (FEEDBACK_EMAIL_FROM; pure rules in
-  _shared/ops.ts). The app reads `my_feedback_replies(p_reply_key)` (by
-  account, or the device's random `reply_key` sent with each message):
-  `FeedbackReplies` (iOS and Android; pure `FeedbackReplyRules`, checked at
-  most every six hours), a Home card while unread, Settings › Replies to
-  Your Feedback with a badge. Android has no push yet. Account › Delete Account calls the `delete-account` Edge
+  _shared/ops.ts). Tickets (migration 20261204000000): `app_feedback.status`
+  open / in_progress / waiting / resolved (`TicketStatus` in ops.ts,
+  `FeedbackTicketStatus` in the apps; the person sees Received, In Progress,
+  Waiting on You, Resolved), set from Studio OS's Ticket row (ops-dashboard
+  `update` with `ticket`) or by a reply (`waiting` when it asks for more:
+  "Ask for more info" / Wait for their answer); the person's own answers are
+  app_feedback_replies rows with `from_sender`. The app reads
+  `my_feedback_tickets(p_reply_key)` (by account, or the device's random
+  `reply_key` sent with each message) and changes only through
+  `reply_to_my_feedback` (20 a day per ticket; back to in_progress and new
+  in the Inbox), `set_my_feedback_resolved` and `delete_my_feedback`
+  (tests: supabase/tests/feedback/run.sh). `FeedbackReplies` (iOS and
+  Android; pure `FeedbackReplyRules`, checked at most every six hours): a
+  Home card while a team reply is unread, Settings › Your Feedback with a
+  badge (`FeedbackRepliesView`: Open / Resolved, one row per ticket;
+  `FeedbackTicketView`: the conversation, an answer box, Mark Resolved /
+  Reopen, Delete). Android has no push yet. Account › Delete Account calls the `delete-account` Edge
   Function (App Store 5.1.1(v)); every table cascades from auth.users. Order
   in `AccountView`: confirm; for a Sign in with Apple account
   (`AuthUser.providers`, checked against auth/v1/user) confirm with Apple

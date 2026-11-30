@@ -46,13 +46,13 @@ async function fetchJSON(url: string, headers: Record<string, string>): Promise<
 async function feedbackItems(admin: Admin): Promise<OpsItem[]> {
   const since = new Date(Date.now() - 120 * 86_400_000).toISOString();
   const columns = "id, created_at, category, message, contact_email, app_version, os_version, device, language, context, resolved";
-  // With the feedback_replies migration (VRS-25): who can be reached, and the replies.
-  let result = await admin
-    .from("app_feedback")
-    .select(`${columns}, user_id, reply_key, notify`)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(300);
+  // With the feedback_replies migration (VRS-25): who can be reached, and the
+  // replies; with the tickets migration, the ticket's status and who wrote each.
+  const select = (extra: string) =>
+    admin.from("app_feedback").select(`${columns}${extra}`).gte("created_at", since).order("created_at", { ascending: false }).limit(300);
+  let result = await select(", user_id, reply_key, notify, status");
+  const tickets = !result.error;
+  if (result.error) result = await select(", user_id, reply_key, notify");
   const replies = !result.error;
   if (result.error) {
     result = await admin.from("app_feedback").select(columns).gte("created_at", since).order("created_at", { ascending: false }).limit(300);
@@ -65,7 +65,7 @@ async function feedbackItems(admin: Admin): Promise<OpsItem[]> {
   for (let index = 0; index < ids.length; index += 100) {
     const { data, error } = await admin
       .from("app_feedback_replies")
-      .select("id, feedback_id, created_at, message, sent_by, pushed_at, emailed_at")
+      .select(`id, feedback_id, created_at, message, sent_by, pushed_at, emailed_at${tickets ? ", from_sender" : ""}`)
       .in("feedback_id", ids.slice(index, index + 100));
     if (error) throw error;
     rows.push(...((data ?? []) as FeedbackReplyRow[]));
