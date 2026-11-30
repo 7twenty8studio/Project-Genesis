@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(BibleLibrary.self) private var library
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var showsBibles = false
     @State private var showsAccount = false
     @State private var showsReading = false
@@ -179,10 +180,16 @@ struct SettingsView: View {
                             .accessibilityIdentifier("settings.feedbackReplies")
                         }
                         // Counts as an answer to the rating prompt for this version.
-                        Link(destination: ReviewPrompter.writeReviewURL) {
+                        // A plain button: an extra tap gesture on a Link swallowed
+                        // taps on its words.
+                        Button {
+                            ReviewPrompter.shared.didAsk()
+                            openURL(ReviewPrompter.writeReviewURL)
+                        } label: {
                             Label("Rate Versely", systemImage: "star")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
-                        .simultaneousGesture(TapGesture().onEnded { ReviewPrompter.shared.didAsk() })
                         .accessibilityIdentifier("settings.rate")
                     } footer: {
                         Text("Report a problem, a mistake in a Bible text, or share an idea.")
