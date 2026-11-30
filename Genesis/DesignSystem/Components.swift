@@ -41,6 +41,23 @@ extension View {
 
     /// Themed background for a full screen.
     func themedScreen() -> some View { modifier(ThemedScreen()) }
+
+    /// Light or dark system chrome to match the theme's page, for a sheet
+    /// whose own controls (navigation title, text field prompts, segmented
+    /// controls) would otherwise keep the other appearance and vanish into
+    /// the page. Put it on the sheet's outermost view (outside its
+    /// NavigationStack, which also gets `.toolbarColorScheme` inside).
+    func themedColorScheme() -> some View { modifier(ThemedColorScheme()) }
+}
+
+private struct ThemedColorScheme: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, palette.colorScheme)
+            .preferredColorScheme(palette.colorScheme)
+    }
 }
 
 /// List and form rows in the theme's surface colour. Without it, rows keep
