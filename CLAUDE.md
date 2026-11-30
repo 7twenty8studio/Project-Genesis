@@ -1052,7 +1052,8 @@ shares; README.md has the architecture.
   purchases carry `appAccountToken`; sent to `supporter-sync` (pure rules in
   supabase/functions/_shared/supporters.ts) when they or the account change;
   refunds marked by appstore-notifications. Migration 20261202000000
-  (supporter_purchases, supporters; RLS on). It tells
+  (supporter_purchases, supporters, supporter_grants for seals the owner
+  gives by hand, like premium_grants; RLS on). It tells
   `EntitlementService.setFounder`. UI tests: `-uiTestingFounder` /
   `-uiTestingSupporter`, never StoreKit.
 - Founders get Leather Bound (`ReaderTheme.leather`, `ThemeScene.leather`,

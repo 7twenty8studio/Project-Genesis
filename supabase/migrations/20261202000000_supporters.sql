@@ -4,7 +4,8 @@
 -- unlocks a Premium feature, and Premium never includes it.
 --
 -- supporter-sync (the app sends its signed transactions) fills
--- supporter_purchases; appstore-notifications marks refunds. People choose,
+-- supporter_purchases; appstore-notifications marks refunds. The owner can
+-- also give a seal without a purchase in supporter_grants. People choose,
 -- off by default, whether their seal shows in their groups and whether their
 -- name is in the Founders' Thank You list.
 --
@@ -63,8 +64,47 @@ begin
   end if;
 end $$;
 
--- An account's seal: 'founder' with an unrefunded pass, 'supporter' with an
--- unrefunded tip, otherwise null.
+-- Seals the owner gives without a purchase (for example the team), like
+-- premium_grants: added by hand in the SQL editor, by an account's email.
+create table if not exists public.supporter_grants (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  level text not null check (level in ('founder', 'supporter')),
+  granted_at timestamptz not null default now(),
+  note text check (note is null or char_length(note) <= 200)
+);
+
+-- Written only by the owner (service role); people read their own.
+alter table public.supporter_grants enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'supporter_grants' and policyname = 'Owner can read') then
+    create policy "Owner can read" on public.supporter_grants for select to authenticated using (user_id = (select auth.uid()));
+  end if;
+end $$;
+
+-- Every source of an account's seal: unrefunded purchases and grants, each
+-- with its level and date.
+create or replace function public.genesis_supporter_sources(p_user uuid)
+returns table (level text, since timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when p.product_id = 'com.7twenty8studio.versely.founder' then 'founder' else 'supporter' end, p.purchased_at
+  from public.supporter_purchases p
+  where p.user_id = p_user and p.revoked_at is null
+  union all
+  select g.level, g.granted_at
+  from public.supporter_grants g
+  where g.user_id = p_user;
+$$;
+
+revoke all on function public.genesis_supporter_sources(uuid) from public;
+
+-- An account's seal: 'founder' with an unrefunded pass or a Founder grant,
+-- 'supporter' with an unrefunded tip or a Supporter grant, otherwise null.
 create or replace function public.genesis_supporter_level(p_user uuid)
 returns text
 language sql
@@ -73,11 +113,10 @@ security definer
 set search_path = ''
 as $$
   select case
-    when bool_or(product_id = 'com.7twenty8studio.versely.founder') then 'founder'
+    when bool_or(s.level = 'founder') then 'founder'
     when count(*) > 0 then 'supporter'
   end
-  from public.supporter_purchases
-  where user_id = p_user and revoked_at is null;
+  from public.genesis_supporter_sources(p_user) s;
 $$;
 
 revoke all on function public.genesis_supporter_level(uuid) from public;
@@ -99,9 +138,8 @@ set search_path = ''
 as $$
   select
     public.genesis_supporter_level((select auth.uid())),
-    (select min(p.purchased_at) from public.supporter_purchases p where p.user_id = (select auth.uid()) and p.revoked_at is null),
-    (select min(p.purchased_at) from public.supporter_purchases p
-       where p.user_id = (select auth.uid()) and p.revoked_at is null and p.product_id = 'com.7twenty8studio.versely.founder'),
+    (select min(x.since) from public.genesis_supporter_sources((select auth.uid())) x),
+    (select min(x.since) from public.genesis_supporter_sources((select auth.uid())) x where x.level = 'founder'),
     coalesce(s.show_in_groups, false),
     coalesce(s.thank_you, false),
     s.thank_you_name
@@ -187,15 +225,20 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.thank_you_name, min(p.purchased_at)
+  select s.thank_you_name, f.since
   from public.supporters s
-  join public.supporter_purchases p
-    on p.user_id = s.user_id and p.revoked_at is null and p.product_id = 'com.7twenty8studio.versely.founder'
-  where s.thank_you and s.thank_you_name is not null
-  group by s.user_id, s.thank_you_name
-  order by min(p.purchased_at)
+  cross join lateral (
+    select min(x.since) as since from public.genesis_supporter_sources(s.user_id) x where x.level = 'founder'
+  ) f
+  where s.thank_you and s.thank_you_name is not null and f.since is not null
+  order by f.since
   limit 5000;
 $$;
 
 revoke all on function public.founders_thank_you() from public;
 grant execute on function public.founders_thank_you() to anon, authenticated;
+
+-- To give a seal (SQL editor):
+--   insert into public.supporter_grants (user_id, level, note)
+--   select id, 'founder', 'Versely team' from auth.users where lower(email) = 'someone@example.com'
+--   on conflict (user_id) do update set level = excluded.level;
