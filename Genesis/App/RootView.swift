@@ -115,11 +115,9 @@ struct RootView: View {
         }
         // Pushes (group announcements, nudges, replies to feedback) follow
         // Settings › Notifications: the device stays registered while any is wanted.
-        .onChange(of: notifications.allows(.groups) || acceptsNudges || wantsReplyPushes, initial: true) { _, allowed in
+        .onChange(of: wantsPushes, initial: true) { _, allowed in
             PushNotifications.shared.allowsGroupAnnouncements = allowed
         }
-        // Another account (or none): its own replies.
-        .onChange(of: auth.user?.id) { Task { await feedbackReplies.refresh(force: true) } }
         // Reminders follow their settings straight away.
         .onChange(of: notifications.version) { refreshReminders() }
         // Streak shields (Settings › Goals & Streaks) change the streak, and
@@ -158,6 +156,8 @@ struct RootView: View {
             // A new account: tell the server about the subscription.
             Task { await entitlements.syncWithServer() }
             Task { await challengeAutoTick.refresh(force: true) }
+            // Another account (or none): its own replies to feedback.
+            Task { await feedbackReplies.refresh(force: true) }
         }
         .onChange(of: entitlements.hasLoaded) {
             keepThemeAvailable()
@@ -302,6 +302,11 @@ struct RootView: View {
         // Whatever changed the widgets (reading, a plan day, Memorize, the
         // Bible) can change the week's reminders too.
         refreshReminders()
+    }
+
+    /// The device stays registered for push while any pushed kind is wanted.
+    private var wantsPushes: Bool {
+        notifications.allows(.groups) || acceptsNudges || wantsReplyPushes
     }
 
     /// Replies to feedback can be pushed: signed in, something sent, and wanted.
