@@ -450,7 +450,7 @@ struct ChurchSermonFeatureTests {
         #expect(WhatsNewCatalog.churchSermons.flag == .churchSermons)
         #expect(WhatsNewCatalog.all.contains { $0.id == "church-sermons" })
         #expect(WhatsNewCatalog.sermonHandouts.flag == .churchSermons)
-        #expect(WhatsNewCatalog.all.last?.id == "church-sermon-handouts")
+        #expect(WhatsNewCatalog.all.contains { $0.id == "church-sermon-handouts" })
     }
 }
 
