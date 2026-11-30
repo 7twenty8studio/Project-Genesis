@@ -45,6 +45,7 @@ extension ReaderLayout {
         var page = self
         page.sceneArea = sceneArea ?? size
         page.size.width = (size.width / 2).rounded(.down)
+        page.sceneOffsetX = left ? 0 : size.width - page.size.width
         let outer = max(safeArea.left, safeArea.right)
         page.safeArea.left = left ? outer : 0
         page.safeArea.right = left ? 0 : outer

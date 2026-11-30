@@ -373,8 +373,8 @@ private struct HearthEmberLayer: View {
     }
 }
 
-/// Leather Bound's picture: the tall page, or the open book on an area
-/// wider than tall (`LeatherBound.artFrame`).
+/// Leather Bound's picture for the area's shape (`LeatherBound.art(for:)`,
+/// `LeatherBound.artFrame`).
 private struct LeatherPicture: View {
     let size: CGSize
     let safeTop: CGFloat
@@ -382,7 +382,7 @@ private struct LeatherPicture: View {
 
     var body: some View {
         let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-        Image(LeatherBound.usesWide(size) ? LeatherBound.wideName : LeatherBound.tallName)
+        Image(LeatherBound.art(for: size).name)
             .resizable()
             .interpolation(.high)
             .frame(width: frame.width, height: frame.height)
@@ -447,7 +447,7 @@ private struct LeatherMotionLayer: View {
             if let position = LeatherBound.glint(at: time) {
                 let glow = LeatherBound.glintStrength(at: time)
                 let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-                let gilt = context.resolve(Image(LeatherBound.usesWide(size) ? LeatherBound.wideGiltName : LeatherBound.tallGiltName))
+                let gilt = context.resolve(Image(LeatherBound.art(for: size).giltName))
                 let band = size.height * 0.22
                 let y = -band + (size.height + band * 2) * position
                 context.blendMode = .plusLighter
