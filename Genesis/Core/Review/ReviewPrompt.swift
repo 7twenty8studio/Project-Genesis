@@ -92,6 +92,8 @@ final class ReviewPrompter {
     @ObservationIgnored let version: String
     /// Set from `ReviewBuild.detect()` at launch (RootView).
     @ObservationIgnored var build: ReviewBuild
+    /// Set by `resetTestRecord()` (test copies only) until the next ask.
+    @ObservationIgnored private(set) var skipsRulesOnce = false
 
     /// The App Store page's "Write a Review" link.
     static let writeReviewURL = URL(string: "https://apps.apple.com/app/id6822881349?action=write-review")!
@@ -137,6 +139,9 @@ final class ReviewPrompter {
     /// `ReadingProgress` ("yyyy-MM-dd").
     func shouldAsk(readingDays: Set<String>, now: Date = .now) -> Bool {
         guard isEnabled, !version.isEmpty else { return false }
+        // After a reset in a test copy, the next good moment asks whatever
+        // the day rules say, so it can be tried at once.
+        if build == .test, skipsRulesOnce { return true }
         let current = record
         let firstReading = readingDays.min().flatMap { Timestamp.day(from: $0, calendar: calendar) }
         let start = [current.firstSeen, firstReading].compactMap { $0 }.min() ?? now
@@ -155,6 +160,7 @@ final class ReviewPrompter {
         current.lastAskedAt = now
         current.lastAskedVersion = version
         record = current
+        skipsRulesOnce = false
         request = nil
     }
 
@@ -162,6 +168,7 @@ final class ReviewPrompter {
     func resetTestRecord() {
         guard build == .test else { return }
         defaults.removeObject(forKey: build.recordKey)
+        skipsRulesOnce = true
         request = nil
     }
 
