@@ -154,6 +154,7 @@ internal fun PrayerEditor(
                     HorizontalDivider(Modifier.padding(start = 16.dp), color = colors.separator)
                     Action(stringResource(R.string.mark_as_answered)) {
                         draft = draft.answered(true, null, System.currentTimeMillis())
+                        com.genesis.app.review.ReviewPrompter.goodMoment()
                     }
                 }
             }

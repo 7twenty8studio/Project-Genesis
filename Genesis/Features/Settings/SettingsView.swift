@@ -153,6 +153,12 @@ struct SettingsView: View {
                             Label("Send Feedback", systemImage: "envelope")
                         }
                         .accessibilityIdentifier("settings.feedback")
+                        // Counts as an answer to the rating prompt for this version.
+                        Link(destination: ReviewPrompter.writeReviewURL) {
+                            Label("Rate Versely", systemImage: "star")
+                        }
+                        .simultaneousGesture(TapGesture().onEnded { ReviewPrompter.shared.didAsk() })
+                        .accessibilityIdentifier("settings.rate")
                     } footer: {
                         Text("Report a problem, a mistake in a Bible text, or share an idea.")
                     }

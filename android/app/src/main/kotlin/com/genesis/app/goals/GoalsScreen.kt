@@ -295,6 +295,7 @@ fun MilestoneBanner(modifier: Modifier = Modifier) {
         if (showing == null) showing = result.show
     }
     val milestone = showing ?: return
+    LaunchedEffect(milestone) { com.genesis.app.review.ReviewPrompter.goodMoment() }
     Row(
         modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(18.dp)).padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.Top,

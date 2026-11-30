@@ -151,7 +151,16 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.size(20.dp))
-            Group { Row_(stringResource(R.string.send_feedback), onClick = onFeedback, trailing = "›", icon = "✉") }
+            Group {
+                Row_(stringResource(R.string.send_feedback), onClick = onFeedback, trailing = "›", icon = "✉")
+                Divider_()
+                // Counts as an answer to the rating prompt for this version.
+                val rateContext = androidx.compose.ui.platform.LocalContext.current
+                Row_(stringResource(R.string.rate_versely), onClick = {
+                    com.genesis.app.review.ReviewPrompter.didAsk(rateContext)
+                    uri.openUri(com.genesis.app.review.ReviewPrompter.storeUrl(rateContext))
+                }, trailing = "↗", icon = "☆")
+            }
             Footer(stringResource(R.string.feedback_footer))
 
             Header(stringResource(R.string.about_versely))
