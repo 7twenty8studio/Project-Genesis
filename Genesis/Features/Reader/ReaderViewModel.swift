@@ -288,7 +288,7 @@ final class ReaderViewModel {
     /// Saves chosen words as one word highlight per verse, in this Bible.
     private func paint(_ words: WordSelection, color: HighlightColor?, in store: StudyStore) {
         guard let chapter = loadChapter(words.start.verse.chapterID) else { return }
-        let counted = chapter.verses.map { (verse: $0.id, words: VerseWords.ranges(in: $0.text).count) }
+        let counted = chapter.verses.map { (verse: $0.id, words: WordPositions.ranges(in: $0.text).count) }
         for item in words.perVerse(counted) {
             store.paintWords(item.range, of: item.verse, translationID: translation.id, color: color)
         }

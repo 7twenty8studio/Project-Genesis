@@ -107,6 +107,8 @@ object ChapterMoments {
         celebrated += key
         defaults.edit { putStringSet(CELEBRATED, celebrated) }
         _current.value = Moment(kind, place)
+        // A good moment to ask for a rating, if the rule allows (VRS-23).
+        com.genesis.app.review.ReviewPrompter.goodMoment()
         return true
     }
 }

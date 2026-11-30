@@ -9,7 +9,7 @@ import SwiftData
 // to that Bible: another translation's words are different, so it shows
 // only there. Whole-verse highlights still follow the reader across Bibles.
 //
-// Words are counted the same way on iPhone and Android (`VerseWords`,
+// Words are counted the same way on iPhone and Android (`WordPositions`; Android `VerseWords`,
 // supabase/functions/_shared/fixtures/word_highlights.json).
 
 /// A run of words in one verse, by position: `first` and `last` count from
@@ -39,7 +39,7 @@ struct WordRange: Hashable, Codable, Sendable {
 /// Punctuation stays with its word ("beginning," is one word), as when
 /// selecting text on iPhone. Counted on the verse's own text, exactly as the
 /// Bible's file holds it.
-enum VerseWords {
+enum WordPositions {
     /// Each word's characters, as UTF-16 ranges (NSString offsets) in `text`.
     static func ranges(in text: String) -> [NSRange] {
         var result: [NSRange] = []
@@ -79,7 +79,7 @@ enum VerseWords {
         return piece.replacingOccurrences(of: "\n", with: " ")
     }
 
-    /// Unicode White_Space, the same set Android uses (`VerseWords.kt`).
+    /// Unicode White_Space, the same set Android uses (`VerseWords` in WordHighlights.kt).
     static func isSpace(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000:
@@ -140,10 +140,10 @@ struct WordSelection: Hashable, Sendable {
     /// The selected words exactly as the verses have them, one verse after
     /// another (copying and sharing part of a passage).
     func text(in verses: [Verse]) -> String {
-        let counted = verses.map { (verse: $0.id, words: VerseWords.ranges(in: $0.text).count) }
+        let counted = verses.map { (verse: $0.id, words: WordPositions.ranges(in: $0.text).count) }
         let byID = Dictionary(verses.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return perVerse(counted).compactMap { item in
-            byID[item.verse].flatMap { VerseWords.text(of: item.range, in: $0.text) }
+            byID[item.verse].flatMap { WordPositions.text(of: item.range, in: $0.text) }
         }.joined(separator: " ")
     }
 }

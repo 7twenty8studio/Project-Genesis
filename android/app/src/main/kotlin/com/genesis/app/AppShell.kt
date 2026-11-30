@@ -76,6 +76,8 @@ fun AppShell(
     val state by reader.state.collectAsStateWithLifecycle()
     val app = LocalContext.current.applicationContext as VerselyApplication
     val onboarded by app.readerSettings.onboardingComplete.collectAsStateWithLifecycle()
+    // Google's rating prompt, after a good moment (VRS-23).
+    com.genesis.app.review.ReviewPromptPresenter(isReady = onboarded)
     val search by reader.search.collectAsStateWithLifecycle()
     val colors = LocalReaderColors.current
     var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
@@ -724,6 +726,7 @@ fun AppShell(
             onPageChange = reader::editPage,
             onClose = reader::closeNote,
             onDelete = reader::deleteNote,
+            onAutosave = reader::saveNoteDraft,
         )
     }
 }

@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.play.review.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.glance.appwidget)
     implementation(libs.media3.session)

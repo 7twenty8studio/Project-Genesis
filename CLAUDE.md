@@ -1005,6 +1005,22 @@ shares; README.md has the architecture.
   Notes and Commentary tabs), Library's toolbar (`StudyResourcesView`) and
   BDB/LSJ sections in `LexiconEntryView`.
 
+## Rating prompt (VRS-23)
+- Only the store's own prompt (`requestReview`; Play's in-app review on
+  Android), never a question of ours first (5.6.1; Google forbids review
+  gating), never tied to rewards. `ReviewPromptRule` (pure; shared cases in
+  fixtures/review_prompt.json, Android `ReviewPromptRule.kt`): 7+ days in
+  use, 5+ reading days, once per app version (MARKETING_VERSION, not the
+  build) on this device, 30+ days apart; a new phone or reinstall starts
+  fresh (owner, 30 November 2026; nothing on the server). Good moments call
+  `ReviewPrompter.shared.goodMoment()`: a chapter or plan day finished
+  (`ChapterMoments`), a milestone banner, a prayer marked answered;
+  `ReviewPromptPresenter` (RootView `.reviewPrompts`, Android
+  `ReviewPromptPresenter` in AppShell) asks 1.5 s later unless setup, the
+  morning welcome, the background or listening. Settings › Rate Versely
+  (App Store id 6822881349, write-review link) counts as asked. Never in UI
+  tests.
+
 ## Notifications
 - Settings › Notifications (`NotificationSettingsView`): "Allow Notifications"
   (master; off silences everything, each choice kept) and one switch per
@@ -1169,7 +1185,7 @@ shares; README.md has the architecture.
   Bible, while whole-verse highlights follow the reader), synced as
   `word_highlights` (migration 20261130000000, ran 30 November 2026,
   `WordHighlight.syncs`, own push cursor). Words are runs between Unicode
-  White_Space, punctuation kept (`VerseWords`); painting trims, splits and
+  White_Space, punctuation kept (`WordPositions`; Android `VerseWords`; not Memorize's `VerseWords`); painting trims, splits and
   joins marks (`WordMarks`); both shared with Android through
   fixtures/word_highlights.json. Drawn by `ChapterTextBuilder` as their
   own `.backgroundColor` run over the verse's highlight (footnote markers
@@ -1262,6 +1278,13 @@ shares; README.md has the architecture.
   as Psalm 119 does in the KJV and ASV; the reader sets the paragraph
   direction instead). Copies, shares, games and the AI keep `plainText`.
 - Swift Testing for unit tests of business logic.
+- Editors save themselves (VRS-21): notes, prayers and sermon notes use
+  `.autosaves(value) { saveDraft() }` (`EditorAutosave`, pure `EditorDraft`):
+  2 s after typing pauses and at once when the app leaves the screen,
+  stamping updatedAt so it syncs; the draft save never discards an empty
+  entry (closing does). Android: `EditorAutosave` (app/journal) with
+  core:domain's `EditorDraft`, saving on ON_STOP; the note sheet through
+  `ReaderViewModel.saveNoteDraft` (its page too). New editors do the same.
 - Motion: use `Motion` (Genesis/DesignSystem/Motion.swift) and its
   transitions (`.rise`, `.drop`, `.nextCard`): strong ease-out, under 0.3 s
   for everyday UI, exits faster than entrances, small offsets rather than

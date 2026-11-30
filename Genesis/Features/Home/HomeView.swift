@@ -46,6 +46,7 @@ struct HomeView: View {
                             withAnimation(Motion.exit) { self.milestone = nil }
                         }
                         .transition(.opacity)
+                        .onAppear { ReviewPrompter.shared.goodMoment() }
                     }
                     if YearInReview.isSeason(), progress.hasStartedReading, features.isOn(.insights) { yearInReviewCard }
                     continueReading

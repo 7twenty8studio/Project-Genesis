@@ -51,6 +51,8 @@ struct RootView: View {
         }
         // A sermon link (QR code) goes first: What's New waits, and closes if it was showing.
         .whatsNewSheet(isReady: onboardingComplete && scenePhase == .active && !showsWelcome, yields: router.sermonLink != nil || router.pendingSermon != nil)
+        // Apple's rating prompt, after a good moment (VRS-23).
+        .reviewPrompts(isReady: onboardingComplete && !showsWelcome)
         // Premium: a quiet welcome the first time Versely opens each day.
         .fullScreenCover(isPresented: $showsWelcome) {
             MorningWelcomeView { showsWelcome = false }

@@ -93,8 +93,8 @@ import java.time.ZoneOffset
  * who preached where and when, the notes shown formatted (never the Markdown
  * marks) with a format bar, and the passages verbatim from the Bible being
  * read. Church Mode dims the screen to the Night palette, keeps it awake and
- * offers Look Up a Verse. Changes are kept when it closes; empty notes are
- * discarded.
+ * offers Look Up a Verse. Changes are kept as they're written, when Versely
+ * leaves the screen and when it closes; empty notes are discarded on closing.
  */
 @Composable
 internal fun SermonEditor(
@@ -104,6 +104,7 @@ internal fun SermonEditor(
     onClose: (Sermon, Boolean) -> Unit,
     modifier: Modifier,
     church: com.genesis.app.churchsermons.ChurchSermonContext? = null,
+    onAutosave: (Sermon) -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("sermons", Context.MODE_PRIVATE) }
@@ -117,6 +118,7 @@ internal fun SermonEditor(
     val exportScope = rememberCoroutineScope()
     var openHandout by remember { mutableStateOf<com.genesis.core.cloud.community.SavedHandout?>(null) }
     fun close() = onClose(draft.copy(body = body.text), false)
+    com.genesis.app.journal.EditorAutosave(original.id, draft.copy(body = body.text), onAutosave)
     BackHandler { close() }
     openHandout?.let { handout ->
         com.genesis.app.churchsermons.SavedHandoutScreen(
