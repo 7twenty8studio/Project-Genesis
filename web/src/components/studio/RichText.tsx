@@ -7,7 +7,7 @@
 // formatted and writes it back from what's on screen. Blanks ("[[…]]") are
 // shown as typed, so Make Blank and its answers work as before.
 
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Translate } from "@/lib/i18n";
 import { emphasisRuns, markupFromRuns, replaceInRuns, withoutEmphasis, type Run } from "@/lib/emphasis";
 import { linesFromHtml } from "@/lib/import/html";
@@ -29,9 +29,11 @@ type Props = {
   boxClassName?: string;
   describedBy?: string;
   minLines?: number;
+  /** Shown at the end of the formatting row (a heading's size menu), so it lines up with the buttons, not the text. */
+  accessory?: ReactNode;
 };
 
-export function RichText({ id, t, label, value, onChange, onBlur, multiline, tools, className = "", boxClassName = "", describedBy, minLines = 1 }: Props) {
+export function RichText({ id, t, label, value, onChange, onBlur, multiline, tools, className = "", boxClassName = "", describedBy, minLines = 1, accessory }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
 
@@ -77,8 +79,9 @@ export function RichText({ id, t, label, value, onChange, onBlur, multiline, too
 
   return (
     <div className={className}>
-      {tools.length ? (
-        <div role="toolbar" aria-label={t("Formatting")} aria-controls={id} className="mb-1 flex gap-1">
+      {tools.length || accessory ? (
+        <div className="mb-1 flex items-center gap-2">
+        <div role="toolbar" aria-label={t("Formatting")} aria-controls={id} className="flex gap-1">
           {tools.map((tool) => (
             <button
               key={tool}
@@ -95,6 +98,8 @@ export function RichText({ id, t, label, value, onChange, onBlur, multiline, too
               </span>
             </button>
           ))}
+        </div>
+        {accessory ? <div className="ml-auto">{accessory}</div> : null}
         </div>
       ) : null}
       <div
