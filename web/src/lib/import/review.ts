@@ -32,11 +32,11 @@ export function reviewItems(source: string, blocks: DraftBlock[], notes: ImportN
   for (const note of notes) items.push({ key: `note:${note.kind}`, kind: "note", note });
   // Comments are never imported; say so even when there were none to find.
   if (!notes.some((n) => n.kind === "comments")) items.push({ key: "note:comments", kind: "note", note: { kind: "comments", count: 0 } });
-  for (const block of blocks) {
+  for (const [index, block] of blocks.entries()) {
     if (block.kind === "scripture" && block.ref.status === "ambiguous") {
       items.push({ key: `reference:${block.id}`, kind: "reference", blockId: block.id, raw: block.ref.raw });
     }
-    if (mayQuoteScripture(block, options)) {
+    if (mayQuoteScripture(block, options, blocks[index - 1])) {
       const text = block.kind === "list" ? block.items.join(" · ") : block.kind === "scripture" ? "" : block.text;
       items.push({ key: `quotation:${block.id}`, kind: "quotation", blockId: block.id, text: text.slice(0, 300) });
     }

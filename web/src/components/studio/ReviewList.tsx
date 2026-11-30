@@ -6,7 +6,7 @@ import { outlineWords } from "@/lib/import/completeness";
 import { reviewDone, stillOpen, type Decision, type ReviewItem } from "@/lib/import/review";
 import { placeFor } from "@/lib/studio";
 import type { Review } from "./Editor";
-import { scriptureLine } from "@/lib/import/lines";
+import { scriptureBlocks, scriptureLine } from "@/lib/import/lines";
 import { convert } from "./OutlineEditor";
 import { Button } from "./ui";
 
@@ -41,7 +41,7 @@ export function ReviewList({ t, review, blocks, language, onBlocks, onReview }: 
               onBlocks([...blocks.slice(0, at), block, ...blocks.slice(at)]);
               decide(item.key, "kept");
             }}
-            onMakeScripture={(blockId) => onBlocks(blocks.map((b) => (b.id === blockId ? asScripture(b, language) : b)))}
+            onMakeScripture={(blockId) => onBlocks(blocks.flatMap((b) => (b.id === blockId ? asScripture(b, language) : [b])))}
           />
         ))}
       </ul>
@@ -129,9 +129,14 @@ function ReviewRow({ t, item, decision, onDecide, onAddBack, onMakeScripture }: 
   );
 }
 
-/** A possible quotation as a Scripture item: read as a verse where it can be, otherwise its first line becomes the reference to fix. */
-function asScripture(block: DraftBlock, language: DraftRow["language"]): DraftBlock {
+/**
+ * A possible quotation as Scripture: each line or item that reads as a verse becomes its own Scripture item (notes
+ * after a dash stay as paragraphs); otherwise the whole block read as one verse, or its first line becomes the reference to fix.
+ */
+function asScripture(block: DraftBlock, language: DraftRow["language"]): DraftBlock[] {
+  const split = scriptureBlocks(block, { language });
+  if (split && split.length > 1) return split;
   const text = block.kind === "list" ? block.items.join("\n") : block.kind === "scripture" ? "" : block.text;
   const ref = text ? scriptureLine(text, { language }, true) : null;
-  return ref ? { id: block.id, kind: "scripture", ref } : convert(block, "scripture", language);
+  return [ref ? { id: block.id, kind: "scripture", ref } : convert(block, "scripture", language)];
 }
