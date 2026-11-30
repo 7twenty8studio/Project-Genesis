@@ -220,12 +220,7 @@ struct SettingsView: View {
                         Toggle("Test as Premium", isOn: Binding(get: { entitlements.isTestingPremium }, set: { entitlements.isTestingPremium = $0 }))
                             .tint(palette.accent)
                             .accessibilityIdentifier("settings.testPremium")
-                        Button {
-                            ReviewPrompter.shared.resetTestRecord()
-                        } label: {
-                            Text(verbatim: "Reset Rating Prompt")
-                        }
-                        .accessibilityIdentifier("settings.resetReviewPrompt")
+                        DeveloperReviewPromptRow()
                     } header: {
                         Text(verbatim: "Developer")
                     } footer: {
