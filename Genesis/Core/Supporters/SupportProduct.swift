@@ -66,6 +66,16 @@ enum SupporterLevel: String, Codable, Comparable, Sendable {
         return level
     }
 
+    /// Every seal the purchases give: a Founder who also tipped holds both.
+    static func held(productIDs: some Sequence<String>) -> Set<SupporterLevel> {
+        var held: Set<SupporterLevel> = []
+        for id in productIDs {
+            guard let product = SupportProduct(rawValue: id) else { continue }
+            held.insert(product == .founder ? .founder : .supporter)
+        }
+        return held
+    }
+
     /// The higher of two seals (this Apple Account's and the account's).
     static func best(_ first: SupporterLevel?, _ second: SupporterLevel?) -> SupporterLevel? {
         switch (first, second) {
@@ -87,6 +97,36 @@ enum SupporterLevel: String, Codable, Comparable, Sendable {
         switch self {
         case .founder: "FounderSeal"
         case .supporter: "SupporterSeal"
+        }
+    }
+}
+
+/// Which seals a supporter shows when they hold both (a Founder who also
+/// tipped): the gold, the copper, or both, gold first. Until they choose,
+/// both show. Kept on the device and, signed in, on the account
+/// (supporters.shown_seal), so their groups see the same.
+enum SealChoice: String, CaseIterable, Identifiable, Sendable {
+    case founder, supporter, both
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .founder: String(localized: "Gold")
+        case .supporter: String(localized: "Copper")
+        case .both: String(localized: "Both")
+        }
+    }
+
+    /// The seals shown, gold first: the choice among those held, or every
+    /// seal held until one is chosen.
+    static func seals(held: Set<SupporterLevel>, choice: SealChoice?) -> [SupporterLevel] {
+        let ordered = [SupporterLevel.founder, .supporter].filter(held.contains)
+        guard ordered.count > 1 else { return ordered }
+        switch choice {
+        case .founder: return [.founder]
+        case .supporter: return [.supporter]
+        case .both, nil: return ordered
         }
     }
 }

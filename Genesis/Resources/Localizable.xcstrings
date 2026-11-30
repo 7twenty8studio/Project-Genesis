@@ -5084,6 +5084,22 @@
         }
       }
     },
+    "Both": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambos"
+          }
+        }
+      }
+    },
     "Both are off until you turn them on. Your seal shows beside your name in your groups' member lists, and the Thank You list shows only the name you type here.": {
       "localizations": {
         "es": {
@@ -7110,6 +7126,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copiado"
+          }
+        }
+      }
+    },
+    "Copper": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobre"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobre"
           }
         }
       }
@@ -10457,6 +10489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fundador"
+          }
+        }
+      }
+    },
+    "Founder and Supporter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundador y Colaborador"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fundador e Apoiador"
           }
         }
       }
@@ -24929,6 +24977,22 @@
         }
       }
     },
+    "Seal to Show": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sello que se muestra"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selo exibido"
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "es": {
@@ -36775,6 +36839,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você tem o Versely Premium"
+          }
+        }
+      }
+    },
+    "You hold both seals. Choose the one shown beside your name, or show both.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienes los dos sellos. Elige el que se muestra junto a tu nombre, o muestra los dos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você tem os dois selos. Escolha o que aparece ao lado do seu nome, ou mostre os dois."
           }
         }
       }

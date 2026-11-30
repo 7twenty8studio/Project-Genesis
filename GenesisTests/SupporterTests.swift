@@ -112,6 +112,53 @@ struct SupporterTests {
         #expect(loaded)
     }
 
+    @Test func aFounderWhoTippedHoldsBothSeals() {
+        let both = SupporterLevel.held(productIDs: [SupportProduct.founder.rawValue, SupportProduct.tipSmall.rawValue, "other"])
+        let tips = SupporterLevel.held(productIDs: [SupportProduct.tipSmall.rawValue, SupportProduct.tipLarge.rawValue])
+        let none = SupporterLevel.held(productIDs: [String]())
+        #expect(both == [.founder, .supporter])
+        #expect(tips == [.supporter])
+        #expect(none.isEmpty)
+    }
+
+    /// Both seals show until one is chosen, gold first; a choice only
+    /// matters with both held, and never shows a seal not held.
+    @Test func theChosenSealShows() {
+        let both: Set<SupporterLevel> = [.founder, .supporter]
+        let unchosen = SealChoice.seals(held: both, choice: nil)
+        let gold = SealChoice.seals(held: both, choice: .founder)
+        let copper = SealChoice.seals(held: both, choice: .supporter)
+        let all = SealChoice.seals(held: both, choice: .both)
+        let onlyGold = SealChoice.seals(held: [.founder], choice: .supporter)
+        let onlyCopper = SealChoice.seals(held: [.supporter], choice: .founder)
+        let nothing = SealChoice.seals(held: [], choice: .both)
+        #expect(unchosen == [.founder, .supporter])
+        #expect(gold == [.founder])
+        #expect(copper == [.supporter])
+        #expect(all == [.founder, .supporter])
+        #expect(onlyGold == [.founder])
+        #expect(onlyCopper == [.supporter])
+        #expect(nothing.isEmpty)
+    }
+
+    @Test func choosingASealIsRemembered() async throws {
+        let defaults = UserDefaults(suiteName: "SupporterTests-\(UUID())")!
+        let supporters = SupporterService(backend: nil, defaults: defaults, overridden: true, override: .founder, overrideAlsoTipped: true)
+        let canChoose = supporters.canChooseSeal
+        let before = supporters.shownSeals
+        #expect(canChoose)
+        #expect(before == [.founder, .supporter])
+        try await supporters.chooseSeal(.supporter)
+        let after = supporters.shownSeals
+        #expect(after == [.supporter])
+        let again = SupporterService(backend: nil, defaults: defaults, overridden: true, override: .founder, overrideAlsoTipped: true)
+        let remembered = again.shownSeals
+        #expect(remembered == [.supporter])
+        let founderOnly = SupporterService(backend: nil, defaults: UserDefaults(suiteName: "SupporterTests-\(UUID())")!, overridden: true, override: .founder)
+        let single = founderOnly.canChooseSeal
+        #expect(!single)
+    }
+
     @Test func leatherBoundIsALightPage() {
         let dark = ReaderTheme.leather.isDark
         let sceneDark = ThemeScene.leather.isDark

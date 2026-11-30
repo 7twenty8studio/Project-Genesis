@@ -141,7 +141,8 @@ struct GenesisApp: App {
         let supporters = SupporterService(
             backend: supporterBackend,
             overridden: testing.isEnabled,
-            override: testing.supporterLevel
+            override: testing.supporterLevel,
+            overrideAlsoTipped: testing.supporterAlsoTipped
         )
         supporters.accountID = { [weak auth] in auth?.user?.id }
         supporters.accessToken = { [weak auth] in

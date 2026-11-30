@@ -33,6 +33,11 @@ final class SupporterService {
     private(set) var isPurchasing = false
     /// The signed-in supporter's choices (both off until they turn them on).
     private(set) var choices = SupporterChoices()
+    /// Every seal this Apple Account's purchases give, and the account's.
+    private(set) var storeHeld: Set<SupporterLevel> = []
+    private(set) var accountHeld: Set<SupporterLevel> = []
+    /// Which seals to show when both are held (nil: not chosen, both show).
+    private(set) var sealChoice: SealChoice?
 
     var level: SupporterLevel? {
         if isOverridden { return override }
@@ -40,6 +45,20 @@ final class SupporterService {
     }
 
     var isFounder: Bool { level == .founder }
+
+    /// Every seal held: a Founder who also tipped holds gold and copper.
+    var held: Set<SupporterLevel> {
+        if isOverridden { return overrideHeld }
+        var held = storeHeld.union(accountHeld)
+        if let level { held.insert(level) }
+        return held
+    }
+
+    /// The seals shown beside the person's name, gold first.
+    var shownSeals: [SupporterLevel] { SealChoice.seals(held: held, choice: sealChoice) }
+
+    /// Both seals are held, so the person picks which to show.
+    var canChooseSeal: Bool { held.count > 1 }
 
     /// Told whenever the seal may have changed (GenesisApp tells
     /// EntitlementService whether Leather Bound is unlocked).
@@ -51,6 +70,7 @@ final class SupporterService {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let override: SupporterLevel?
     @ObservationIgnored private let isOverridden: Bool
+    @ObservationIgnored private let overrideHeld: Set<SupporterLevel>
     @ObservationIgnored private var updates: Task<Void, Never>?
     @ObservationIgnored private var signedTransactions: [String] = []
     @ObservationIgnored private var transactionIDs: [String] = []
@@ -60,19 +80,29 @@ final class SupporterService {
     private static let accountKey = "supporter.accountLevel"
     private static let accountOwnerKey = "supporter.accountLevel.owner"
     private static let syncKey = "supporter.serverSync"
+    private static let storeHeldKey = "supporter.storeHeld"
+    private static let accountHeldKey = "supporter.accountHeld"
+    private static let sealChoiceKey = "supporter.sealChoice"
     /// The account's seal is asked again after this long (or on sign-in, a purchase).
     private static let accountInterval: TimeInterval = 6 * 60 * 60
 
     /// - Parameters:
     ///   - overridden: UI tests: the seal is `override` (nil for none) and
     ///     StoreKit and the server are never asked.
-    init(backend: (any SupporterBackend)?, defaults: UserDefaults = .standard, overridden: Bool = false, override: SupporterLevel? = nil) {
+    ///   - overrideAlsoTipped: UI tests: a Founder who also tipped (both seals).
+    init(backend: (any SupporterBackend)?, defaults: UserDefaults = .standard, overridden: Bool = false, override: SupporterLevel? = nil, overrideAlsoTipped: Bool = false) {
         self.backend = backend
         self.defaults = defaults
         self.isOverridden = overridden
         self.override = override
+        var overrideHeld: Set<SupporterLevel> = override.map { [$0] } ?? []
+        if overrideAlsoTipped, override != nil { overrideHeld.insert(.supporter) }
+        self.overrideHeld = overrideHeld
         storeLevel = defaults.string(forKey: Self.storeKey).flatMap(SupporterLevel.init(rawValue:))
         accountLevel = defaults.string(forKey: Self.accountKey).flatMap(SupporterLevel.init(rawValue:))
+        storeHeld = Self.readHeld(defaults.string(forKey: Self.storeHeldKey))
+        accountHeld = Self.readHeld(defaults.string(forKey: Self.accountHeldKey))
+        sealChoice = defaults.string(forKey: Self.sealChoiceKey).flatMap(SealChoice.init(rawValue:))
         if overridden {
             hasLoaded = true
             if override != nil { choices.supporterSince = .now }
@@ -183,6 +213,8 @@ final class SupporterService {
         }
         storeLevel = SupporterLevel.from(productIDs: ids)
         defaults.set(storeLevel?.rawValue, forKey: Self.storeKey)
+        storeHeld = SupporterLevel.held(productIDs: ids)
+        defaults.set(Self.writeHeld(storeHeld), forKey: Self.storeHeldKey)
         // The pass first, then the newest tips: the server takes 50 at most.
         signedTransactions = Array((founder + tips.sorted { $0.date > $1.date }.map { $0.jws }).prefix(50))
         transactionIDs = transactions
@@ -228,9 +260,49 @@ final class SupporterService {
         } catch {
             // Offline, or the migration isn't there yet: keep what we knew.
         }
+        if let seals = try? await backend.heldSeals(accessToken: token) {
+            setAccountHeld(seals.held)
+            // The account's choice wins, so every device and group agrees.
+            if let choice = seals.choice { setSealChoiceLocally(choice) }
+        }
+    }
+
+    /// Chooses which seals show when both are held: on this device at once,
+    /// and on the account (for its groups) when signed in. Throws with a
+    /// message to show when the account couldn't be told.
+    func chooseSeal(_ choice: SealChoice) async throws {
+        setSealChoiceLocally(choice)
+        guard !isOverridden, accountID() != nil, let backend, let token = await accessToken() else { return }
+        do {
+            try await backend.setSealChoice(choice, accessToken: token)
+        } catch {
+            throw SupporterError.couldNotSave
+        }
+    }
+
+    private func setSealChoiceLocally(_ choice: SealChoice) {
+        sealChoice = choice
+        defaults.set(choice.rawValue, forKey: Self.sealChoiceKey)
+    }
+
+    private func setAccountHeld(_ held: Set<SupporterLevel>) {
+        accountHeld = held
+        defaults.set(Self.writeHeld(held), forKey: Self.accountHeldKey)
+    }
+
+    private static func readHeld(_ text: String?) -> Set<SupporterLevel> {
+        Set((text ?? "").split(separator: ",").compactMap { SupporterLevel(rawValue: String($0)) })
+    }
+
+    private static func writeHeld(_ held: Set<SupporterLevel>) -> String {
+        held.map(\.rawValue).sorted().joined(separator: ",")
     }
 
     private func setAccountLevel(_ level: SupporterLevel?, for account: UUID?) {
+        if account == nil || defaults.string(forKey: Self.accountOwnerKey) != account?.uuidString {
+            // Signed out, or another account: not the last one's seals.
+            setAccountHeld([])
+        }
         accountLevel = level
         defaults.set(level?.rawValue, forKey: Self.accountKey)
         defaults.set(account?.uuidString, forKey: Self.accountOwnerKey)
@@ -260,11 +332,12 @@ final class SupporterService {
         choices.thankYouName = thankYouName
     }
 
-    /// The seals a group's members chose to show there (empty offline).
-    func seals(in group: UUID) async -> [UUID: SupporterLevel] {
+    /// The seals a group's members chose to show there, gold first (empty
+    /// offline).
+    func seals(in group: UUID) async -> [UUID: [SupporterLevel]] {
         if isOverridden {
-            guard let level, choices.showInGroups, let me = accountID() else { return [:] }
-            return [me: level]
+            guard !shownSeals.isEmpty, choices.showInGroups, let me = accountID() else { return [:] }
+            return [me: shownSeals]
         }
         guard let backend, let token = await accessToken() else { return [:] }
         return (try? await backend.seals(in: group, accessToken: token)) ?? [:]

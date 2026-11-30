@@ -1055,7 +1055,14 @@ shares; README.md has the architecture.
 - Seals (`SupporterLevel`, `SupporterSeal`): gold Founder, copper Supporter
   (any tip); no numbering. Pictures from the owner-approved Runway art in
   Tools/Supporters/Originals, built by make_supporter_art.py (also the
-  Founders' app icon, `AppIconChoice.founders`).
+  Founders' app icon, `AppIconChoice.founders`). A Founder who also
+  tipped holds both (`SupporterService.held`) and picks Gold, Copper or
+  Both in Support Versely › Seal to Show (`SealChoice`, `SealChoiceSection`;
+  both show, gold first, until chosen), kept on the device and as
+  supporters.shown_seal (migration 20261203000000, `set_supporter_seal`,
+  `my_supporter_seals`); `group_member_seals` gives one row per seal shown.
+  Server tests: supabase/tests/supporters/run.sh. Android: with its
+  purchases, later.
 - `SupporterService` (environment): the higher of this Apple Account's
   purchases (`Transaction.all`; Info key SKIncludeConsumableInAppPurchaseHistory
   so tips restore) and the signed-in account's (`my_supporter()`), cached;

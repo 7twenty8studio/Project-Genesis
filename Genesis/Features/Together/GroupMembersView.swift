@@ -18,7 +18,7 @@ struct GroupMembersView: View {
     @State private var newOwner: GroupMember?
     @State private var confirmingStepDown = false
     /// Seals of members who chose to show theirs here (VRS-26).
-    @State private var seals: [UUID: SupporterLevel] = [:]
+    @State private var seals: [UUID: [SupporterLevel]] = [:]
     @Environment(SupporterService.self) private var supporters
 
     /// The signed-in person's own row, while they're one of the church's preachers.
@@ -32,7 +32,7 @@ struct GroupMembersView: View {
                 inviteSection
                 Section {
                     ForEach(model.members) { member in
-                        GroupMemberRow(model: model, member: member, seal: seals[member.userID], removing: $removing, banning: $banning, newOwner: $newOwner)
+                        GroupMemberRow(model: model, member: member, seals: seals[member.userID] ?? [], removing: $removing, banning: $banning, newOwner: $newOwner)
                     }
                 } header: {
                     Text("Members")
@@ -139,8 +139,9 @@ struct GroupMembersView: View {
 private struct GroupMemberRow: View {
     let model: GroupDetailModel
     let member: GroupMember
-    /// Their supporter's seal, when they chose to show it in their groups.
-    let seal: SupporterLevel?
+    /// Their supporter's seals (gold first), when they chose to show them
+    /// in their groups.
+    let seals: [SupporterLevel]
     @Binding var removing: GroupMember?
     @Binding var banning: GroupMember?
     @Binding var newOwner: GroupMember?
@@ -162,8 +163,8 @@ private struct GroupMemberRow: View {
                 HStack(spacing: 6) {
                     Text(isMe ? String(localized: "\(member.displayName) (you)") : member.displayName)
                         .foregroundStyle(palette.text)
-                    if let seal {
-                        SupporterSeal(level: seal, size: 18)
+                    if !seals.isEmpty {
+                        SupporterSeals(levels: seals, size: 18)
                     }
                 }
                 details
