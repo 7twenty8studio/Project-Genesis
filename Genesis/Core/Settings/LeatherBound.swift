@@ -191,9 +191,7 @@ enum LeatherBound {
             let pageRight = max(0, size.width - foreEdge)
             let slices = strip(lead: 0.10...0.30, flex: 0.30...0.62, tail: 0.62...1.0, x: 0, width: pageRight + (1 - page.right) * unit, unit: unit)
             let picture = Picture(art: art, y: span.lowerBound - page.top * height, height: height, slices: slices)
-            // A point in from the page's top and foot, so a curl never
-            // lifts the edge of the leather or the pages under it.
-            let paper = CGRect(x: 0, y: span.lowerBound + 1, width: pageRight, height: max(0, span.upperBound - span.lowerBound - 2))
+            let paper = CGRect(x: 0, y: span.lowerBound, width: pageRight, height: span.upperBound - span.lowerBound)
             return Book(area: size, safeTop: safeTop, safeBottom: safeBottom, openBook: false, picture: picture, paper: paper,
                         headTop: nil, footLimit: nil, outerRoom: 0, gutterRoom: 0)
         }
@@ -215,20 +213,16 @@ enum LeatherBound {
             }
         }
         let picture = Picture(art: art, y: span.lowerBound - page.top * height, height: height, slices: slices)
-        // The pages of text are the cream inside the printed rules, so a
-        // curl lifts only plain paper: the rules, the page edges and the
-        // gilt stay on the book. Both sides as far in (the right mirrors
-        // the left).
-        let side = ((picture.x(of: wideOuterRule) ?? picture.x(of: page.left) ?? 0) + 3).rounded(.up)
-        let top = (picture.y + height * wideHeadRuleBottom + 3).rounded(.up)
-        let bottom = max(top + 1, (picture.y + height * wideFootRuleTop - 3).rounded(.down))
-        let paper = CGRect(x: side, y: top, width: max(0, size.width - side * 2), height: bottom - top)
+        // Both sides as far in (the right side mirrors the left).
+        let side = (picture.x(of: page.left) ?? 0).rounded(.up)
+        let paper = CGRect(x: side, y: span.lowerBound, width: size.width - side * 2, height: span.upperBound - span.lowerBound)
+        let rule = picture.x(of: wideOuterRule) ?? side
         let gutter = picture.x(of: wideGutterShade) ?? half
         return Book(
             area: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook, picture: picture, paper: paper,
-            headTop: top + ruleGap,
-            footLimit: bottom - ruleGap,
-            outerRoom: foreEdgeGap,
+            headTop: (picture.y + height * wideHeadRuleBottom + ruleGap).rounded(.up),
+            footLimit: (picture.y + height * wideFootRuleTop - ruleGap).rounded(.down),
+            outerRoom: (rule - side + foreEdgeGap).rounded(.up),
             gutterRoom: openBook ? (half - gutter + foreEdgeGap).rounded(.up) : 0
         )
     }

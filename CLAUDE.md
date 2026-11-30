@@ -1074,8 +1074,7 @@ shares; README.md has the architecture.
   the gilt fore-edge on the right, a wide one the gilt on both sides, as
   the open book while two pages of text show, else one page (the left
   page and its mirror, no gutter). Pages of text live only on the cream
-  page (`Book.paper`, inside the open book's printed rules so a curl never
-  carries the rules, page edges or gilt; `ReaderLayout.insideBook`; the page and scroll views
+  page (`Book.paper`, `ReaderLayout.insideBook`; the page and scroll views
   padded to it), so a curl lifts only the page (its still cropped to the
   paper, `setSceneStill(window:area:)`), a slide moves the words inside
   the book (clear pages, like the other scenes) and scrolling never
