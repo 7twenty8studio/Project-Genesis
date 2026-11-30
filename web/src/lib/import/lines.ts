@@ -35,16 +35,23 @@ export interface ImportOptions {
 export const LIST_MARKER = /^\s*(?:[-*•–·▪◦●○■□►▸➢✓]|\(?\d{1,3}[.)]|[a-z][.)])[\u200B\uFEFF]*\s+/;
 const NUMBER_MARKER = /^\s*\(?\d{1,3}[.)]\s+/;
 
-/** Lines from pasted plain text or Markdown: blank lines end paragraphs; "#", "-", "1.", ">" mark headings, lists and quotes. */
+/**
+ * Lines from pasted plain text or Markdown: blank lines end paragraphs; "#", "-", "1.", ">" mark headings, lists and quotes.
+ * Text copied from an AI chat or a web page as plain text often has no blank lines at all, one line per paragraph or
+ * heading (`soft`): then every line is its own paragraph, and a short line that reads as a title (no closing
+ * punctuation, starts with a capital, not a reference, something after it) becomes a heading. Words never change.
+ */
 export function linesFromText(text: string): Line[] {
   const out: Line[] = [];
   let paragraph: string[] = [];
   let inQuote = false;
+  const rows = text.replace(/\r\n?/g, "\n").split("\n");
+  const soft = rows.filter((row) => row.trim() !== "").length > 1 && text.trim().split(/\n[ \t]*\n/).length === 1;
   const flush = () => {
     if (paragraph.length) out.push({ text: paragraph.join("\n"), style: "p" });
     paragraph = [];
   };
-  for (const rawLine of text.replace(/\r\n?/g, "\n").split("\n")) {
+  for (const [index, rawLine] of rows.entries()) {
     const line = rawLine.replace(/\s+$/, "");
     if (line.trim() === "") {
       flush();
@@ -73,10 +80,23 @@ export function linesFromText(text: string): Line[] {
       out.push({ text: line.replace(LIST_MARKER, ""), style: NUMBER_MARKER.test(line) ? "number" : "bullet" });
       continue;
     }
+    if (soft) {
+      const more = rows.slice(index + 1).some((row) => row.trim() !== "");
+      out.push({ text: line.trim(), style: more && readsAsTitle(line.trim()) ? "h2" : "p" });
+      continue;
+    }
     paragraph.push(line.trim());
   }
   flush();
   return out;
+}
+
+/** A short line that names a section: "Principais Pontos Abordados", "Versículos Bíblicos Utilizados". */
+function readsAsTitle(line: string): boolean {
+  if ([...line].length > 80 || line.split(/\s+/).length > 12) return false;
+  if (!/^\p{Lu}/u.test(line)) return false;
+  if (/[.,;:!?…"”»)\]'’-]$/.test(line)) return false;
+  return !REFERENCE_START.test(line);
 }
 
 const QUOTED = /^[“"«„‘']([\s\S]*)[”"»“’']$/;
@@ -243,9 +263,14 @@ export function blocksFromLines(lines: Line[], options: ImportOptions): DraftBlo
           scripture(ref);
           break;
         }
-        // Lines pasted without blank lines between them arrive as one paragraph: "Ref – note" lines still become Scripture.
+        // Lines pasted without blank lines between them arrive as one paragraph: "Ref – note" and reference lines still become Scripture.
+        const withNote = referenceWithNote(text, options);
+        if (withNote) {
+          noted(withNote);
+          break;
+        }
         const rows = text.split("\n");
-        if (!rows.some((row) => referenceWithNote(row, options))) {
+        if (rows.length < 2 || !rows.some((row) => referenceWithNote(row, options) || scriptureLine(row, options))) {
           blocks.push({ id: newBlockID(), kind: "paragraph", text: text.trim() });
           break;
         }
