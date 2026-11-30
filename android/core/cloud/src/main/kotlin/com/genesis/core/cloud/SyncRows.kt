@@ -35,6 +35,22 @@ data class RemoteHighlight(
     @SerialName("server_updated_at") val serverUpdatedAt: String? = null,
 )
 
+/** Some words of a verse in one Bible (word_highlights): positions only, never the words. */
+@Serializable
+data class RemoteWordHighlight(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    val verse: Int,
+    val translation: String,
+    @SerialName("first_word") val firstWord: Int,
+    @SerialName("last_word") val lastWord: Int,
+    val color: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
+    @SerialName("deleted_at") val deletedAt: String? = null,
+    @SerialName("server_updated_at") val serverUpdatedAt: String? = null,
+)
+
 @Serializable
 data class RemoteBookmark(
     val id: String,
@@ -212,6 +228,7 @@ data class RemoteAttachment(
 
 object SyncTable {
     const val HIGHLIGHTS = "highlights"
+    const val WORD_HIGHLIGHTS = "word_highlights"
     const val BOOKMARKS = "bookmarks"
     const val NOTES = "notes"
     const val READING_PLANS = "reading_plans"

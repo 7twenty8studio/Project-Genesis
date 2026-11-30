@@ -7,6 +7,8 @@ import androidx.sqlite.execSQL
 import com.genesis.core.domain.bible.VerseId
 import com.genesis.core.domain.study.Bookmarks
 import com.genesis.core.domain.study.HighlightColor
+import com.genesis.core.domain.study.WordMarks
+import com.genesis.core.domain.study.WordRange
 import com.genesis.core.domain.study.Note
 import com.genesis.core.domain.study.NoteAnchor
 import com.genesis.core.domain.study.NoteKind
@@ -251,6 +253,27 @@ class UserDatabase private constructor(private val connection: SQLiteConnection)
             connection.execSQL("ALTER TABLE notes ADD COLUMN iphone_page INTEGER NOT NULL DEFAULT 0")
             connection.execSQL("PRAGMA user_version = 10")
         }
+        if (version < 11) {
+            // Highlights on part of a verse (VRS-20), as word_highlights on the
+            // server: word positions in one verse of one Bible, never the words.
+            connection.execSQL(
+                """
+                CREATE TABLE word_highlights (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    verse INTEGER NOT NULL,
+                    translation TEXT NOT NULL,
+                    first_word INTEGER NOT NULL,
+                    last_word INTEGER NOT NULL,
+                    color TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    deleted_at INTEGER
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL("CREATE INDEX word_highlights_verse ON word_highlights (translation, verse)")
+            connection.execSQL("PRAGMA user_version = 11")
+        }
     }
 
     private val _localEdits = MutableStateFlow(0L)
@@ -261,6 +284,7 @@ class UserDatabase private constructor(private val connection: SQLiteConnection)
     private fun edited() = _localEdits.update { it + 1 }
 
     val highlights = HighlightStore()
+    val wordHighlights = WordHighlightStore()
     val bookmarks = BookmarkStore()
     val notes = NoteStore()
     val plans = PlanStore()
@@ -1040,6 +1064,87 @@ class UserDatabase private constructor(private val connection: SQLiteConnection)
     }
 
     /**
+     * Highlights on some words of a verse in one Bible (WordHighlight on
+     * iOS). The live ones are kept in memory for the reader.
+     */
+    inner class WordHighlightStore {
+        private val _all = MutableStateFlow(load())
+        val all: StateFlow<List<WordHighlightRecord>> = _all.asStateFlow()
+
+        internal fun reload() {
+            _all.value = load()
+        }
+
+        private fun load(): List<WordHighlightRecord> = synchronized(lock) {
+            buildList {
+                connection.prepare("SELECT id, verse, translation, first_word, last_word, color, created_at, updated_at, deleted_at FROM word_highlights WHERE deleted_at IS NULL").use { s ->
+                    while (s.step()) add(s.wordHighlight())
+                }
+            }
+        }
+
+        /**
+         * Paints [color] over some words of a verse (null erases them):
+         * marks already there are trimmed, split or joined (WordMarks);
+         * rows that no longer fit are soft-deleted, unchanged ones kept.
+         */
+        fun paint(verse: VerseId, translation: String, range: WordRange, color: HighlightColor?, now: Long = System.currentTimeMillis()) {
+            synchronized(lock) {
+                val existing = _all.value.filter { it.verse == verse.rawValue && it.translation == translation }
+                val wanted = WordMarks.applying(color, range, WordMarks.joined(existing.map { it.mark })).toMutableList()
+                transaction {
+                    for (row in existing) {
+                        if (!wanted.remove(row.mark)) softDelete(row.id, now)
+                    }
+                    for (mark in wanted) {
+                        connection.prepare(
+                            "INSERT INTO word_highlights (id, verse, translation, first_word, last_word, color, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+                        ).use {
+                            it.bindText(1, UUID.randomUUID().toString())
+                            it.bindLong(2, verse.rawValue.toLong())
+                            it.bindText(3, translation)
+                            it.bindLong(4, mark.range.first.toLong())
+                            it.bindLong(5, mark.range.last.toLong())
+                            it.bindText(6, mark.color.id)
+                            it.bindLong(7, now)
+                            it.bindLong(8, now)
+                            it.step()
+                        }
+                    }
+                }
+                reload()
+                edited()
+            }
+        }
+
+        /** Removes every word highlight of these verses in one Bible (the eraser on whole verses). */
+        fun remove(verses: Collection<VerseId>, translation: String, now: Long = System.currentTimeMillis()) {
+            synchronized(lock) {
+                val raws = verses.map { it.rawValue }.toSet()
+                val doomed = _all.value.filter { it.verse in raws && it.translation == translation }
+                if (doomed.isEmpty()) return
+                transaction { for (row in doomed) softDelete(row.id, now) }
+                reload()
+                edited()
+            }
+        }
+
+        private fun softDelete(id: String, now: Long) {
+            connection.prepare("UPDATE word_highlights SET deleted_at = ?, updated_at = ? WHERE id = ?").use {
+                it.bindLong(1, now)
+                it.bindLong(2, now)
+                it.bindText(3, id)
+                it.step()
+            }
+        }
+    }
+
+    private fun androidx.sqlite.SQLiteStatement.wordHighlight() = WordHighlightRecord(
+        id = getText(0), verse = getLong(1).toInt(), translation = getText(2), firstWord = getLong(3).toInt(), lastWord = getLong(4).toInt(),
+        color = getText(5), createdAt = getLong(6), updatedAt = getLong(7), deletedAt = if (isNull(8)) null else getLong(8),
+    )
+
+    /**
      * What sync reads and writes, as SyncService does with SwiftData on iOS:
      * rows edited since a time (deleted ones too, so the deletion travels),
      * pulled rows merged by the newest edit, and server rows to mark deleted.
@@ -1053,6 +1158,48 @@ class UserDatabase private constructor(private val connection: SQLiteConnection)
                     while (s.step()) add(HighlightRecord(s.getText(0), s.getLong(1).toInt(), s.getText(2), s.getLong(3), s.getLong(4), s.longOrNull(5)))
                 }
             }
+        }
+
+        fun wordHighlightsChanged(since: Long): List<WordHighlightRecord> = synchronized(lock) {
+            buildList {
+                connection.prepare("SELECT id, verse, translation, first_word, last_word, color, created_at, updated_at, deleted_at FROM word_highlights WHERE updated_at > ?").use { s ->
+                    s.bindLong(1, since)
+                    while (s.step()) add(s.wordHighlight())
+                }
+            }
+        }
+
+        /** Pulled word highlights, newest edit winning. Separate rows (positions only); the next paint over them tidies any overlap. */
+        fun applyWordHighlights(rows: List<WordHighlightRecord>) = synchronized(lock) {
+            if (rows.isEmpty()) return@synchronized
+            transaction {
+                for (row in rows) {
+                    when (SyncMerge.decide(row.updatedAt, row.deletedAt != null, updatedAt("word_highlights", row.id))) {
+                        SyncMerge.Decision.KEEP_LOCAL -> Unit
+                        SyncMerge.Decision.DELETE_LOCAL -> markDeleted("word_highlights", row.id, row.deletedAt ?: row.updatedAt, row.updatedAt)
+                        SyncMerge.Decision.APPLY_REMOTE -> connection.prepare(
+                            """
+                            INSERT INTO word_highlights (id, verse, translation, first_word, last_word, color, created_at, updated_at, deleted_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                            ON CONFLICT(id) DO UPDATE SET verse = excluded.verse, translation = excluded.translation,
+                                first_word = excluded.first_word, last_word = excluded.last_word, color = excluded.color,
+                                created_at = excluded.created_at, updated_at = excluded.updated_at, deleted_at = NULL
+                            """.trimIndent(),
+                        ).use {
+                            it.bindText(1, row.id)
+                            it.bindLong(2, row.verse.toLong())
+                            it.bindText(3, row.translation)
+                            it.bindLong(4, minOf(row.firstWord, row.lastWord).toLong())
+                            it.bindLong(5, maxOf(row.firstWord, row.lastWord).toLong())
+                            it.bindText(6, row.color)
+                            it.bindLong(7, row.createdAt)
+                            it.bindLong(8, row.updatedAt)
+                            it.step()
+                        }
+                    }
+                }
+            }
+            wordHighlights.reload()
         }
 
         fun bookmarksChanged(since: Long): List<BookmarkRecord> = synchronized(lock) {
@@ -1378,10 +1525,11 @@ class UserDatabase private constructor(private val connection: SQLiteConnection)
 
         fun eraseAll() = synchronized(lock) {
             transaction {
-                for (table in listOf("highlights", "bookmarks", "notes", "reading_plans", "prayers", "memory_verses", "sermons", "attachments", "pending_deletions")) connection.execSQL("DELETE FROM $table")
+                for (table in listOf("highlights", "word_highlights", "bookmarks", "notes", "reading_plans", "prayers", "memory_verses", "sermons", "attachments", "pending_deletions")) connection.execSQL("DELETE FROM $table")
             }
             attachments.reload()
             highlights.reload()
+            wordHighlights.reload()
             bookmarks.reload()
             notes.reload()
             plans.reload()

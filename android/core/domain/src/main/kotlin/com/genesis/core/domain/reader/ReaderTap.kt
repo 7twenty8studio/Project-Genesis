@@ -11,6 +11,8 @@ import com.genesis.core.domain.bible.VerseId
  * - a tap on a verse selects it;
  * - a tap anywhere else (the running head, the page number, blank space)
  *   shows or hides the reader controls.
+ * A long press selects a word instead (VRS-20); while words are selected a
+ * tap anywhere, the edges too, ends that selection.
  */
 object ReaderTap {
     sealed interface Action {
@@ -32,7 +34,10 @@ object ReaderTap {
         isSelecting: Boolean,
         turnsPages: Boolean,
         leftHanded: Boolean = false,
+        /** Words are selected (a long press): the page holds still and a tap just ends the selection. */
+        isSelectingWords: Boolean = false,
     ): Action {
+        if (isSelectingWords) return Action.ClearSelection
         if (turnsPages && pageWidth > 0f) {
             if (x < edgeWidth(leftMargin, pageWidth)) return Action.TurnPage(forward = leftHanded)
             if (x > pageWidth - edgeWidth(rightMargin, pageWidth)) return Action.TurnPage(forward = !leftHanded)

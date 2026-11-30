@@ -87,6 +87,13 @@ object WhatsNewCatalog {
             ),
             flag = FeatureFlags.CHURCH_SERMONS, feature = OptionalFeature.CHURCH_SERMONS,
         ),
+        WhatsNewAnnouncement(
+            "highlight-words", R.string.wn_words_title,
+            listOf(
+                WhatsNewItem("☝", R.string.wn_words_hold, R.string.wn_words_hold_detail),
+                WhatsNewItem("🖍", R.string.wn_words_color, R.string.wn_words_color_detail),
+            ),
+        ),
     )
 }
 

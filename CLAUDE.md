@@ -1159,8 +1159,24 @@ shares; README.md has the architecture.
   fixed line height (min = max = body line height × spacing); the raised
   letter's room goes before the first paragraph
   (`ChapterTextBuilder.openingParagraph`, `LargeInitialMetrics`).
+- Word highlights (VRS-20, free): a long press selects the word under the
+  finger (`ReaderTextView`: dragging on, or either handle afterwards, takes
+  in more words, across verses of one chapter; `WordSelection`, drawn over
+  the text without rebuilding it); `selection` then holds those verses so
+  every verse action works, and the colors and eraser paint just the words.
+  Stored as word positions, never text: `WordHighlight` (verse, the Bible it
+  was made in, first/last word; one record per verse; shown only in that
+  Bible, while whole-verse highlights follow the reader), synced as
+  `word_highlights` (migration 20261130000000, ran 30 November 2026,
+  `WordHighlight.syncs`, own push cursor). Words are runs between Unicode
+  White_Space, punctuation kept (`VerseWords`); painting trims, splits and
+  joins marks (`WordMarks`); both shared with Android through
+  fixtures/word_highlights.json. Drawn by `ChapterTextBuilder` as their
+  own `.backgroundColor` run over the verse's highlight (footnote markers
+  moved past, `shifted`). While words are selected the pages hold still
+  (no swipe, curl, edge tap or chapter swipe); a tap ends the selection.
 - Reader taps (`ReaderTap`, pure, Swift Testing): a tap on a verse selects
-  it (long press too); in paged reading the page's very edge (margin + 10
+  it; in paged reading the page's very edge (margin + 10
   pt, 32 pt to 15% of the width) turns the page; anything else (running
   head, page number, blank space) toggles the controls. A selection
   survives page turns (edge taps, swipes, into the next chapter); the
@@ -1213,6 +1229,12 @@ shares; README.md has the architecture.
   the note editor): Versely Ink drawn directly; pen, pencil, marker,
   eraser (also a pen's eraser end or button), pressure from a stylus,
   Only Draw with a Pen. A page only in PencilKit's data shows a note.
+- Word highlights on Android (VRS-20): `WordHighlights.kt` (core:domain,
+  the shared fixture), `UserDatabase.wordHighlights`; `VerseText` takes
+  the long press and handles through `LocalWordChoosing` (words tagged
+  `WORD_TAG` by ChapterAnnotated, the selection drawn behind the text);
+  the pager and curl hold still while words are chosen. In scroll reading
+  each paragraph is its own Text, so a drag stays in its paragraph.
 - Strings: add the resource name and its English (as iOS writes it) to
   Tools/Localization/android_strings.json, its Spanish and Portuguese to
   es.json / pt.json as usual, then run

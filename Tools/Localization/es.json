@@ -2506,5 +2506,10 @@
  "Another app is playing audio. Try again in a moment.": "Otra app está reproduciendo audio. Vuelve a intentarlo en un momento.",
  "Back": "Atrás",
  "This phone has no Hebrew voice. Add one in Settings › System › Languages › Text-to-speech output.": "Este teléfono no tiene una voz en hebreo. Añade una en Ajustes › Sistema › Idiomas › Salida de texto a voz.",
- "This phone has no Greek voice. Add one in Settings › System › Languages › Text-to-speech output.": "Este teléfono no tiene una voz en griego. Añade una en Ajustes › Sistema › Idiomas › Salida de texto a voz."
+ "This phone has no Greek voice. Add one in Settings › System › Languages › Text-to-speech output.": "Este teléfono no tiene una voz en griego. Añade una en Ajustes › Sistema › Idiomas › Salida de texto a voz.",
+ "Highlight just the words you want": "Resalta solo las palabras que quieras",
+ "Press and hold a word": "Mantén pulsada una palabra",
+ "Touch and hold a word to select it, then drag the handles to take in more, even into the next verse.": "Mantén pulsada una palabra para seleccionarla y arrastra los tiradores para abarcar más, incluso hasta el versículo siguiente.",
+ "Its own color": "Su propio color",
+ "Pick a color and only those words are highlighted, on top of the verse's own highlight. A tap still selects the whole verse.": "Elige un color y solo esas palabras quedan resaltadas, sobre el resaltado del propio versículo. Un toque sigue seleccionando el versículo entero."
 }
