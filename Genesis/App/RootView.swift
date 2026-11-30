@@ -395,6 +395,8 @@ struct MainTabView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // The system's "More" list (when the tabs don't all fit) in the theme.
+        .background(MoreListTheming(palette: palette))
         // What's playing, on every tab but the reader (which has its own bar).
         .modifier(NowPlayingAccessoryModifier(isEnabled: showsPlayer, onOpen: { showsNowPlaying = true }))
         .sheet(isPresented: $showsNowPlaying) {
