@@ -85,6 +85,9 @@ struct PrayerEditorView: View {
             guard on else { return }
             Task { notificationsDenied = !(await PrayerReminders.requestAuthorization()) }
         }
+        // Kept as it's written and when Versely leaves the screen; reminders
+        // are set when the editor closes.
+        .autosaves([prayer.title, prayer.body, prayer.category.rawValue, answerNote], save: saveDraft)
         .onDisappear(perform: save)
     }
 
@@ -144,6 +147,15 @@ struct PrayerEditorView: View {
     /// A template (Premium) in place of an empty prayer, or after what's written.
     private func apply(_ template: JournalTemplate) {
         prayer.body = JournalTemplate.inserting(template.text(), into: prayer.body).text
+    }
+
+    /// Keeps what's written so far while the editor is open. Never discards
+    /// an empty prayer (closing does that).
+    private func saveDraft() {
+        guard !wasDeleted, prayer.hasContent else { return }
+        if prayer.isAnswered { prayer.answerNote = answerNote }
+        prayer.updatedAt = .now
+        StudyStore(context: modelContext).save()
     }
 
     private func save() {

@@ -1250,6 +1250,13 @@ shares; README.md has the architecture.
   as Psalm 119 does in the KJV and ASV; the reader sets the paragraph
   direction instead). Copies, shares, games and the AI keep `plainText`.
 - Swift Testing for unit tests of business logic.
+- Editors save themselves (VRS-21): notes, prayers and sermon notes use
+  `.autosaves(value) { saveDraft() }` (`EditorAutosave`, pure `EditorDraft`):
+  2 s after typing pauses and at once when the app leaves the screen,
+  stamping updatedAt so it syncs; the draft save never discards an empty
+  entry (closing does). Android: `EditorAutosave` (app/journal) with
+  core:domain's `EditorDraft`, saving on ON_STOP; the note sheet through
+  `ReaderViewModel.saveNoteDraft` (its page too). New editors do the same.
 - Motion: use `Motion` (Genesis/DesignSystem/Motion.swift) and its
   transitions (`.rise`, `.drop`, `.nextCard`): strong ease-out, under 0.3 s
   for everyday UI, exits faster than entrances, small offsets rather than

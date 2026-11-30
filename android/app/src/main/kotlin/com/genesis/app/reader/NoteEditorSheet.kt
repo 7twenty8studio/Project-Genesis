@@ -41,8 +41,9 @@ import com.genesis.core.domain.study.NoteKind
 
 /**
  * Writes a note on a passage, as NoteEditorView on iOS: the kind, a title
- * and the note itself, saved when the sheet closes (Done, a swipe down or
- * Back), with Delete asking first. The passage is named, never quoted.
+ * and the note itself, saved as it's written, when Versely leaves the screen
+ * and when the sheet closes (Done, a swipe down or Back), with Delete asking
+ * first. The passage is named, never quoted.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +56,10 @@ internal fun NoteEditorSheet(
     onPageChange: (com.genesis.core.domain.study.InkPage) -> Unit = {},
     onClose: () -> Unit,
     onDelete: () -> Unit,
+    onAutosave: () -> Unit = {},
 ) {
+    // Times aside, everything written on the note and its page.
+    com.genesis.app.journal.EditorAutosave(note.id, note.copy(createdAt = 0, updatedAt = 0) to page) { onAutosave() }
     val colors = LocalReaderColors.current
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Which page shows: the text, or the handwritten page (NotePage on iOS).

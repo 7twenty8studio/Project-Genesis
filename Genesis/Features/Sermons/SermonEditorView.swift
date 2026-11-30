@@ -67,7 +67,16 @@ struct SermonEditorView: View {
                 dismiss()
             }
         }
+        // Kept as it's written and when Versely leaves the screen (a sermon
+        // is often written while the phone goes in a pocket).
+        .autosaves(draftFields, save: saveDraft)
         .onDisappear(perform: save)
+    }
+
+    /// Everything typed in the editor, so a change schedules an autosave.
+    private var draftFields: [String] {
+        [sermon.title, sermon.body, sermon.preacher, sermon.church, sermon.series ?? "",
+         String(sermon.preachedAt.timeIntervalSinceReferenceDate)]
     }
 
     @ToolbarContentBuilder
@@ -110,6 +119,14 @@ struct SermonEditorView: View {
     private func openInReader(_ passage: PrayerPassage) {
         dismiss()
         router.read(passage.start)
+    }
+
+    /// Keeps what's written so far while the editor is open. Never discards
+    /// empty notes (closing does that).
+    private func saveDraft() {
+        guard !wasDeleted, sermon.hasContent else { return }
+        sermon.updatedAt = .now
+        StudyStore(context: modelContext).save()
     }
 
     private func save() {
