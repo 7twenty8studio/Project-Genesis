@@ -251,8 +251,8 @@ private struct SignedInView: View {
                     if let level = supporters.level {
                         LabeledContent {
                             HStack(spacing: 6) {
-                                SupporterSeal(level: level, size: 22)
-                                Text(level.title)
+                                SupporterSeals(levels: supporters.shownSeals, size: 22)
+                                Text(supporters.held.count > 1 ? String(localized: "Founder and Supporter") : level.title)
                                     .foregroundStyle(palette.secondaryText)
                             }
                         } label: {

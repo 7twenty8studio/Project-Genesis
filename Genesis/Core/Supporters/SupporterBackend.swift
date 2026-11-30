@@ -9,8 +9,13 @@ protocol SupporterBackend: Sendable {
     /// The account's seal and choices (public.my_supporter()).
     func mine(accessToken: String) async throws -> (level: SupporterLevel?, choices: SupporterChoices)
     func setChoices(showInGroups: Bool, thankYou: Bool, thankYouName: String?, accessToken: String) async throws
-    /// Seals of a group's members who chose to show theirs there.
-    func seals(in group: UUID, accessToken: String) async throws -> [UUID: SupporterLevel]
+    /// Every seal the account holds and which it chose to show
+    /// (public.my_supporter_seals()).
+    func heldSeals(accessToken: String) async throws -> (held: Set<SupporterLevel>, choice: SealChoice?)
+    /// Saves which seal the account shows (public.set_supporter_seal).
+    func setSealChoice(_ choice: SealChoice, accessToken: String) async throws
+    /// Seals of a group's members who chose to show theirs there, gold first.
+    func seals(in group: UUID, accessToken: String) async throws -> [UUID: [SupporterLevel]]
     /// The Founders' Thank You list (anyone may read it).
     func thankYou(accessToken: String?) async throws -> [FounderName]
 }
@@ -71,19 +76,44 @@ struct SupabaseSupporterBackend: SupporterBackend {
         _ = try await client.send("POST", path: "rest/v1/rpc/set_supporter_preferences", body: body, accessToken: accessToken)
     }
 
+    private struct HeldRow: Decodable {
+        let founder: Bool?
+        let supporter: Bool?
+        let shown_seal: String?
+    }
+
+    func heldSeals(accessToken: String) async throws -> (held: Set<SupporterLevel>, choice: SealChoice?) {
+        let data = try await client.send("POST", path: "rest/v1/rpc/my_supporter_seals", body: Data("{}".utf8), accessToken: accessToken)
+        guard let row = try JSONDecoder().decode([HeldRow].self, from: data).first else { return ([], nil) }
+        var held: Set<SupporterLevel> = []
+        if row.founder == true { held.insert(.founder) }
+        if row.supporter == true { held.insert(.supporter) }
+        return (held, row.shown_seal.flatMap(SealChoice.init(rawValue:)))
+    }
+
+    private struct SealChoiceBody: Encodable {
+        let p_seal: String
+    }
+
+    func setSealChoice(_ choice: SealChoice, accessToken: String) async throws {
+        let body = try JSONEncoder().encode(SealChoiceBody(p_seal: choice.rawValue))
+        _ = try await client.send("POST", path: "rest/v1/rpc/set_supporter_seal", body: body, accessToken: accessToken)
+    }
+
     private struct SealRow: Decodable {
         let user_id: UUID
         let level: String?
     }
 
-    func seals(in group: UUID, accessToken: String) async throws -> [UUID: SupporterLevel] {
+    func seals(in group: UUID, accessToken: String) async throws -> [UUID: [SupporterLevel]] {
         let body = Data(#"{"p_group":"\#(group.uuidString.lowercased())"}"#.utf8)
         let data = try await client.send("POST", path: "rest/v1/rpc/group_member_seals", body: body, accessToken: accessToken)
-        var seals: [UUID: SupporterLevel] = [:]
+        var held: [UUID: Set<SupporterLevel>] = [:]
         for row in try JSONDecoder().decode([SealRow].self, from: data) {
-            if let level = row.level.flatMap(SupporterLevel.init(rawValue:)) { seals[row.user_id] = level }
+            if let level = row.level.flatMap(SupporterLevel.init(rawValue:)) { held[row.user_id, default: []].insert(level) }
         }
-        return seals
+        // One row per seal shown (two for a member showing both): gold first.
+        return held.mapValues { SealChoice.seals(held: $0, choice: .both) }
     }
 
     private struct NameRow: Decodable {

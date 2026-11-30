@@ -68,8 +68,8 @@ struct SettingsView: View {
                             HStack {
                                 Label("Support Versely", systemImage: "heart")
                                 Spacer()
-                                if let level = supporters.level {
-                                    SupporterSeal(level: level, size: 22)
+                                if !supporters.shownSeals.isEmpty {
+                                    SupporterSeals(levels: supporters.shownSeals, size: 22)
                                 }
                             }
                         }

@@ -19,7 +19,7 @@ struct SupportVerselyView: View {
         List {
             ThemedRows {
                 Section {
-                    SupportHero(level: supporters.level, choices: supporters.choices)
+                    SupportHero(level: supporters.level, seals: supporters.shownSeals, choices: supporters.choices)
                 }
                 .listRowBackground(palette.surface)
 
@@ -46,6 +46,10 @@ struct SupportVerselyView: View {
                     Text("Any tip gives you the copper Supporter's seal. Tips are a thank-you and can be given as often as you like.")
                 }
                 .listRowBackground(palette.surface)
+
+                if supporters.canChooseSeal {
+                    SealChoiceSection()
+                }
 
                 if supporters.level != nil {
                     SupporterChoicesSection(showsAccount: $showsAccount)
@@ -119,13 +123,16 @@ struct SupportVerselyView: View {
 /// on why support helps.
 private struct SupportHero: View {
     let level: SupporterLevel?
+    /// The seals shown (both, gold first, for a Founder who tipped and
+    /// chose to show both).
+    let seals: [SupporterLevel]
     let choices: SupporterChoices
     @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(spacing: 10) {
             if let level {
-                SupporterSeal(level: level, size: 88)
+                SupporterSeals(levels: seals.isEmpty ? [level] : seals, size: seals.count > 1 ? 72 : 88)
                 Group {
                     if level == .founder {
                         Text("Thank you, Founder.")
