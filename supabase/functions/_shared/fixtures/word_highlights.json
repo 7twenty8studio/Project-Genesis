@@ -1,0 +1,434 @@
+{
+ "about": "Highlights on part of a verse (VRS-20): how words are counted and how a new color (or the eraser) changes the marks already on a verse. Shared by WordHighlightTests.swift (iOS) and WordHighlightsTest.kt (Android) so both count the same words. Words are the runs of characters between Unicode White_Space; punctuation stays with its word. Ranges count from 0 and include both ends.",
+ "words": [
+  {
+   "text": "In the beginning God created the heaven and the earth.",
+   "words": [
+    "In",
+    "the",
+    "beginning",
+    "God",
+    "created",
+    "the",
+    "heaven",
+    "and",
+    "the",
+    "earth."
+   ]
+  },
+  {
+   "text": "And God said, Let there be light: and there was light.",
+   "words": [
+    "And",
+    "God",
+    "said,",
+    "Let",
+    "there",
+    "be",
+    "light:",
+    "and",
+    "there",
+    "was",
+    "light."
+   ]
+  },
+  {
+   "text": "The LORD is my shepherd;\nI shall not want.",
+   "words": [
+    "The",
+    "LORD",
+    "is",
+    "my",
+    "shepherd;",
+    "I",
+    "shall",
+    "not",
+    "want."
+   ]
+  },
+  {
+   "text": "  Jesus wept.  Amen  ",
+   "words": [
+    "Jesus",
+    "wept.",
+    "Amen"
+   ]
+  },
+  {
+   "text": "the Lord—even you",
+   "words": [
+    "the",
+    "Lord—even",
+    "you"
+   ]
+  },
+  {
+   "text": "En el principio creó Dios los cielos y la tierra.",
+   "words": [
+    "En",
+    "el",
+    "principio",
+    "creó",
+    "Dios",
+    "los",
+    "cielos",
+    "y",
+    "la",
+    "tierra."
+   ]
+  },
+  {
+   "text": "No princípio criou Deus os céus e a terra.",
+   "words": [
+    "No",
+    "princípio",
+    "criou",
+    "Deus",
+    "os",
+    "céus",
+    "e",
+    "a",
+    "terra."
+   ]
+  },
+  {
+   "text": "",
+   "words": []
+  }
+ ],
+ "text": [
+  {
+   "text": "The LORD is my shepherd;\nI shall not want.",
+   "first": 3,
+   "last": 6,
+   "expect": "my shepherd; I shall"
+  },
+  {
+   "text": "In the beginning God created the heaven and the earth.",
+   "first": 0,
+   "last": 2,
+   "expect": "In the beginning"
+  },
+  {
+   "text": "Jesus wept.",
+   "first": 1,
+   "last": 5,
+   "expect": null
+  }
+ ],
+ "paint": [
+  {
+   "name": "first mark",
+   "existing": [],
+   "range": [
+    2,
+    4
+   ],
+   "color": "yellow",
+   "expect": [
+    [
+     2,
+     4,
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "name": "a color inside another",
+   "existing": [
+    [
+     0,
+     9,
+     "yellow"
+    ]
+   ],
+   "range": [
+    3,
+    5
+   ],
+   "color": "blue",
+   "expect": [
+    [
+     0,
+     2,
+     "yellow"
+    ],
+    [
+     3,
+     5,
+     "blue"
+    ],
+    [
+     6,
+     9,
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "name": "eraser in the middle",
+   "existing": [
+    [
+     0,
+     2,
+     "yellow"
+    ],
+    [
+     3,
+     5,
+     "blue"
+    ],
+    [
+     6,
+     9,
+     "yellow"
+    ]
+   ],
+   "range": [
+    3,
+    5
+   ],
+   "color": null,
+   "expect": [
+    [
+     0,
+     2,
+     "yellow"
+    ],
+    [
+     6,
+     9,
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "name": "same color next to it joins",
+   "existing": [
+    [
+     0,
+     2,
+     "yellow"
+    ]
+   ],
+   "range": [
+    3,
+    4
+   ],
+   "color": "yellow",
+   "expect": [
+    [
+     0,
+     4,
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "name": "over two marks",
+   "existing": [
+    [
+     1,
+     3,
+     "blue"
+    ],
+    [
+     5,
+     7,
+     "green"
+    ]
+   ],
+   "range": [
+    2,
+    6
+   ],
+   "color": "blue",
+   "expect": [
+    [
+     1,
+     6,
+     "blue"
+    ],
+    [
+     7,
+     7,
+     "green"
+    ]
+   ]
+  },
+  {
+   "name": "eraser where nothing is",
+   "existing": [
+    [
+     4,
+     6,
+     "pink"
+    ]
+   ],
+   "range": [
+    0,
+    2
+   ],
+   "color": null,
+   "expect": [
+    [
+     4,
+     6,
+     "pink"
+    ]
+   ]
+  },
+  {
+   "name": "same color inside stays one",
+   "existing": [
+    [
+     0,
+     9,
+     "yellow"
+    ]
+   ],
+   "range": [
+    2,
+    3
+   ],
+   "color": "yellow",
+   "expect": [
+    [
+     0,
+     9,
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "name": "eraser over all of it",
+   "existing": [
+    [
+     2,
+     3,
+     "orange"
+    ],
+    [
+     5,
+     5,
+     "purple"
+    ]
+   ],
+   "range": [
+    0,
+    9
+   ],
+   "color": null,
+   "expect": []
+  }
+ ],
+ "perVerse": [
+  {
+   "name": "across three verses",
+   "start": [
+    1001001,
+    3
+   ],
+   "end": [
+    1001003,
+    1
+   ],
+   "verses": [
+    [
+     1001001,
+     10
+    ],
+    [
+     1001002,
+     8
+    ],
+    [
+     1001003,
+     12
+    ]
+   ],
+   "expect": [
+    [
+     1001001,
+     3,
+     9
+    ],
+    [
+     1001002,
+     0,
+     7
+    ],
+    [
+     1001003,
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "in one verse",
+   "start": [
+    1001001,
+    2
+   ],
+   "end": [
+    1001001,
+    4
+   ],
+   "verses": [
+    [
+     1001001,
+     10
+    ],
+    [
+     1001002,
+     8
+    ]
+   ],
+   "expect": [
+    [
+     1001001,
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "a verse with no words is left out",
+   "start": [
+    19119008,
+    5
+   ],
+   "end": [
+    19119010,
+    0
+   ],
+   "verses": [
+    [
+     19119008,
+     9
+    ],
+    [
+     19119009,
+     0
+    ],
+    [
+     19119010,
+     11
+    ]
+   ],
+   "expect": [
+    [
+     19119008,
+     5,
+     8
+    ],
+    [
+     19119010,
+     0,
+     0
+    ]
+   ]
+  }
+ ]
+}

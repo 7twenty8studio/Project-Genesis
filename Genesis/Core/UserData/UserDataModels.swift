@@ -226,5 +226,6 @@ enum UserDataSchema {
     static var models: [any PersistentModel.Type] { [
         Bookmark.self, Highlight.self, HighlightCollection.self, Note.self,
         PlanEnrollment.self, Prayer.self, MemoryVerse.self, Sermon.self, Attachment.self, Tombstone.self,
+        WordHighlight.self,
     ] }
 }

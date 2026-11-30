@@ -51,6 +51,62 @@ struct StudyStore {
         return Dictionary(highlights.map { ($0.verse, $0.color) }, uniquingKeysWith: { first, _ in first })
     }
 
+    // MARK: Word highlights (part of a verse)
+
+    /// The word highlights of one verse in one Bible.
+    func wordHighlights(of verse: VerseID, translationID: String) -> [WordHighlight] {
+        let raw = verse.rawValue
+        let descriptor = FetchDescriptor<WordHighlight>(predicate: #Predicate { $0.verseRaw == raw && $0.translationID == translationID })
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// A chapter's word highlights in one Bible, by verse, in word order.
+    func wordMarks(in chapter: ChapterID, translationID: String) -> [VerseID: [WordMark]] {
+        let range = chapter.verseRange
+        let low = range.lowerBound
+        let high = range.upperBound
+        let descriptor = FetchDescriptor<WordHighlight>(predicate: #Predicate {
+            $0.verseRaw >= low && $0.verseRaw <= high && $0.translationID == translationID
+        })
+        let found = (try? context.fetch(descriptor)) ?? []
+        return Dictionary(grouping: found, by: \.verse).mapValues { WordMarks.joined($0.map(\.mark)) }
+    }
+
+    /// Paints `color` over some words of a verse (nil erases them): marks
+    /// already there are trimmed, split or joined (`WordMarks`); records
+    /// that no longer fit are deleted with a tombstone, unchanged ones kept.
+    func paintWords(_ range: WordRange, of verse: VerseID, translationID: String, color: HighlightColor?) {
+        let existing = wordHighlights(of: verse, translationID: translationID)
+        let wanted = WordMarks.applying(color, to: range, over: WordMarks.joined(existing.map(\.mark)))
+        var unmatched = wanted
+        let now = Date.now
+        for record in existing {
+            if let index = unmatched.firstIndex(of: record.mark) {
+                unmatched.remove(at: index)
+            } else {
+                delete(record)
+            }
+        }
+        for mark in unmatched {
+            context.insert(WordHighlight(verse: verse, translationID: translationID, range: mark.range, color: mark.color, date: now))
+        }
+        save()
+    }
+
+    /// Removes every word highlight of these verses in one Bible (the
+    /// eraser on whole verses). Doesn't save.
+    func removeWordHighlights(_ verses: some Collection<VerseID>, translationID: String) {
+        for verse in verses {
+            for record in wordHighlights(of: verse, translationID: translationID) { delete(record) }
+        }
+    }
+
+    /// Deletes a word highlight and records the deletion for sync. Doesn't save.
+    func delete(_ highlight: WordHighlight) {
+        recordDeletion(of: highlight.id, in: SyncTable.wordHighlights)
+        context.delete(highlight)
+    }
+
     func add(_ highlights: [Highlight], to collection: HighlightCollection?) {
         for highlight in highlights {
             highlight.collection = collection

@@ -199,4 +199,5 @@ enum SyncTable {
     static let memoryVerses = "memory_verses"
     static let sermons = "sermons"
     static let attachments = "attachments"
+    static let wordHighlights = "word_highlights"
 }
