@@ -49,6 +49,8 @@ select st.check('reply is from the sender, trimmed, and the ticket is in progres
   (select string_agg(r.message || ':' || r.from_sender, ',' order by r.created_at) from public.app_feedback_replies r where feedback_id = 'f0000000-0000-0000-0000-000000000001')
   = 'Which plan?:false,Through the Bible in a year:true'
   and (select status from public.app_feedback where id = 'f0000000-0000-0000-0000-000000000001') = 'in_progress');
+select st.check('older copies read only the team''s replies',
+  st.run('00000000-0000-0000-0000-000000000001', $q$(select string_agg(reply, ',') from public.my_feedback_replies())$q$) = 'Which plan?');
 select st.check('a reply makes it new in the inbox',
   (select status from public.ops_items where source = 'feedback' and external_id = 'f0000000-0000-0000-0000-000000000001') = 'new');
 select st.check('no reply on someone else''s ticket',

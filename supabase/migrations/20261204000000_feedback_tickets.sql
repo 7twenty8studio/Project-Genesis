@@ -54,6 +54,36 @@ $$;
 
 revoke all on function public.genesis_owns_feedback(uuid, uuid) from public;
 
+-- Copies before tickets (1.0.10) read only the team's replies: the person's
+-- own answers would otherwise show there as if the team wrote them.
+create or replace function public.my_feedback_replies(p_reply_key uuid default null)
+returns table (
+  reply_id uuid,
+  feedback_id uuid,
+  replied_at timestamptz,
+  reply text,
+  category text,
+  feedback text,
+  sent_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id, f.id, r.created_at, r.message, f.category, f.message, f.created_at
+  from public.app_feedback_replies r
+  join public.app_feedback f on f.id = r.feedback_id
+  where not r.from_sender
+    and ((f.user_id is not null and f.user_id = (select auth.uid()))
+     or (p_reply_key is not null and f.reply_key = p_reply_key))
+  order by r.created_at desc
+  limit 100;
+$$;
+
+revoke all on function public.my_feedback_replies(uuid) from public;
+grant execute on function public.my_feedback_replies(uuid) to anon, authenticated;
+
 -- The caller's tickets, newest activity first, at most 100, each with its
 -- whole conversation (oldest first) as JSON:
 --   [{ "id", "at", "message", "fromSender" }]
