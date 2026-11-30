@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import Genesis
 
 /// VRS-26: the Founder's pass, tips and seals, and Leather Bound.
@@ -124,145 +125,109 @@ struct SupporterTests {
     // MARK: Leather Bound's page
 
     static let phone = CGSize(width: 390, height: 844)
-    static let phoneSideways = CGSize(width: 844, height: 390)
     static let iPad = CGSize(width: 1024, height: 1366)
     static let iPadSideways = CGSize(width: 1366, height: 1024)
-    static let iPad11 = CGSize(width: 834, height: 1194)
-    static let iPad11Sideways = CGSize(width: 1194, height: 834)
-    static let duoFolded = CGSize(width: 466, height: 678)
-    static let duoOpen = CGSize(width: 951, height: 669)
 
-    @Test func eachShapeGetsItsOwnPicture() {
-        let phone = LeatherBound.art(for: Self.phone)
-        let phoneSideways = LeatherBound.art(for: Self.phoneSideways)
-        let pads = [Self.iPad, Self.iPad11, Self.duoFolded].map { LeatherBound.art(for: $0) }
-        let padsSideways = [Self.iPadSideways, Self.iPad11Sideways, Self.duoOpen].map { LeatherBound.art(for: $0) }
-        #expect(phone == .tall)
-        #expect(phoneSideways == .wide)
-        #expect(pads == [.padTall, .padTall, .padTall])
-        #expect(padsSideways == [.padWide, .padWide, .padWide])
+    static let duoOpen = CGSize(width: 1426, height: 1003)
+    static let phoneSideways = CGSize(width: 844, height: 390)
+
+    static func book(_ size: CGSize, openBook: Bool = true) -> LeatherBound.Book {
+        LeatherBound.book(in: size, safeTop: 47, safeBottom: 34, openBook: openBook)
     }
 
-    @Test func thePhonePageHoldsTheRunningHeadAndPageNumber() {
-        for size in [Self.phone, Self.phoneSideways] {
-            let page = LeatherBound.pageFrame(in: size, safeTop: 47, safeBottom: 34)
-            let top = page.minY
-            let bottom = page.maxY
-            #expect(top <= 47 + 5, "\(size)")
-            #expect(bottom >= size.height - 34, "\(size)")
+    @Test func thePaperHoldsTheRunningHeadAndPageNumber() {
+        for size in [Self.phone, Self.iPad, Self.iPadSideways, Self.duoOpen] {
+            let paper = Self.book(size).paper
+            #expect(paper.minY <= 47 + 5, "\(size)")
+            #expect(paper.maxY >= size.height - 34, "\(size)")
         }
     }
 
-    @Test func theIPadPicturesCoverTheAreaAndShowTheWholeBook() {
-        for size in [Self.iPad, Self.iPad11, Self.duoFolded, Self.iPadSideways, Self.iPad11Sideways, Self.duoOpen] {
-            let art = LeatherBound.artFrame(in: size, safeTop: 24, safeBottom: 20)
-            let page = LeatherBound.pageFrame(in: size, safeTop: 24, safeBottom: 20)
-            let covers = art.minX <= 0.5 && art.minY <= 0.5 && art.maxX >= size.width - 0.5 && art.maxY >= size.height - 0.5
-            // Little is cropped: under a tenth of the picture's width or height.
-            let cropped = max((art.width - size.width) / art.width, (art.height - size.height) / art.height)
-            // The page's foot and its fore-edge side (and both sides of the
-            // open book) are on screen, with leather beyond.
-            let pageInside = page.maxY < size.height && page.maxX < size.width
-            #expect(covers, "\(size)")
-            #expect(cropped < 0.1, "\(size)")
-            #expect(pageInside, "\(size)")
-            if LeatherBound.art(for: size) == .padWide {
-                let left = page.minX
-                #expect(left > 0, "\(size)")
+    @Test func tallAreasShowTheForeEdgeOnTheRight() {
+        for size in [Self.phone, Self.iPad] {
+            let book = Self.book(size)
+            let paper = book.paper
+            let pageRight = book.picture.x(of: LeatherBound.Art.tall.page.right) ?? 0
+            #expect(paper.minX == 0, "\(size)")
+            #expect(abs(paper.maxX - (size.width - LeatherBound.foreEdge)) < 0.5, "\(size)")
+            #expect(abs(pageRight - paper.maxX) < 0.5, "\(size)")
+            #expect(book.headTop == nil && book.footLimit == nil, "\(size)")
+        }
+    }
+
+    @Test func theSlicesFillTheAreaWithoutGaps() {
+        for size in [Self.phone, Self.iPad, Self.iPadSideways, Self.duoOpen, Self.phoneSideways] {
+            for openBook in [true, false] {
+                let slices = Self.book(size, openBook: openBook).picture.slices
+                let first = slices.first?.x.lowerBound ?? 1
+                #expect(first <= 0, "\(size)")
+                for (one, next) in zip(slices, slices.dropFirst()) {
+                    #expect(abs(one.x.upperBound - next.x.lowerBound) < 0.001, "\(size)")
+                }
+                let last = slices.last?.x.upperBound ?? 0
+                #expect(last >= size.width - 0.5, "\(size)")
             }
         }
     }
 
-    @Test func tallAreasKeepTheWordsOffTheForeEdge() {
-        let phoneRoom = LeatherBound.rightRoom(in: Self.phone)
-        let phonePage = LeatherBound.pageFrame(in: Self.phone, safeTop: 47, safeBottom: 34)
-        #expect(abs(phonePage.maxX - (Self.phone.width - LeatherBound.foreEdge)) < 0.5)
-        #expect(phoneRoom > LeatherBound.foreEdge)
-        for size in [Self.phone, Self.iPad, Self.iPad11, Self.duoFolded] {
-            let page = LeatherBound.pageFrame(in: size, safeTop: 47, safeBottom: 34)
-            let room = LeatherBound.textRoom(in: size, columns: 0...size.width, safeTop: 47, safeBottom: 34)
-            let left = page.minX
-            #expect(left <= 0, "\(size)")
-            #expect(size.width - room.right < page.maxX, "\(size)")
+    @Test func wideAreasShowTheGiltOnBothSides() {
+        for size in [Self.iPadSideways, Self.duoOpen, Self.phoneSideways] {
+            for openBook in [true, false] {
+                let book = Self.book(size, openBook: openBook)
+                let paper = book.paper
+                // The gilt and a strip of leather show past the paper on
+                // both sides, as far on each.
+                #expect(paper.minX > 8, "\(size)")
+                #expect(abs(paper.minX - (size.width - paper.maxX)) < 0.5, "\(size)")
+                // The words keep off the printed rules.
+                #expect(book.outerRoom > LeatherBound.foreEdgeGap, "\(size)")
+            }
         }
     }
 
-    @Test func theIPadOpenBooksWordsStayInsideItsFrameAndOffTheGutter() {
-        for size in [Self.iPadSideways, Self.iPad11Sideways, Self.duoOpen] {
-            let art = LeatherBound.artFrame(in: size, safeTop: 24, safeBottom: 20)
-            let frameLeft = art.minX + art.width * LeatherBound.padWideFrameInset
-            let frameRight = art.maxX - art.width * LeatherBound.padWideFrameInset
-            let half = (size.width / 2).rounded(.down)
-            let leftPage = LeatherBound.textRoom(in: size, columns: 0...half, safeTop: 24, safeBottom: 20)
-            let rightPage = LeatherBound.textRoom(in: size, columns: (size.width - half)...size.width, safeTop: 24, safeBottom: 20)
-            let whole = LeatherBound.textRoom(in: size, columns: 0...size.width, safeTop: 24, safeBottom: 20)
-            let gutterLeft = art.midX - art.width * LeatherBound.padWideGutterHalf
-            #expect(leftPage.left > frameLeft, "\(size)")
-            #expect(size.width - whole.right < frameRight, "\(size)")
-            #expect(half - leftPage.right < gutterLeft, "\(size)")
-            // The two pages of a spread hold the same width of text.
-            #expect(leftPage.left == rightPage.right, "\(size)")
-            #expect(leftPage.right == rightPage.left, "\(size)")
-        }
-    }
-
-    @Test func oneWidePageShowsOnePageNotTheOpenBook() {
-        for size in [Self.phoneSideways, Self.iPadSideways, Self.iPad11Sideways, Self.duoOpen] {
-            let art = LeatherBound.art(for: size, openBook: false)
-            let frame = LeatherBound.artFrame(in: size, safeTop: 24, safeBottom: 20, openBook: false)
-            let page = LeatherBound.pageFrame(in: size, safeTop: 24, safeBottom: 20, openBook: false)
-            let room = LeatherBound.textRoom(in: size, columns: 0...size.width, safeTop: 24, safeBottom: 20, openBook: false)
-            let head = LeatherBound.headTop(in: size, safeTop: 24, safeBottom: 20, openBook: false)
-            let covers = frame.minX <= 0.5 && frame.minY <= 0.5 && frame.maxX >= size.width - 0.5 && frame.maxY >= size.height - 0.5
-            #expect(art == .single, "\(size)")
-            #expect(covers, "\(size)")
-            // The words stay on the page, which runs top to bottom.
-            #expect(room.left > page.minX, "\(size)")
-            #expect(size.width - room.right < page.maxX, "\(size)")
-            #expect(page.minY <= 0 && page.maxY >= size.height, "\(size)")
-            #expect(head == nil, "\(size)")
-        }
-        // Upright areas keep their page either way.
-        let phone = LeatherBound.art(for: Self.phone, openBook: false)
-        let iPad = LeatherBound.art(for: Self.iPad, openBook: false)
-        #expect(phone == .tall)
-        #expect(iPad == .padTall)
-    }
-
-    @Test func wideAreasCoverTheWidth() {
-        let art = LeatherBound.artFrame(in: Self.phoneSideways, safeTop: 0, safeBottom: 21)
-        let left = art.minX
-        let right = art.maxX
-        let centre = art.midX
-        #expect(left <= 0)
-        #expect(right >= Self.phoneSideways.width)
-        #expect(abs(centre - Self.phoneSideways.width / 2) < 0.5)
+    @Test func onlyTheOpenBookHasAGutter() {
+        let open = Self.book(Self.duoOpen)
+        let single = Self.book(Self.duoOpen, openBook: false)
+        #expect(open.gutterRoom > LeatherBound.foreEdgeGap)
+        #expect(single.gutterRoom == 0)
+        // One page is the left page and its mirror image.
+        let mirrored = single.picture.slices.filter(\.isMirrored).count
+        let plain = single.picture.slices.count - mirrored
+        let openMirrored = open.picture.slices.filter(\.isMirrored).count
+        #expect(mirrored == plain)
+        #expect(openMirrored == 0)
     }
 
     @Test func theRunningHeadAndPageNumberStayOffTheBooksRules() {
         for (safeTop, safeBottom) in [(CGFloat(24), CGFloat(20)), (0, 0)] {
-            for size in [Self.phoneSideways, Self.iPadSideways, Self.duoOpen] {
-                let art = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom)
-                let pad = LeatherBound.art(for: size) == .padWide
-                let ruleBottom = art.minY + art.height * (pad ? LeatherBound.padWideHeadRuleBottom : LeatherBound.wideHeadRuleBottom)
-                let footRule = art.minY + art.height * (pad ? LeatherBound.padWideFootRuleTop : LeatherBound.wideFootRuleTop)
-                let head = LeatherBound.headTop(in: size, safeTop: safeTop, safeBottom: safeBottom) ?? 0
-                let foot = LeatherBound.footLimit(in: size, safeTop: safeTop, safeBottom: safeBottom) ?? .infinity
-                #expect(head > ruleBottom, "\(size)")
-                #expect(foot < footRule, "\(size)")
-            }
+            let book = LeatherBound.book(in: Self.iPadSideways, safeTop: safeTop, safeBottom: safeBottom, openBook: true)
+            let ruleBottom = book.picture.y + book.picture.height * LeatherBound.wideHeadRuleBottom
+            let footRule = book.picture.y + book.picture.height * LeatherBound.wideFootRuleTop
+            #expect((book.headTop ?? 0) > ruleBottom)
+            #expect((book.footLimit ?? .infinity) < footRule)
+            #expect((book.headTop ?? 0) > book.paper.minY)
+            #expect((book.footLimit ?? .infinity) < book.paper.maxY)
         }
-        for size in [Self.iPad, Self.duoFolded] {
-            let page = LeatherBound.pageFrame(in: size, safeTop: 24, safeBottom: 20)
-            let head = LeatherBound.headTop(in: size, safeTop: 24, safeBottom: 20) ?? 0
-            let foot = LeatherBound.footLimit(in: size, safeTop: 24, safeBottom: 20) ?? .infinity
-            #expect(head > page.minY, "\(size)")
-            #expect(foot < page.maxY, "\(size)")
-        }
-        let tallHead = LeatherBound.headTop(in: Self.phone, safeTop: 47, safeBottom: 34)
-        let tallFoot = LeatherBound.footLimit(in: Self.phone, safeTop: 47, safeBottom: 34)
-        #expect(tallHead == nil)
-        #expect(tallFoot == nil)
+    }
+
+    @Test func pagesAreLaidOutOnThePaperOnly() {
+        let style = ReaderStyle(preferences: ReaderPreferences(), theme: .leather, contentSizeCategory: .large)
+        let outer = ReaderLayout(size: Self.duoOpen, safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0), style: style, margins: .regular)
+        let book = Self.book(Self.duoOpen)
+        let inner = outer.insideBook(book)
+        #expect(inner.size == book.paper.size)
+        #expect(inner.safeArea.top == 0)
+        // Each page of the spread keeps the same width of text, off the
+        // rules outside and the gutter inside.
+        let left = inner.spreadPage(left: true)
+        let right = inner.spreadPage(left: false)
+        #expect(left.textInsets.left >= book.outerRoom)
+        #expect(left.textInsets.right >= book.gutterRoom)
+        #expect(right.textInsets.left >= book.gutterRoom)
+        #expect(left.pageTextSize.width == right.pageTextSize.width)
+        // The running head sits under the rules, on the paper.
+        let headTop = (book.headTop ?? 0) - book.paper.minY
+        #expect(left.headerY >= headTop)
     }
 
     @Test func theGlintSweepsThenRests() {

@@ -23,9 +23,9 @@ struct ThemeSceneView: View {
     /// The moment drawn when it isn't moving (a still taken mid-motion for
     /// a page curl); the composed `ThemeScene.stillTime` otherwise.
     var frozenTime: Double? = nil
-    /// Leather Bound on a wide area: the open book while two pages show,
-    /// otherwise one page (`LeatherBound.Art.single`).
-    var openBook = true
+    /// Leather Bound on a wide area: the open book (two pages of text) or
+    /// one page with gilt on both sides (`LeatherBound.book`).
+    var openBook: Bool = true
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
@@ -47,7 +47,7 @@ struct ThemeSceneView: View {
                             SwayingForest(size: size, time: time)
                         }
                     } else if scene == .leather {
-                        LeatherPicture(size: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
+                        LeatherPicture(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook))
                     } else if scene == .ocean, let name = scene.artName {
                         OceanPicture(name: name, size: size)
                     } else if let name = scene.artName {
@@ -59,7 +59,7 @@ struct ThemeSceneView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
                 let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
                 if scene == .leather {
-                    LeatherMotionLayer(size: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook, time: time, moving: moving || frozenTime != nil)
+                    LeatherMotionLayer(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook), time: time, moving: moving || frozenTime != nil)
                 } else {
                     SceneMotionLayer(scene: scene, size: size, time: time)
                 }
@@ -376,21 +376,40 @@ private struct HearthEmberLayer: View {
     }
 }
 
-/// Leather Bound's picture for the area's shape (`LeatherBound.art(for:)`,
-/// `LeatherBound.artFrame`).
+/// Leather Bound's picture, drawn from its slices (`LeatherBound.Picture`).
 private struct LeatherPicture: View {
-    let size: CGSize
-    let safeTop: CGFloat
-    let safeBottom: CGFloat
-    let openBook: Bool
+    let book: LeatherBound.Book
 
     var body: some View {
-        let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
-        Image(LeatherBound.art(for: size, openBook: openBook).name)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: frame.width, height: frame.height)
-            .offset(x: frame.minX, y: frame.minY)
+        Canvas { context, _ in
+            let image = context.resolve(Image(book.picture.art.name).interpolation(.high))
+            drawLeather(image, book.picture, in: context)
+        }
+        .frame(width: book.area.width, height: book.area.height)
+    }
+}
+
+/// Draws a Leather Bound picture (or its gilt mask) slice by slice: each
+/// slice clipped to its place, the image scaled so the slice's shares fill
+/// it, mirrored where the slice is. Slices overlap by half a point so no
+/// hairline shows between them.
+private func drawLeather(_ image: GraphicsContext.ResolvedImage, _ picture: LeatherBound.Picture, in context: GraphicsContext) {
+    for slice in picture.slices {
+        let low = min(slice.from, slice.to)
+        let high = max(slice.from, slice.to)
+        let width = slice.x.upperBound - slice.x.lowerBound
+        guard high > low, width > 0 else { continue }
+        let unit = width / (high - low)
+        var layer = context
+        layer.clip(to: Path(CGRect(x: slice.x.lowerBound - 0.5, y: picture.y, width: width + 1, height: picture.height)))
+        if slice.isMirrored {
+            // Flipped about the slice's middle.
+            let middle = (slice.x.lowerBound + slice.x.upperBound) / 2
+            layer.translateBy(x: middle, y: 0)
+            layer.scaleBy(x: -1, y: 1)
+            layer.translateBy(x: -middle, y: 0)
+        }
+        layer.draw(image, in: CGRect(x: slice.x.lowerBound - low * unit, y: picture.y, width: unit, height: picture.height))
     }
 }
 
@@ -400,10 +419,7 @@ private struct LeatherPicture: View {
 /// Motion off, Reduce Motion, Low Power Mode) keeps the warm light, without
 /// motes or glint.
 private struct LeatherMotionLayer: View {
-    let size: CGSize
-    let safeTop: CGFloat
-    let safeBottom: CGFloat
-    let openBook: Bool
+    let book: LeatherBound.Book
     let time: Double
     /// Moving (or a still taken mid-motion): motes and the glint show.
     let moving: Bool
@@ -451,13 +467,12 @@ private struct LeatherMotionLayer: View {
             // The glint, only on the gilt.
             if let position = LeatherBound.glint(at: time) {
                 let glow = LeatherBound.glintStrength(at: time)
-                let frame = LeatherBound.artFrame(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)
-                let gilt = context.resolve(Image(LeatherBound.art(for: size, openBook: openBook).giltName))
+                let gilt = context.resolve(Image(book.picture.art.giltName))
                 let band = size.height * 0.22
                 let y = -band + (size.height + band * 2) * position
                 context.blendMode = .plusLighter
                 context.drawLayer { layer in
-                    layer.draw(gilt, in: frame)
+                    drawLeather(gilt, book.picture, in: layer)
                     layer.blendMode = .sourceIn
                     layer.fill(
                         Path(CGRect(origin: .zero, size: size)),
@@ -514,23 +529,28 @@ enum SceneStill {
 
     /// The still for `size` (the reading area by default), at `time` if
     /// given (not cached), else at `ThemeScene.stillTime`.
-    static func image(scene: ThemeScene, layout: ReaderLayout, size: CGSize? = nil, time: Double? = nil) -> UIImage? {
-        let size = size ?? layout.size
+    /// Leather Bound (`book`) is taken of the whole reading area, the
+    /// book's own size and safe area.
+    static func image(scene: ThemeScene, layout: ReaderLayout, size: CGSize? = nil, book: LeatherBound.Book? = nil, time: Double? = nil) -> UIImage? {
+        let size = book?.area ?? size ?? layout.size
         guard size.width > 1, size.height > 1 else { return nil }
         let textBottom = layout.size.height - layout.textInsets.bottom
-        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))-\(Int(layout.safeArea.top))-\(layout.openBook)"
+        let safeTop = book?.safeTop ?? layout.safeArea.top
+        let safeBottom = book?.safeBottom ?? layout.safeArea.bottom
+        let openBook = book?.openBook ?? true
+        let key = "\(scene.rawValue)-\(Int(size.width))x\(Int(size.height))-\(Int(textBottom))-\(Int(safeTop))-\(Int(safeBottom))-\(openBook)"
         if time == nil, let cached, cached.key == key { return cached.image }
         let renderer = ImageRenderer(content: ThemeSceneView(
             scene: scene,
             size: size,
-            safeBottom: layout.safeArea.bottom,
-            safeTop: layout.safeArea.top,
+            safeBottom: safeBottom,
+            safeTop: safeTop,
             textBottom: textBottom,
             animates: false,
             reduceMotion: true,
             lowPower: true,
             frozenTime: time,
-            openBook: layout.openBook
+            openBook: openBook
         ))
         renderer.scale = UITraitCollection.current.displayScale
         guard let image = renderer.uiImage else { return nil }

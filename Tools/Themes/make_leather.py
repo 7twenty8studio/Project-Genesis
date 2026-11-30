@@ -5,19 +5,12 @@ The originals in Tools/Themes/Originals are Runway illustrations approved for
 the theme (30 November 2026): leather.png (one page of an open leather-bound
 Bible, for tall reading areas) and leather-wide.png (the open book's two
 pages, for areas wider than tall: iPad sideways, the open iPhone Duo, the
-two-page spread), and, for reading areas closer to square (iPad, the iPhone
-Duo), leather-ipad.png (one page, 3:4) and leather-ipad-wide.png (the whole
-open book on leather, 4:3), approved 30 November 2026 so nothing of the book
-is cropped there; and leather-single.png (one page centred on the leather,
-4:3, the page running top to bottom) for a wide area showing one page of
-text (scrolling, or the spread turned off), so no gutter runs through it. Kept untouched; this script writes:
+two-page spread). Kept untouched; this script writes:
 
 - ThemeSceneLeather / ThemeSceneLeatherWide: the pictures (JPEG). The wide
   one's plain white surround is painted the leather's dark colour, so nothing
   white ever shows past the book.
-- ThemeSceneLeatherPad / ThemeSceneLeatherPadWide / ThemeSceneLeatherSingle:
-  the iPad and single-page pictures (JPEG, 2752 px on the long side).
-- ThemeSceneLeather(Pad)(Wide)Gilt: where the gilt page
+- ThemeSceneLeatherGilt / ThemeSceneLeatherWideGilt: where the gilt page
   edges and gold corners are (white with alpha, half size), for the slow
   glint that runs along them with Gentle Motion (`LeatherBound` in Swift).
 
@@ -104,29 +97,6 @@ def gilt_mask(rgb: np.ndarray) -> Image.Image:
     return white.resize((w // 2, h // 2), Image.LANCZOS)
 
 
-def load_scaled(name: str, size: tuple[int, int]) -> np.ndarray:
-    return np.asarray(Image.open(ORIGINALS / name).convert("RGB").resize(size, Image.LANCZOS)).astype(np.float64)
-
-
-def rules(rgb: np.ndarray) -> list[float]:
-    """The open book's printed frame on its pages (thin dark rules on the
-    cream), as shares of the picture: the head rules' bottom and the foot
-    rules' top (along a quarter of the width), the outer rules' left and
-    right, and the gutter's shadow (along the middle row)."""
-    h, w, _ = rgb.shape
-    cream_top, cream_bottom, _, _ = cream_bounds(rgb, 0.25)
-    col = rgb[:, w // 4].mean(axis=1)
-    dark = [y for y in np.where(col < 185)[0] if cream_top * h < y < cream_bottom * h]
-    head = [y for y in dark if y < h / 2]
-    foot = [y for y in dark if y > h / 2]
-    row = rgb[h // 2].mean(axis=1)
-    xs = np.where(row < 185)[0]
-    left = [x for x in xs if 0.08 * w < x < 0.15 * w]
-    right = [x for x in xs if 0.85 * w < x < 0.92 * w]
-    gutter = [x for x in xs if 0.4 * w < x < 0.6 * w]
-    return [round(v, 4) for v in ((max(head) + 1) / h, min(foot) / h, (max(left) + 1) / w, min(right) / w, min(gutter) / w, (max(gutter) + 1) / w)]
-
-
 def main() -> None:
     tall = np.asarray(Image.open(ORIGINALS / "leather.png").convert("RGB")).astype(np.float64)
     wide = paint_surround(np.asarray(Image.open(ORIGINALS / "leather-wide.png").convert("RGB")).astype(np.float64))
@@ -136,23 +106,8 @@ def main() -> None:
     imageset("ThemeSceneLeatherGilt", "scene-leather-gilt.png", gilt_mask(tall), optimize=True)
     imageset("ThemeSceneLeatherWideGilt", "scene-leather-wide-gilt.png", gilt_mask(wide), optimize=True)
 
-    pad = load_scaled("leather-ipad.png", (2055, 2752))
-    pad_wide = load_scaled("leather-ipad-wide.png", (2752, 2055))
-    imageset("ThemeSceneLeatherPad", "scene-leather-pad.jpg", Image.fromarray(pad.round().astype(np.uint8)), quality=86, optimize=True)
-    imageset("ThemeSceneLeatherPadWide", "scene-leather-pad-wide.jpg", Image.fromarray(pad_wide.round().astype(np.uint8)), quality=86, optimize=True)
-    imageset("ThemeSceneLeatherPadGilt", "scene-leather-pad-gilt.png", gilt_mask(pad), optimize=True)
-    imageset("ThemeSceneLeatherPadWideGilt", "scene-leather-pad-wide-gilt.png", gilt_mask(pad_wide), optimize=True)
-
-    single = load_scaled("leather-single.png", (2752, 2064))
-    imageset("ThemeSceneLeatherSingle", "scene-leather-single.jpg", Image.fromarray(single.round().astype(np.uint8)), quality=86, optimize=True)
-    imageset("ThemeSceneLeatherSingleGilt", "scene-leather-single-gilt.png", gilt_mask(single), optimize=True)
-
     print("tall cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(tall, 0.5)])
     print("wide cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(wide, 0.25)])
-    print("pad cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(pad, 0.5)])
-    print("pad wide cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(pad_wide, 0.25)])
-    print("single cream (top, bottom, left, right):", [round(v, 4) for v in cream_bounds(single, 0.5)])
-    print("pad wide rules (head bottom, foot top, left, right, gutter):", rules(pad_wide))
     print("Leather Bound pictures written to", ASSETS)
 
 
