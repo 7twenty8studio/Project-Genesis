@@ -185,6 +185,24 @@ struct SupporterTests {
         }
     }
 
+    /// The open book's plain paper is drawn narrower, never cut, so its
+    /// curving page edges and rules run on without a break; and its pages
+    /// of text are the one sheet on top, in from the stacked gilt edges.
+    @Test func wideBookHasNoBreaksAndTurnsOneSheet() {
+        for size in [Self.iPadSideways, Self.duoOpen, Self.phoneSideways] {
+            for openBook in [true, false] {
+                let book = Self.book(size, openBook: openBook)
+                let plain = book.picture.slices.filter { !$0.isMirrored }
+                for (one, next) in zip(plain, plain.dropFirst()) where one.x.upperBound <= next.x.lowerBound + 0.5 {
+                    #expect(abs(one.to - next.from) < 0.0005, "\(size)")
+                }
+                let edge = book.picture.x(of: LeatherBound.wideSheetEdge) ?? 0
+                #expect(book.paper.minX >= edge, "\(size)")
+                #expect(book.paper.maxY <= book.picture.y + book.picture.height * LeatherBound.wideSheetFoot + 0.5, "\(size)")
+            }
+        }
+    }
+
     @Test func onlyTheOpenBookHasAGutter() {
         let open = Self.book(Self.duoOpen)
         let single = Self.book(Self.duoOpen, openBook: false)
