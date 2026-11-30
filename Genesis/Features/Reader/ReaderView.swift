@@ -160,7 +160,7 @@ struct ReaderView: View {
                     palette.background
                 }
                 if windowSafeArea != nil {
-                    textView(layout: layout)
+                    textView(layout: layout, sceneSize: proxy.size)
                         .accessibilityAction(named: "Next page") { _ = turnPage(forward: true) }
                         .accessibilityAction(named: "Previous page") { _ = turnPage(forward: false) }
                         .accessibilityAction(named: "Show controls") { reader.showsControls = true }
@@ -274,7 +274,7 @@ struct ReaderView: View {
     }
 
     @ViewBuilder
-    private func textView(layout: ReaderLayout) -> some View {
+    private func textView(layout: ReaderLayout, sceneSize: CGSize) -> some View {
         if let secondary = reader.parallelTranslation {
             ParallelChapterView(
                 chapterID: reader.chapterID,
@@ -319,6 +319,7 @@ struct ReaderView: View {
                 pageTurnVolume: preferences.pageTurnVolume,
                 pageTurnHapticStrength: preferences.pageTurnHapticStrength,
                 sceneMoves: preferences.seasonalEffects && !reduceMotion && !lowPower,
+                sceneSize: sceneSize,
                 wordSelection: reader.wordSelection
             )
             // The transition style can only be set when the controller is
