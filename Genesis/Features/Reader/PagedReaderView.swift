@@ -32,6 +32,10 @@ struct PagedReaderView: UIViewControllerRepresentable {
     /// The scene (Forest, Ocean, Hearth) is moving right now, so a still
     /// painted for a curl is taken at this moment rather than the composed one.
     var sceneMoves = false
+    /// The size the scene behind the pages is drawn at (the live reading
+    /// area), so Leather Bound's turning page is a picture of exactly the
+    /// book behind it.
+    var sceneSize: CGSize = .zero
     /// Words being chosen (a long press, the handles): drawn on the pages,
     /// and the pages hold still meanwhile.
     var wordSelection: WordSelection?
@@ -100,6 +104,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         controller.view.frame = CGRect(origin: .zero, size: layout.size)
         context.coordinator.curlScene = curlScene
         context.coordinator.sceneMoves = sceneMoves
+        context.coordinator.sceneSize = sceneSize
         context.coordinator.pageController = controller
         // A new controller is often built in the middle of a size change
         // (turning the phone, opening an iPhone Duo: see the `.id` in
@@ -151,6 +156,7 @@ struct PagedReaderView: UIViewControllerRepresentable {
         controller.view.backgroundColor = PaperTexture.surroundColor(for: layout.style.theme)
         coordinator.curlScene = curlScene
         coordinator.sceneMoves = sceneMoves
+        coordinator.sceneSize = sceneSize
         coordinator.showWordSelection(wordSelection)
         coordinator.update(
             layout: layout,
@@ -185,6 +191,8 @@ struct PagedReaderView: UIViewControllerRepresentable {
             didSet { if curlScene == nil { paintStill(false) } }
         }
         var sceneMoves = false
+        /// The size the scene behind the pages is drawn at.
+        var sceneSize: CGSize = .zero
         /// While a page curls over a scene: the scene's still, painted on
         /// each page so the curl turns a whole, opaque page of it. Nil the
         /// rest of the time, so the pages are clear and the scene moves.
@@ -217,12 +225,29 @@ struct PagedReaderView: UIViewControllerRepresentable {
                     // Leather Bound's pages are its cream page: the still is
                     // the whole book, and each page shows its own part.
                     let book = layout.book
-                    sceneArea = book?.area ?? pageSize
-                    sceneWindow = book?.paper ?? CGRect(origin: .zero, size: pageSize)
-                    sceneStill = SceneStill.image(
-                        scene: curlScene, layout: layout, size: pageSize, book: book,
-                        time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
-                    )
+                    if let book {
+                        // The book exactly as it's drawn behind the pages:
+                        // at the live size of the reading area (which can
+                        // differ a little from the settled size the pages
+                        // are laid out on), and each page shows the part of
+                        // it right under itself (the pages start at the
+                        // paper's corner). So nothing jumps as a turn starts.
+                        let area = sceneSize.width > 1 && sceneSize.height > 1 ? sceneSize : book.area
+                        let behind = LeatherBound.book(in: area, safeTop: book.safeTop, safeBottom: book.safeBottom, openBook: book.openBook)
+                        sceneArea = area
+                        sceneWindow = CGRect(origin: book.paper.origin, size: pageSize)
+                        sceneStill = SceneStill.image(
+                            scene: curlScene, layout: layout, size: area, book: behind,
+                            time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
+                        )
+                    } else {
+                        sceneArea = pageSize
+                        sceneWindow = CGRect(origin: .zero, size: pageSize)
+                        sceneStill = SceneStill.image(
+                            scene: curlScene, layout: layout, size: pageSize, book: nil,
+                            time: sceneMoves ? Date().timeIntervalSinceReferenceDate : nil
+                        )
+                    }
                     let safeBottom = book?.safeBottom ?? layout.safeArea.bottom
                     let safeTop = book?.safeTop ?? layout.safeArea.top
                     let textBottom = layout.size.height - layout.textInsets.bottom
