@@ -57,6 +57,7 @@ import com.genesis.app.settings.LocalReaderPreferences
 import com.genesis.core.cloud.community.ChurchPassageBible
 import com.genesis.core.cloud.community.SermonBlanks
 import com.genesis.core.cloud.community.SermonBlock
+import com.genesis.core.cloud.community.SermonEmphasis
 import com.genesis.core.cloud.community.SermonReference
 import com.genesis.core.design.LocalReaderColors
 import com.genesis.core.design.rememberFontFamily
@@ -97,24 +98,29 @@ internal fun OutlineBlock(block: SermonBlock, handout: HandoutState?, language: 
 @Composable
 internal fun HandoutText(text: String, style: TextStyle, handout: HandoutState?, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
+    val runs = SermonEmphasis.runs(text)
     if (handout == null) {
-        Text(text, style = style, color = colors.text, modifier = modifier)
+        Text(buildAnnotatedString { runs.forEach { run -> withStyle(lookOf(run)) { append(run.text) } } }, style = style, color = colors.text, modifier = modifier)
         return
     }
     val pieces = SermonBlanks.pieces(text, handout.known::contains)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             buildAnnotatedString {
-                pieces.forEach { piece ->
-                    when (piece) {
-                        is SermonBlanks.Piece.Text -> append(piece.words)
-                        is SermonBlanks.Piece.Blank -> {
-                            val words = handout.value(piece.n)
-                            withStyle(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)) {
-                                append(words.ifEmpty { " ".repeat(8) })
-                            }
-                            withStyle(SpanStyle(color = colors.secondaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold, baselineShift = BaselineShift.Superscript)) {
-                                append("${piece.n}")
+                runs.forEach { run ->
+                    withStyle(lookOf(run)) {
+                        SermonBlanks.pieces(run.text, handout.known::contains).forEach { piece ->
+                            when (piece) {
+                                is SermonBlanks.Piece.Text -> append(piece.words)
+                                is SermonBlanks.Piece.Blank -> {
+                                    val words = handout.value(piece.n)
+                                    withStyle(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)) {
+                                        append(words.ifEmpty { " ".repeat(8) })
+                                    }
+                                    withStyle(SpanStyle(color = colors.secondaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold, baselineShift = BaselineShift.Superscript)) {
+                                        append("${piece.n}")
+                                    }
+                                }
                             }
                         }
                     }
@@ -126,6 +132,13 @@ internal fun HandoutText(text: String, style: TextStyle, handout: HandoutState?,
         pieces.filterIsInstance<SermonBlanks.Piece.Blank>().forEach { BlankField(it.n, handout) }
     }
 }
+
+/** Bold, italic and underline (SermonEmphasis) as a span's style. */
+private fun lookOf(run: SermonEmphasis.Run) = SpanStyle(
+    fontWeight = if (run.bold) FontWeight.Bold else null,
+    fontStyle = if (run.italic) FontStyle.Italic else null,
+    textDecoration = if (run.underline) TextDecoration.Underline else null,
+)
 
 /** One blank's box: the member's words, then right or not yet once checked, and the key's word while shown. */
 @Composable

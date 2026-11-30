@@ -1,0 +1,23 @@
+{
+  "about": "Bold, italic and underline in a church sermon's outline (headings, paragraphs, list items): **bold**, *italic*, __underline__, on one line, not starting or ending with a space, not inside a word; marks of different kinds may nest. Anything else stays as typed. runs: [text, styles] with b = bold, i = italic, u = underline. Read by web/src/lib/emphasis.ts, SermonEmphasis.swift and SermonEmphasis (Kotlin).",
+  "cases": [
+    { "name": "plain", "text": "Grace is enough.", "runs": [["Grace is enough.", ""]] },
+    { "name": "label", "text": "**Tempo Terreno vs. Ansiedade:** As pessoas estão vivendo", "runs": [["Tempo Terreno vs. Ansiedade:", "b"], [" As pessoas estão vivendo", ""]] },
+    { "name": "middle", "text": "God is **always** good", "runs": [["God is ", ""], ["always", "b"], [" good", ""]] },
+    { "name": "two", "text": "**One** and **two**", "runs": [["One", "b"], [" and ", ""], ["two", "b"]] },
+    { "name": "italic", "text": "Read *slowly* today", "runs": [["Read ", ""], ["slowly", "i"], [" today", ""]] },
+    { "name": "underline", "text": "Remember __this__.", "runs": [["Remember ", ""], ["this", "u"], [".", ""]] },
+    { "name": "nested", "text": "**Bold and *italic* too**", "runs": [["Bold and ", "b"], ["italic", "bi"], [" too", "b"]] },
+    { "name": "all three", "text": "__**Hope**__", "runs": [["Hope", "bu"]] },
+    { "name": "italic around bold", "text": "*a **b** c*", "runs": [["a ", "i"], ["b", "bi"], [" c", "i"]] },
+    { "name": "unclosed", "text": "5 ** 2 is twenty-five", "runs": [["5 ** 2 is twenty-five", ""]] },
+    { "name": "times", "text": "5 * 3 * 2", "runs": [["5 * 3 * 2", ""]] },
+    { "name": "inside a word", "text": "2*3*4 and snake__case__name", "runs": [["2*3*4 and snake__case__name", ""]] },
+    { "name": "empty", "text": "****", "runs": [["****", ""]] },
+    { "name": "across lines", "text": "**one\ntwo**", "runs": [["**one\ntwo**", ""]] },
+    { "name": "blank inside", "text": "**God is [[1]]** today", "runs": [["God is [[1]]", "b"], [" today", ""]] },
+    { "name": "blank line", "text": "Fill in ___ here", "runs": [["Fill in ___ here", ""]] },
+    { "name": "accents", "text": "**Versículos Bíblicos**", "runs": [["Versículos Bíblicos", "b"]] },
+    { "name": "punctuation after", "text": "(*see* below), **now**!", "runs": [["(", ""], ["see", "i"], [" below), ", ""], ["now", "b"], ["!", ""]] }
+  ]
+}

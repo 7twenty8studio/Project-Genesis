@@ -22,30 +22,34 @@ struct HandoutText: View {
                 }
             }
         } else {
-            Text(text)
+            Text(SermonEmphasis.attributed(text))
                 .font(font)
                 .foregroundStyle(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// The text with each blank as the member's words (or a line), underlined and numbered.
+    /// The text with its bold, italic and underline, and each blank as the member's words (or a line), underlined and numbered.
     private func attributed(_ handout: HandoutModel) -> AttributedString {
         var out = AttributedString()
-        for piece in SermonBlanks.pieces(text, known: handout.known.contains) {
-            switch piece {
-            case let .text(words):
-                out += AttributedString(words)
-            case let .blank(n):
-                let words = handout.value(n)
-                var mark = AttributedString(words.isEmpty ? "\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}" : words)
-                mark.underlineStyle = .single
-                mark.foregroundColor = palette.accent
-                var number = AttributedString("\(n)")
-                number.font = .caption2.weight(.bold)
-                number.baselineOffset = 6
-                number.foregroundColor = palette.secondaryText
-                out += mark + number
+        for run in SermonEmphasis.runs(text) {
+            for piece in SermonBlanks.pieces(run.text, known: handout.known.contains) {
+                switch piece {
+                case let .text(words):
+                    var look = run
+                    look.text = words
+                    out += SermonEmphasis.attributed(look)
+                case let .blank(n):
+                    let words = handout.value(n)
+                    var mark = AttributedString(words.isEmpty ? "\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}" : words)
+                    mark.underlineStyle = .single
+                    mark.foregroundColor = palette.accent
+                    var number = AttributedString("\(n)")
+                    number.font = .caption2.weight(.bold)
+                    number.baselineOffset = 6
+                    number.foregroundColor = palette.secondaryText
+                    out += mark + number
+                }
             }
         }
         return out

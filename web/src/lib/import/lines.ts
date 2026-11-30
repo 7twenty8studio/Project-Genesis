@@ -15,6 +15,7 @@
 // (mayQuoteScripture). Nothing is guessed from wording.
 import { newBlockID, type DraftBlock, type DraftRef } from "../draft.ts";
 import { resolve } from "../shared/references.ts";
+import { withoutEmphasis } from "../emphasis.ts";
 
 export type LineStyle = "h1" | "h2" | "h3" | "p" | "bullet" | "number" | "quote";
 
@@ -223,24 +224,26 @@ export function blocksFromLines(lines: Line[], options: ImportOptions): DraftBlo
   for (const line of lines) {
     const text = line.text.replace(/\u00a0/g, " ");
     if (text.trim() === "") continue;
+    // References are read without bold, italic or underline marks ("**João 5:24** – …"); a Scripture item keeps none.
+    const bare = withoutEmphasis(text);
     switch (line.style) {
       case "h1":
       case "h2":
       case "h3": {
         // A heading that quotes a verse goes through the Scripture rules; a bare reference stays a heading.
-        const ref = scriptureLine(text, options);
+        const ref = scriptureLine(bare, options);
         if (ref?.quote) scripture(ref);
         else blocks.push({ id: newBlockID(), kind: "heading", text: text.trim(), level: line.style === "h1" ? 1 : line.style === "h2" ? 2 : 3 });
         break;
       }
       case "bullet":
       case "number": {
-        const ref = scriptureLine(text, options);
+        const ref = scriptureLine(bare, options);
         if (ref?.quote) {
           scripture(ref);
           break;
         }
-        const withNote = referenceWithNote(text, options);
+        const withNote = referenceWithNote(bare, options);
         if (withNote) {
           noted(withNote);
           break;
@@ -252,25 +255,26 @@ export function blocksFromLines(lines: Line[], options: ImportOptions): DraftBlo
         break;
       }
       case "quote": {
-        const ref = scriptureLine(text, options, true);
+        const ref = scriptureLine(bare, options, true);
         if (ref && (ref.quote || ref.label)) scripture(ref);
         else blocks.push({ id: newBlockID(), kind: "quote", text: text.trim() });
         break;
       }
       default: {
-        const ref = scriptureLine(text, options);
+        const ref = scriptureLine(bare, options);
         if (ref) {
           scripture(ref);
           break;
         }
         // Lines pasted without blank lines between them arrive as one paragraph: "Ref – note" and reference lines still become Scripture.
-        const withNote = referenceWithNote(text, options);
+        const withNote = referenceWithNote(bare, options);
         if (withNote) {
           noted(withNote);
           break;
         }
         const rows = text.split("\n");
-        if (rows.length < 2 || !rows.some((row) => referenceWithNote(row, options) || scriptureLine(row, options))) {
+        const bareRows = bare.split("\n");
+        if (rows.length < 2 || !bareRows.some((row) => referenceWithNote(row, options) || scriptureLine(row, options))) {
           blocks.push({ id: newBlockID(), kind: "paragraph", text: text.trim() });
           break;
         }
@@ -279,9 +283,9 @@ export function blocksFromLines(lines: Line[], options: ImportOptions): DraftBlo
           if (words.length) blocks.push({ id: newBlockID(), kind: "paragraph", text: words.join("\n") });
           words = [];
         };
-        for (const row of rows) {
-          const withNote = referenceWithNote(row, options);
-          const own = withNote ? null : scriptureLine(row, options);
+        for (const [index, row] of rows.entries()) {
+          const withNote = referenceWithNote(bareRows[index], options);
+          const own = withNote ? null : scriptureLine(bareRows[index], options);
           if (withNote || own) flush();
           if (withNote) noted(withNote);
           else if (own) scripture(own);
@@ -354,8 +358,9 @@ export function scriptureBlocks(block: DraftBlock, options: ImportOptions): Draf
     plain = [];
   };
   for (const row of rows) {
-    const withNote = referenceWithNote(row, options);
-    const ref = withNote ? null : scriptureLine(row, options, true);
+    const bare = withoutEmphasis(row);
+    const withNote = referenceWithNote(bare, options);
+    const ref = withNote ? null : scriptureLine(bare, options, true);
     if (withNote) {
       flush();
       out.push({ id: newBlockID(), kind: "scripture", ref: withNote.ref }, { id: newBlockID(), kind: "paragraph", text: withNote.note });

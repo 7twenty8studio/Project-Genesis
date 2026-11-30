@@ -253,10 +253,19 @@ test("formatted text pasted from Gemini keeps its headings and lists", () => {
   const markdown = markdownFromPastedHtml(html);
   assert.equal(
     markdown,
-    "# O Tempo Não É Senhor\n\n## Principais Pontos Abordados\n\n- Tempo Terreno vs. Ansiedade: As pessoas estão vivendo em um ritmo acelerado.\n- Contar os Dias: O chamado é para viver o dia de hoje.\n\n### Versículos Bíblicos Utilizados\n\n- Salmos 90:9–12 – Aborda como os dias passam.\n- João 5:24",
+    "# O Tempo Não É Senhor\n\n## Principais Pontos Abordados\n\n- **Tempo Terreno vs. Ansiedade:** As pessoas estão vivendo em um ritmo acelerado.\n- **Contar os Dias:** O chamado é para viver o dia de hoje.\n\n### Versículos Bíblicos Utilizados\n\n- **Salmos 90:9–12** – Aborda como os dias passam.\n- **João 5:24**",
   );
   const blocks = blocksFromLines(linesFromText(markdown ?? ""), pt);
   assert.deepEqual(blocks.map((b) => b.kind), ["heading", "heading", "list", "heading", "scripture", "paragraph", "list"]);
-  // Paragraphs only: nothing to keep, so the plain text is pasted.
-  assert.equal(markdownFromPastedHtml("<p>Grace is <b>enough</b>.</p><p>Amen.</p>"), null);
+  // The bold labels stay bold; references in bold still open passages, without the marks.
+  assert.equal(blocks[2].kind === "list" && blocks[2].items[0], "**Tempo Terreno vs. Ansiedade:** As pessoas estão vivendo em um ritmo acelerado.");
+  assert.equal(blocks[4].kind === "scripture" && blocks[4].ref.raw, "Salmos 90:9–12");
+  assert.equal(blocks[5].kind === "paragraph" && blocks[5].text, "Aborda como os dias passam.");
+  // Italic, underline and Google Docs' styled spans; its "font-weight:normal" wrapper isn't bold.
+  assert.equal(
+    markdownFromPastedHtml('<b style="font-weight:normal" id="docs-internal-guid-1"><p><span style="font-weight:700">Grace</span> is <em>enough</em> and <u>free</u>, <span style="font-style:italic;text-decoration:underline">always</span>.</p></b>'),
+    "**Grace** is *enough* and __free__, __*always*__.",
+  );
+  // Plain paragraphs only: nothing to keep, so the plain text is pasted.
+  assert.equal(markdownFromPastedHtml("<p>Grace is enough.</p><p>Amen.</p>"), null);
 });
