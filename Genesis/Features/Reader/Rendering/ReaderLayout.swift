@@ -12,6 +12,9 @@ struct ReaderLayout: Equatable {
     /// spread (`spreadPage`), so a scene drawn across both pages is measured
     /// as it's drawn; nil otherwise.
     var sceneArea: CGSize? = nil
+    /// Where this page starts along that area (0, or half its width for
+    /// the right page of a spread).
+    var sceneOffsetX: CGFloat = 0
 
     /// Space above and below the text for the running head and page footer.
     /// Tall enough that the floating reader controls (shown on a tap) sit
@@ -27,9 +30,9 @@ struct ReaderLayout: Equatable {
         let side = margins.inset(forWidth: size.width)
         return UIEdgeInsets(
             top: max(safeArea.top + Self.headHeight, headerY + Self.headHeight - Self.headOffset),
-            left: side + safeArea.left,
+            left: max(side + safeArea.left, sceneTextRoom.left),
             bottom: max(safeArea.bottom + Self.footHeight, size.height - footerY + Self.footHeight - 28) + sceneFootRoom,
-            right: max(side, sceneRightRoom) + safeArea.right
+            right: max(side + safeArea.right, sceneTextRoom.right)
         )
     }
 
@@ -52,9 +55,17 @@ struct ReaderLayout: Equatable {
         return min(standard, limit - Self.chromeLabelHeight)
     }
 
-    /// Leather Bound keeps the words off its gilt fore-edge (`LeatherBound.rightRoom`).
-    var sceneRightRoom: CGFloat {
-        style.theme.scene == .leather ? LeatherBound.rightRoom(in: sceneArea ?? size) : 0
+    /// Leather Bound keeps the words on its cream page: off the gilt
+    /// fore-edge, and inside the iPad open book's printed frame and clear of
+    /// its gutter (`LeatherBound.textRoom`).
+    var sceneTextRoom: (left: CGFloat, right: CGFloat) {
+        guard style.theme.scene == .leather else { return (0, 0) }
+        return LeatherBound.textRoom(
+            in: sceneArea ?? size,
+            columns: sceneOffsetX...(sceneOffsetX + size.width),
+            safeTop: safeArea.top,
+            safeBottom: safeArea.bottom
+        )
     }
 
     /// Forest, Ocean and Hearth keep the last lines above their swells and
