@@ -30,6 +30,12 @@ struct ThemeSceneView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var visible = false
 
+    /// A real size to lay out on (a page curl's moving scene is asked once
+    /// with no width before it's laid out).
+    private var hasRoom: Bool {
+        size.width > 1 && size.height > 1 && size.width.isFinite && size.height.isFinite
+    }
+
     private var moving: Bool {
         animates && !reduceMotion && !lowPower && scenePhase == .active && visible
     }
@@ -47,7 +53,7 @@ struct ThemeSceneView: View {
                             SwayingForest(size: size, time: time)
                         }
                     } else if scene == .leather {
-                        LeatherPicture(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook))
+                        if hasRoom { LeatherPicture(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook)) }
                     } else if scene == .ocean, let name = scene.artName {
                         OceanPicture(name: name, size: size)
                     } else if let name = scene.artName {
@@ -59,7 +65,7 @@ struct ThemeSceneView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { timeline in
                 let time = moving ? timeline.date.timeIntervalSinceReferenceDate : (frozenTime ?? ThemeScene.stillTime)
                 if scene == .leather {
-                    LeatherMotionLayer(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook), time: time, moving: moving || frozenTime != nil)
+                    if hasRoom { LeatherMotionLayer(book: LeatherBound.book(in: size, safeTop: safeTop, safeBottom: safeBottom, openBook: openBook), time: time, moving: moving || frozenTime != nil) }
                 } else {
                     SceneMotionLayer(scene: scene, size: size, time: time)
                 }

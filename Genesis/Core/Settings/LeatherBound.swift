@@ -132,6 +132,10 @@ enum LeatherBound {
     /// cut to its middle or drawn longer to make up the rest. Where even
     /// `lead` and `tail` don't fit, they're scaled down to fit together.
     static func strip(lead: ClosedRange<CGFloat>, flex: ClosedRange<CGFloat>, tail: ClosedRange<CGFloat>, x: CGFloat, width: CGFloat, unit: CGFloat) -> [Slice] {
+        // Nothing to fill (a view not laid out yet, such as a page
+        // curl's moving scene on its first pass): no slices, never a
+        // backwards range.
+        guard width.isFinite, unit.isFinite, x.isFinite, width > 0.01, unit > 0 else { return [] }
         let leadWidth = (lead.upperBound - lead.lowerBound) * unit
         let tailWidth = (tail.upperBound - tail.lowerBound) * unit
         let flexNatural = (flex.upperBound - flex.lowerBound) * unit
@@ -184,7 +188,7 @@ enum LeatherBound {
             let page = art.page
             let height = (span.upperBound - span.lowerBound) / (page.bottom - page.top)
             let unit = height * art.aspect
-            let pageRight = size.width - foreEdge
+            let pageRight = max(0, size.width - foreEdge)
             let slices = strip(lead: 0.10...0.30, flex: 0.30...0.62, tail: 0.62...1.0, x: 0, width: pageRight + (1 - page.right) * unit, unit: unit)
             let picture = Picture(art: art, y: span.lowerBound - page.top * height, height: height, slices: slices)
             let paper = CGRect(x: 0, y: span.lowerBound, width: pageRight, height: span.upperBound - span.lowerBound)
