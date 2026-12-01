@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -106,18 +107,26 @@ fun TogetherScreen(
     }
 
     Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
-        Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The title has its own line, so the buttons beside it never squeeze it
+        // into two ("Togeth / er" on a phone); the buttons wrap underneath.
+        Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
             Text(
                 stringResource(R.string.tab_together),
                 style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
                 color = colors.text,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                maxLines = 1,
+                modifier = Modifier.semantics { heading() },
             )
-            if (churchSermons) {
-                TextButton(onClick = { findingChurch = true }) { Text(stringResource(R.string.find_a_church), color = colors.accent) }
-            }
-            if (state.isSignedIn && state.profile != null) {
-                TextButton(onClick = { editingName = true }) { Text(stringResource(R.string.change_display_name), color = colors.accent) }
+            val editsName = state.isSignedIn && state.profile != null
+            if (churchSermons || editsName) {
+                androidx.compose.foundation.layout.FlowRow(Modifier.offset(x = (-12).dp)) {
+                    if (churchSermons) {
+                        TextButton(onClick = { findingChurch = true }) { Text(stringResource(R.string.find_a_church), color = colors.accent) }
+                    }
+                    if (editsName) {
+                        TextButton(onClick = { editingName = true }) { Text(stringResource(R.string.change_display_name), color = colors.accent) }
+                    }
+                }
             }
         }
         when {
