@@ -33,9 +33,17 @@ Code: `AttachmentTransfers` and `DriveClient` (app/journal), rules in
      `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1`
    - Create. Nothing to copy into the app: Google matches the package name
      and signature.
+   One SHA-1 per client: builds run from Android Studio are signed with the
+   debug key, so they need their own client even when Play's is there
+   (otherwise Back Up returns straight after choosing the account).
 5. When the app is on Google Play, add two more Android clients the same way
    with the SHA-1 of the **upload key** and of the **app signing key**
    (Play Console › Test and release › App integrity).
+
+6. Until the app is published on **Audience**, only its Test users can allow
+   access ("Access blocked … has not completed the Google verification
+   process", 403 access_denied). Drive's ⚙ › Manage apps lists the app with
+   "Hidden app data" once a file is copied (done 1 December 2026).
 
 ## Play Console › Data safety
 

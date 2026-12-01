@@ -134,7 +134,8 @@ internal fun AttachmentsSection(owner: AttachmentOwner, ownerId: String) {
         missing = still
     }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        transfers.finishAccess(result.data)
+        // Not allowed for a reason other than closing Google's screen: say so rather than nothing happening.
+        if (!transfers.finishAccess(result.resultCode, result.data) && result.resultCode != android.app.Activity.RESULT_CANCELED) driveUnavailable = true
     }
     fun backUp() {
         driveUnavailable = false
