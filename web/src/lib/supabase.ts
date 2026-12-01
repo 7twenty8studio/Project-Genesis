@@ -102,6 +102,23 @@ export async function signOut(session: Session): Promise<void> {
 }
 
 /**
+ * Deletes the signed-in person's account through the delete-account Edge
+ * Function, the same one the apps call (everything cascades from auth.users).
+ * Called from the server, so the function needs no browser (CORS) support.
+ */
+export async function deleteAccount(session: Session): Promise<boolean> {
+  const response = await fetch(`${config.supabaseUrl}/functions/v1/delete-account`, {
+    method: "POST",
+    headers: headers(session.accessToken),
+    body: "{}",
+    cache: "no-store",
+  }).catch(() => null);
+  if (!response?.ok) return false;
+  const body = (await response.json().catch(() => null)) as { deleted?: boolean } | null;
+  return body?.deleted === true;
+}
+
+/**
  * A private cover for the person (or guest), from the sermon-cover Edge
  * Function: it asks sermon_cover_access with this token on every call and
  * only then reads the file, so this answers 404 the moment the sermon is

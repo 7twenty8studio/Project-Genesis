@@ -84,6 +84,8 @@ export function safeNext(next: string | null | undefined): string {
   if (/^\/studio(\/[A-Za-z0-9-]{1,40})?$/.test(next)) return next;
   // The launch-day host screen, whole or one OBS scene of it.
   if (/^\/launch\/host(\?scene=(volunteer|raffle|timer))?$/.test(next)) return next;
+  // Deleting an account from the web (Google Play's account deletion page).
+  if (next === "/delete-account") return next;
   return "/studio";
 }
 
