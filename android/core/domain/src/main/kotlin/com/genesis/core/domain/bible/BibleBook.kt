@@ -59,7 +59,9 @@ object BibleBooks {
     private val json = Json { ignoreUnknownKeys = true }
 
     val all: List<BibleBook> by lazy {
-        val stream = requireNotNull(BibleBooks::class.java.getResourceAsStream("bibleBooks.json")) {
+        // An absolute path: release builds rename this class's package, so a
+        // path relative to it would point nowhere.
+        val stream = requireNotNull(BibleBooks::class.java.getResourceAsStream("/com/genesis/core/domain/bible/bibleBooks.json")) {
             "bibleBooks.json is missing from core:domain's resources"
         }
         val text = stream.use { it.readBytes().decodeToString() }
