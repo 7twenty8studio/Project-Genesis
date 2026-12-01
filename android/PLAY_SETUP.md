@@ -63,6 +63,24 @@ Run it before deploying the functions below.
    Individual plan only. The server would also accept a
    `com.7twenty8studio.versely.premium.family` product if one is made later.
 
+## 2b. The Founder's pass and tips (Support Versely)
+
+Monetize › Products › One-time products › Create, with the same ids as iOS
+(`SupportProduct` in core:domain, `SUPPORT_PRODUCT_IDS` on the server):
+
+| Product id | Name | Price |
+| --- | --- | --- |
+| `com.7twenty8studio.versely.founder` | Founder's Pass | $19.99 |
+| `com.7twenty8studio.versely.tip.small` | Small Tip | $2.99 |
+| `com.7twenty8studio.versely.tip.medium` | Generous Tip | $6.99 |
+| `com.7twenty8studio.versely.tip.large` | Big Tip | $14.99 |
+
+Play has no consumable/non-consumable switch: the app acknowledges the pass
+(kept for good) and consumes tips (so they can be given again). They go to
+`supporter-sync` with the account; deploy it after step 3's secrets. A
+refund reaches `play-notifications` (voided purchase) and takes the seal
+back. Separate from Premium both ways.
+
 ## 3. Checking purchases on the server
 
 1. In Google Cloud (the project linked to the Play Console), create a
@@ -75,8 +93,8 @@ Run it before deploying the functions below.
    - `GOOGLE_PLAY_PACKAGE`: only if the app id isn't
      `com.seventwenty8studio.versely`.
    - `PLAY_RTDN_SECRET`: a random string of 24 or more characters.
-4. Deploy `premium-sync` (as before) and `play-notifications` with
-   `--no-verify-jwt`.
+4. Deploy `premium-sync` and `supporter-sync` (as before) and
+   `play-notifications` with `--no-verify-jwt`.
 
 ## 4. Real-time developer notifications
 

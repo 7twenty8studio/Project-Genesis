@@ -1347,6 +1347,22 @@ shares; README.md has the architecture.
   from local.properties `versely.firebase*` (no google-services.json),
   tokens in android_push_tokens, sent by group-notify with
   FIREBASE_SERVICE_ACCOUNT. Setup: android/PLAY_SETUP.md.
+- Supporting Versely on Android (VRS-26): `Supporters` (app/supporters;
+  rules in core:domain `supporters`): the same four product ids as one-time
+  Play products; the app acknowledges the pass and consumes tips, keeps
+  their tokens and sends them to `supporter-sync` as `playPurchases` (rows
+  keyed "play:<order id>", refunds through play-notifications' voided
+  purchases). `SupportVerselyScreen` (Settings › Support Versely,
+  `SupportPage.open()` from locked Founders things), seals in group member
+  lists, the Founders' icon (activity-alias AppIconFounders) and Leather
+  Bound (`LeatherBound` in core:domain, `LeatherBackdrop`: the tall or
+  mirrored wide picture by slices, the text on the cream page through
+  `leatherPaper`; no candlelight motion yet). `ReaderTheme.available`
+  shows Paper for a Premium theme without Premium or Leather Bound without
+  the pass.
+- Android release: `./Scripts/android_release.sh` (upload key, Maps key in
+  android/local.properties; version from project.yml's MARKETING_VERSION,
+  build number yyMMddHH); steps in android/PLAY_SETUP.md › 0.
 - Word highlights on Android (VRS-20): `WordHighlights.kt` (core:domain,
   the shared fixture), `UserDatabase.wordHighlights`; `VerseText` takes
   the long press and handles through `LocalWordChoosing` (words tagged
