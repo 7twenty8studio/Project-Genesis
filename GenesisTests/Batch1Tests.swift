@@ -19,6 +19,31 @@ struct Batch1Tests {
         #expect(rows[10] == ParallelRow(number: 11, primary: nil, secondary: "es 11"))
     }
 
+    @Test func parallelFootnotesAreLetteredLikeTheReader() {
+        // Notes listed out of verse order still letter through the chapter
+        // verse by verse, as ChapterTextBuilder does.
+        let verses = (1...3).map { verse(2, $0, "words \($0)") }
+        let notes = [
+            Footnote(verse: VerseID(book: 32, chapter: 2, verse: 3), offset: 5, text: "c"),
+            Footnote(verse: VerseID(book: 32, chapter: 2, verse: 1), offset: 0, text: "a"),
+            Footnote(verse: VerseID(book: 32, chapter: 2, verse: 1), offset: 4, text: "b"),
+        ]
+        let chapter = Chapter(id: ChapterID(book: 32, chapter: 2), verses: verses, headings: [], footnotes: notes)
+        let parallel = ParallelFootnotes(chapter, side: "secondary")
+        let first = parallel.marks(1)
+        let texts = first.map { $0.footnote.text }
+        let numbers = first.map { $0.number }
+        #expect(texts == ["a", "b"])
+        #expect(numbers == [0, 1])
+        #expect(parallel.marks(2).isEmpty)
+        let third = parallel.marks(3).first
+        #expect(third?.number == 2)
+        #expect(parallel.byNumber[2]?.text == "c")
+        #expect(third?.url?.absoluteString == "versely-footnote://secondary/2")
+        let empty = ParallelFootnotes(nil, side: "primary")
+        #expect(empty.marks(1).isEmpty)
+    }
+
     @Test func seasonalIconFollowsTheCalendar() {
         let calendar = Calendar(identifier: .gregorian)
         let october = calendar.date(from: DateComponents(year: 2026, month: 10, day: 2))!

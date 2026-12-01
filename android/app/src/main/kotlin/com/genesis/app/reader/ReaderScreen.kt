@@ -689,7 +689,7 @@ private fun ReadingTimer() {
 /** A translation's footnote, as FootnoteSheet on iOS: the verse and Bible, then the note. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun FootnoteSheet(note: com.genesis.core.bible.Footnote, translation: com.genesis.core.bible.Translation?, onDismiss: () -> Unit) {
+internal fun FootnoteSheet(note: com.genesis.core.bible.Footnote, translation: com.genesis.core.bible.Translation?, onDismiss: () -> Unit) {
     val colors = LocalReaderColors.current
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.background) {
         androidx.compose.foundation.layout.Column(
