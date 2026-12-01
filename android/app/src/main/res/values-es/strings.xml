@@ -1886,4 +1886,8 @@
     <string name="topic_verses_from">Versículos de la %1$s. %2$s</string>
     <string name="topic_attribution">Temas de Nave\'s Topical Bible (dominio público), a través de BibleData de Brady Stephenson, CC BY 4.0.</string>
     <string name="topic_translated_note">Nombres de temas y encabezados traducidos de la Biblia Temática de Nave (1896). No es Escritura.</string>
+    <string name="companion_context">Contexto</string>
+    <string name="events">Acontecimientos</string>
+    <string name="context_empty">No hay personas, lugares ni acontecimientos registrados para este capítulo.</string>
+    <string name="context_locked">Personas, lugares y acontecimientos de este capítulo, con mapas y la cronología.</string>
 </resources>
