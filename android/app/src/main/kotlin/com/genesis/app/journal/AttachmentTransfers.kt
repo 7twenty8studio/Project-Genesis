@@ -75,10 +75,17 @@ class AttachmentTransfers(
     }
 
     /** Google's screen answered; true when the person allowed it (the backup then turns on). */
-    fun finishAccess(data: Intent?): Boolean {
-        val result = runCatching { Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data) }.getOrNull()
+    fun finishAccess(resultCode: Int, data: Intent?): Boolean {
+        val result = runCatching { Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data) }
+            .onFailure { error ->
+                // ApiException's status says why (10: the OAuth client doesn't match this app's package and SHA-1;
+                // 12501: closed without allowing). Logged so a setup problem never fails silently.
+                val status = (error as? com.google.android.gms.common.api.ApiException)?.statusCode
+                Log.w(TAG, "Drive access not granted (result $resultCode, status $status)", error)
+            }
+            .getOrNull()
         val granted = result?.accessToken != null
-        if (granted) turnOn()
+        if (granted) turnOn() else if (result != null) Log.w(TAG, "Drive access returned no token (result $resultCode)")
         return granted
     }
 
@@ -86,6 +93,7 @@ class AttachmentTransfers(
         prefs.edit { putBoolean(ENABLED, true); putInt(FAILURES, 0) }
         _enabled.value = true
         _problem.value = null
+        Log.i(TAG, "Google Drive backup on")
         kick()
     }
 
@@ -161,6 +169,7 @@ class AttachmentTransfers(
                 if (!file.exists()) continue
                 val outcome = runCatching { drive.upload(file, attachment.fileName, AttachmentStorage.mimeType(attachment.kind)) }
                 outcome.onSuccess {
+                    Log.i(TAG, "Uploaded ${attachment.fileName}")
                     store().uploaded(attachment.id, AttachmentStorage.drivePath(attachment.fileName))
                 }.onFailure { error ->
                     failed = true
