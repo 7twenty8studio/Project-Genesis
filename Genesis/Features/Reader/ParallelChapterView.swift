@@ -8,6 +8,9 @@ import SwiftUI
 /// Wide screens (iPad, the open iPhone Duo) give each translation half the
 /// screen, so on the Duo each sits on its own side of the hinge. On a phone
 /// the second translation follows each verse, set a little smaller.
+///
+/// Either Bible's footnotes show as the reader's small letters and open
+/// `FootnoteSheet` (a YouVersion publisher's licence asks for every one).
 struct ParallelChapterView: View {
     let chapterID: ChapterID
     let primary: Translation
@@ -22,6 +25,9 @@ struct ParallelChapterView: View {
     @Environment(\.palette) private var palette
 
     @State private var rows: [ParallelRow] = []
+    @State private var primaryNotes = ParallelFootnotes()
+    @State private var secondaryNotes = ParallelFootnotes()
+    @State private var shownFootnote: ParallelShownFootnote?
 
     var body: some View {
         GeometryReader { proxy in
@@ -33,10 +39,10 @@ struct ParallelChapterView: View {
                         Group {
                         if sideBySide {
                             HStack(alignment: .top, spacing: 0) {
-                                verse(row.primary, number: row.number, emphasis: true)
+                                verse(row.primary, number: row.number, emphasis: true, notes: primaryNotes.marks(row.number))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.trailing, 24)
-                                verse(row.secondary, number: row.number, emphasis: true)
+                                verse(row.secondary, number: row.number, emphasis: true, notes: secondaryNotes.marks(row.number))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.leading, 24)
                                     // The rule between the columns (on the Duo, along the hinge).
@@ -46,14 +52,14 @@ struct ParallelChapterView: View {
                             }
                         } else {
                             VStack(alignment: .leading, spacing: 6) {
-                                verse(row.primary, number: row.number, emphasis: true)
+                                verse(row.primary, number: row.number, emphasis: true, notes: primaryNotes.marks(row.number))
                                 if row.secondary != nil {
                                     HStack(alignment: .top, spacing: 8) {
                                         Text(secondary.abbreviation)
                                             .font(.caption2.weight(.semibold))
                                             .foregroundStyle(palette.accent)
                                             .padding(.top, 3)
-                                        verse(row.secondary, number: nil, emphasis: false)
+                                        verse(row.secondary, number: nil, emphasis: false, notes: secondaryNotes.marks(row.number))
                                     }
                                 }
                             }
@@ -79,11 +85,20 @@ struct ParallelChapterView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            // Footnote markers are links; this opens their sheet.
+            .environment(\.openURL, OpenURLAction { url in
+                guard let shown = footnote(for: url) else { return .systemAction }
+                shownFootnote = shown
+                return .handled
+            })
             .modifier(ParallelFollowAlong(playingRow: playingRow, rowCount: rows.count))
             .contentShape(Rectangle())
             .onTapGesture { reader.toggleControls() }
         }
         .background(palette.background)
+        .sheet(item: $shownFootnote) { shown in
+            FootnoteSheet(footnote: shown.footnote, translation: shown.translation)
+        }
         .task(id: "\(chapterID.book)-\(chapterID.chapter)-\(primary.id)-\(secondary.id)") { load() }
     }
 
@@ -121,10 +136,10 @@ struct ParallelChapterView: View {
     }
 
     @ViewBuilder
-    private func verse(_ text: String?, number: Int?, emphasis: Bool) -> some View {
+    private func verse(_ text: String?, number: Int?, emphasis: Bool, notes: [ParallelFootnotes.Mark]) -> some View {
         let size = CGFloat(settings.preferences.fontSize) * (emphasis ? 1 : 0.88)
         if let text {
-            Text(numbered(text, number: number))
+            Text(numbered(text, number: number, notes: notes, size: size))
                 .font(settings.preferences.font.font(size: size))
                 .foregroundStyle(emphasis ? palette.text : palette.secondaryText)
                 .lineSpacing(size * CGFloat(settings.preferences.lineSpacing - 1))
@@ -140,7 +155,7 @@ struct ParallelChapterView: View {
 
     /// The verse with its small raised number, as one run of text (the
     /// verse's words are verbatim; only the number is styled).
-    private func numbered(_ text: String, number: Int?) -> AttributedString {
+    private func numbered(_ text: String, number: Int?, notes: [ParallelFootnotes.Mark], size: CGFloat) -> AttributedString {
         var result = AttributedString()
         if let number {
             var label = AttributedString("\(number) ")
@@ -149,8 +164,35 @@ struct ParallelChapterView: View {
             label.baselineOffset = 6
             result += label
         }
-        result += AttributedString(text)
+        guard !notes.isEmpty else {
+            result += AttributedString(text)
+            return result
+        }
+        // Footnote markers between the verse's characters (UTF-16 offsets),
+        // never part of its words.
+        let verse = text as NSString
+        var start = 0
+        for mark in notes.sorted(by: { $0.footnote.offset < $1.footnote.offset }) {
+            let at = min(max(start, mark.footnote.offset), verse.length)
+            result += AttributedString(verse.substring(with: NSRange(location: start, length: at - start)))
+            var label = AttributedString(ChapterTextBuilder.footnoteLabel(mark.number))
+            label.font = .system(size: size * 0.55, weight: .semibold)
+            label.foregroundColor = palette.accent
+            label.baselineOffset = size * 0.38
+            label.link = mark.url
+            result += label
+            start = at
+        }
+        result += AttributedString(verse.substring(from: start))
         return result
+    }
+
+    /// The footnote a marker's link stands for, with its Bible.
+    private func footnote(for url: URL) -> ParallelShownFootnote? {
+        guard url.scheme == ParallelFootnotes.scheme, let number = Int(url.lastPathComponent) else { return nil }
+        let (notes, translation) = url.host == "secondary" ? (secondaryNotes, secondary) : (primaryNotes, primary)
+        guard let note = notes.byNumber[number] else { return nil }
+        return ParallelShownFootnote(footnote: ShownFootnote(text: note.text, verse: note.verse), translation: translation)
     }
 
     private func numberText(_ number: Int?) -> Text {
@@ -181,13 +223,58 @@ struct ParallelChapterView: View {
     }
 
     private func load() {
-        let first = (try? library.repository(for: primary).chapter(chapterID))?.verses ?? []
-        let second = (try? library.repository(for: secondary).chapter(chapterID))?.verses ?? []
+        let firstChapter = try? library.repository(for: primary).chapter(chapterID)
+        let secondChapter = try? library.repository(for: secondary).chapter(chapterID)
+        let first = firstChapter?.verses ?? []
+        let second = secondChapter?.verses ?? []
         rows = ParallelRow.merge(first, second)
+        primaryNotes = ParallelFootnotes(firstChapter, side: "primary")
+        secondaryNotes = ParallelFootnotes(secondChapter, side: "secondary")
         // Keep the verse being read (so leaving parallel returns to it).
         let focus = reader.focusVerse.chapterID == chapterID ? reader.focusVerse : nil
         reader.didShow(chapter: chapterID, firstVerse: focus)
     }
+}
+
+/// A footnote tapped in parallel reading, with the Bible it belongs to.
+struct ParallelShownFootnote: Identifiable {
+    let footnote: ShownFootnote
+    let translation: Translation
+    var id: UUID { footnote.id }
+}
+
+/// One Bible's footnotes in parallel reading, by verse number (rows line up
+/// by number), lettered through the chapter exactly as the reader letters
+/// them (`ChapterTextBuilder`), so "b" is the same note in both views.
+struct ParallelFootnotes: Equatable {
+    static let scheme = "versely-footnote"
+
+    struct Mark: Equatable {
+        let footnote: Footnote
+        let number: Int
+        let url: URL?
+    }
+
+    private(set) var byVerse: [Int: [Mark]] = [:]
+    private(set) var byNumber: [Int: Footnote] = [:]
+
+    init() {}
+
+    init(_ chapter: Chapter?, side: String) {
+        guard let chapter, !chapter.footnotes.isEmpty else { return }
+        let grouped = Dictionary(grouping: chapter.footnotes, by: \.verse)
+        var number = 0
+        for verse in chapter.verses {
+            for note in grouped[verse.id] ?? [] {
+                let url = URL(string: "\(Self.scheme)://\(side)/\(number)")
+                byVerse[verse.id.verse, default: []].append(Mark(footnote: note, number: number, url: url))
+                byNumber[number] = note
+                number += 1
+            }
+        }
+    }
+
+    func marks(_ verse: Int) -> [Mark] { byVerse[verse] ?? [] }
 }
 
 /// One verse number with its text in each translation (nil where a

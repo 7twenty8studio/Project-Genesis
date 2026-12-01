@@ -23,6 +23,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,18 +32,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.genesis.app.R
 import com.genesis.app.settings.Entitlements
 import com.genesis.app.settings.LocalReaderPreferences
 import com.genesis.core.bible.Chapter
+import com.genesis.core.bible.Footnote
 import com.genesis.core.bible.InstalledBible
 import com.genesis.core.design.LocalReaderColors
 import com.genesis.core.design.rememberFontFamily
@@ -52,7 +59,9 @@ import com.genesis.core.domain.reader.ParallelRow
  * rows line up by verse number, so where the two number a chapter
  * differently a verse simply has no partner on one side. Wide screens give
  * each Bible half the width; on a phone the second follows each verse, a
- * little smaller. Verse text is verbatim.
+ * little smaller. Verse text is verbatim. Either Bible's footnotes show as
+ * small letters, as in the reader, and open FootnoteSheet (a YouVersion
+ * publisher's terms ask for every footnote).
  */
 @Composable
 internal fun ParallelChapterScreen(
@@ -86,14 +95,37 @@ internal fun ParallelChapterScreen(
         lineHeight = (if (emphasis) lineHeight else lineHeight * 0.88f).sp,
         color = if (emphasis) colors.text else colors.secondaryText,
     )
-    fun numbered(text: String, number: Int?) = buildAnnotatedString {
+    var footnote by remember { mutableStateOf<Pair<Footnote, Chapter>?>(null) }
+    val primaryNotes = remember(primary) { ParallelFootnotes(primary) }
+    val otherNotes = remember(other) { ParallelFootnotes(other) }
+    fun numbered(text: String, number: Int?, notes: ParallelFootnotes, verse: Int) = buildAnnotatedString {
         if (number != null) {
             withStyle(SpanStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.accent, baselineShift = BaselineShift(0.35f))) {
                 append("$number ")
             }
         }
-        append(com.genesis.core.domain.bible.ScriptureDirection.display(text))
+        val marks = notes.marks(verse)
+        if (marks.isEmpty()) {
+            append(com.genesis.core.domain.bible.ScriptureDirection.display(text))
+            return@buildAnnotatedString
+        }
+        // Row text is one line (plainText), so the direction mark, when needed, goes once before it.
+        if (com.genesis.core.domain.bible.ScriptureDirection.needsMark(text)) append(com.genesis.core.domain.bible.ScriptureDirection.MARK)
+        // Markers between the verse's characters, never part of its text.
+        var start = 0
+        for (mark in marks.sortedBy { it.offset }) {
+            val at = mark.offset.coerceIn(start, text.length)
+            append(text.substring(start, at))
+            val style = SpanStyle(color = colors.accent, fontSize = 0.55.em, fontWeight = FontWeight.SemiBold, baselineShift = BaselineShift(0.38f))
+            withLink(LinkAnnotation.Clickable("footnote-${notes.chapter.translation.id}-${mark.index}", TextLinkStyles(style)) {
+                notes.chapter.footnotes.getOrNull(mark.index)?.let { footnote = it to notes.chapter }
+            }) { append(mark.label) }
+            start = at
+        }
+        append(text.substring(start))
     }
+
+    footnote?.let { (note, chapter) -> FootnoteSheet(note, chapter.translation) { footnote = null } }
 
     BoxWithConstraints(
         modifier
@@ -131,10 +163,10 @@ internal fun ParallelChapterScreen(
                 SelectionContainer(Modifier.widthIn(max = if (sideBySide) 1100.dp else 640.dp).fillMaxWidth().then(mark)) {
                     if (sideBySide) {
                         Row {
-                            Text(numbered(row.primary.orEmpty(), row.number), style = style(true), modifier = Modifier.weight(1f).padding(end = 24.dp))
+                            Text(numbered(row.primary.orEmpty(), row.number, primaryNotes, row.number), style = style(true), modifier = Modifier.weight(1f).padding(end = 24.dp))
                             val rule = colors.separator
                             Text(
-                                numbered(row.secondary.orEmpty(), row.number),
+                                numbered(row.secondary.orEmpty(), row.number, otherNotes, row.number),
                                 style = style(true),
                                 modifier = Modifier.weight(1f)
                                     .drawBehind { drawLine(rule, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1.dp.toPx()) }
@@ -143,7 +175,7 @@ internal fun ParallelChapterScreen(
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(numbered(row.primary.orEmpty(), row.number), style = style(true))
+                            Text(numbered(row.primary.orEmpty(), row.number, primaryNotes, row.number), style = style(true))
                             row.secondary?.let { text ->
                                 Row {
                                     Text(
@@ -153,7 +185,7 @@ internal fun ParallelChapterScreen(
                                         color = colors.accent,
                                         modifier = Modifier.padding(top = 3.dp).width(44.dp),
                                     )
-                                    Text(numbered(text, null), style = style(false))
+                                    Text(numbered(text, null, otherNotes, row.number), style = style(false))
                                 }
                             }
                         }
@@ -179,6 +211,15 @@ internal fun ParallelChapterScreen(
             }
         }
     }
+}
+
+/** One Bible's footnote markers in parallel reading, by verse number (rows line up by number). */
+private class ParallelFootnotes(val chapter: Chapter) {
+    private val byNumber: Map<Int, List<FootnoteMark>> = run {
+        val marks = footnoteMarks(chapter)
+        chapter.verses.associate { it.number to marks[it.id].orEmpty() }
+    }
+    fun marks(number: Int): List<FootnoteMark> = byNumber[number].orEmpty()
 }
 
 @Composable

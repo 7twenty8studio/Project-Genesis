@@ -674,7 +674,8 @@ shares; README.md has the architecture.
   Wi-Fi; the row leaving the catalog removes it. The publishers' agreements
   (Biblica: confidential, keep its text out of anything public; Lockman)
   require every footnote shown (`Footnote`, markers that open
-  `FootnoteSheet`), encryption, a link to the publisher on the notice under
+  `FootnoteSheet`, in Read in Parallel too: `ParallelFootnotes`, lettered
+  as the reader letters them), encryption, a link to the publisher on the notice under
   every chapter (`publisher_url`, `.publisherLink`) and a yearly download
   count (`record_youversion_download`); LICENSED_BIBLES.md › 5. `Translation.isYouVersion`: always
   free, never `requiresPremium`; no Premium feature shows its text: use
