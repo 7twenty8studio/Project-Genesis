@@ -10,7 +10,8 @@ import com.genesis.core.domain.theme.AppIconChoice
  * icons, so each icon is an activity-alias in the manifest (AppIconStandard,
  * AppIconNight…) and only the shown one is enabled. Seasons is applied again
  * whenever Versely opens, so it changes with the calendar; without Premium
- * the standard icon comes back, keeping the choice.
+ * the standard icon comes back, keeping the choice (the Founders' icon
+ * likewise without the Founder's pass).
  */
 object AppIcons {
     private const val PREFS = "app_icon"
@@ -25,8 +26,8 @@ object AppIcons {
     }
 
     /** Enables the alias for the icon shown today and disables the rest. */
-    fun apply(context: Context, premium: Boolean = Entitlements.isPremium) {
-        val shown = choice(context).shown(premium).icon()
+    fun apply(context: Context, premium: Boolean = Entitlements.isPremium, founder: Boolean = Entitlements.isFounder) {
+        val shown = choice(context).shown(premium, founder).icon()
         val manager = context.packageManager
         // Enable the new one first, so there is never a moment with no launcher entry.
         val ordered = AppIconChoice.entries.filter { it != AppIconChoice.SEASONS }.sortedBy { it != shown }

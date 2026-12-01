@@ -67,6 +67,7 @@ fun SettingsScreen(
     onFeedback: () -> Unit = {},
     onFeedbackReplies: () -> Unit = {},
     onAppIcon: () -> Unit = {},
+    onSupport: () -> Unit = {},
     showsListening: Boolean = true,
     onAmbient: (() -> Unit)? = null,
     offersYouVersionBibles: Boolean = false,
@@ -119,6 +120,18 @@ fun SettingsScreen(
                 Divider_()
                 // The account's email once signed in, else Sign In (as iOS's Account row).
                 Row_(stringResource(R.string.account), onClick = onAccount, trailing = "›", icon = "👤", value = accountTitle ?: stringResource(R.string.sign_in))
+                Divider_()
+                Row_(stringResource(R.string.versely_premium), onClick = { com.genesis.app.premium.Paywall.openAlways() }, trailing = "›", icon = "✦")
+                Divider_()
+                // The Founder's pass and tips, with the person's seal once they have one (VRS-26).
+                val supporters = (context.applicationContext as com.genesis.app.VerselyApplication).supporters
+                Row(Modifier.fillMaxWidth().clickable(onClick = onSupport).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("♥", color = colors.accent, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(28.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(R.string.support_versely), style = MaterialTheme.typography.bodyLarge, color = colors.text, modifier = Modifier.weight(1f))
+                    com.genesis.app.supporters.SupporterSeals(supporters.shownSeals, size = 22.dp, modifier = Modifier.padding(end = 6.dp))
+                    Text("›", color = colors.secondaryText, style = MaterialTheme.typography.titleLarge)
+                }
             }
 
             Header(stringResource(R.string.reading))
@@ -133,10 +146,10 @@ fun SettingsScreen(
                     Row_(stringResource(R.string.ambient_title), onClick = onAmbient, trailing = "›", icon = "🔈", premium = !Entitlements.isPremium)
                 }
                 Divider_()
-                // Premium: without it the row shows its tag (the paywall comes with Google Play Billing).
+                // Premium: without it the row shows its tag and opens the Premium screen.
                 Row_(
                     stringResource(R.string.morning_welcome),
-                    onClick = { if (Entitlements.isPremium) onMorningWelcome() },
+                    onClick = { if (Entitlements.isPremium) onMorningWelcome() else com.genesis.app.premium.Paywall.open() },
                     trailing = "›",
                     icon = "🌅",
                     premium = !Entitlements.isPremium,
@@ -298,7 +311,7 @@ private fun ListeningSettingsSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Divider_() = HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalReaderColors.current.separator)
+internal fun Divider_() = HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalReaderColors.current.separator)
 
 @Composable
 internal fun SettingSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {

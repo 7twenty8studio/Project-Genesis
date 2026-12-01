@@ -14,6 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -43,6 +46,11 @@ class VerselyApplication : Application() {
     val scope = MainScope()
     val account: AccountService by lazy { AccountService(this, scope) }
 
+    /** Versely Premium bought through Google Play. */
+    val billing: com.genesis.app.premium.PlayBilling by lazy { com.genesis.app.premium.PlayBilling(this) }
+    /** The Founder's pass and tips on Google Play, and the seals they give (VRS-26). */
+    val supporters: com.genesis.app.supporters.Supporters by lazy { com.genesis.app.supporters.Supporters(this) }
+
     /** Journal attachment files backed up to the person's own Google Drive. */
     val attachmentTransfers: com.genesis.app.journal.AttachmentTransfers by lazy {
         com.genesis.app.journal.AttachmentTransfers(this, { userData.attachments }, scope)
@@ -65,6 +73,20 @@ class VerselyApplication : Application() {
 
     /** The study database if it's already open in that language (no disk work). */
     fun studyIfOpen(language: String): StudyRepository? = studyRepository?.takeIf { it.first == language }?.second
+
+    /** The topical index (Nave's, Topics.sqlite) in the app's language; null if it can't open. */
+    private var topicRepository: Pair<String, com.genesis.core.bible.TopicRepository?>? = null
+
+    /** Opens the topical index (off the main thread: the first open copies it out of the app). */
+    @Synchronized
+    fun topics(language: String): com.genesis.core.bible.TopicRepository? {
+        topicRepository?.let { (open, repository) -> if (open == language) return repository }
+        topicRepository?.second?.close()
+        val repository = runCatching { com.genesis.core.bible.TopicRepository.open(this, language) }
+            .onFailure { android.util.Log.e("Topics", "Couldn't open Topics.sqlite", it) }.getOrNull()
+        topicRepository = language to repository
+        return repository
+    }
 
     /** Hebrew and Greek words, the lexicon and Matthew Henry (WordStudy.sqlite), in the app's language. */
     private var wordStudyRepository: Pair<String, com.genesis.core.bible.WordStudyRepository?>? = null
@@ -129,6 +151,15 @@ class VerselyApplication : Application() {
             }
                 .debounce(1_500)
                 .collect { ReminderScheduler.refresh(this@VerselyApplication) }
+        }
+        // Group Announcements and Nudges from Friends: the server's switches and this phone's push token.
+        scope.launch {
+            notifications.state
+                .map { it.allows(com.genesis.core.domain.notifications.ReminderKind.GROUPS) to it.allows(com.genesis.core.domain.notifications.ReminderKind.NUDGES) }
+                .distinctUntilChanged()
+                .drop(1)
+                .debounce(1_500)
+                .collect { com.genesis.app.push.AndroidPush.sync(this@VerselyApplication) }
         }
         // Every widget follows reading, plan days, prayers and Memorize reviews.
         scope.launch {

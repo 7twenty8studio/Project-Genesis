@@ -31,6 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,8 +54,8 @@ import com.genesis.core.domain.bible.VerseId
 import com.genesis.core.domain.features.OptionalFeature
 import com.genesis.core.domain.study.NoteAnchor
 
-/** What the study panel shows, as CompanionPanel.Mode on iOS (the study assistant and Context aside). */
-enum class CompanionMode { NOTES, RELATED, SEARCH, PLAN, PRAYER }
+/** What the study panel shows, as CompanionPanel.Mode on iOS (the study assistant aside). */
+enum class CompanionMode { NOTES, RELATED, CONTEXT, SEARCH, PLAN, PRAYER }
 
 /**
  * The second column on a tablet or an open foldable, as CompanionPanel.swift:
@@ -74,6 +77,7 @@ internal fun CompanionPanel(
         when (it) {
             CompanionMode.PLAN -> shows(OptionalFeature.PLANS)
             CompanionMode.PRAYER -> shows(OptionalFeature.PRAYER)
+            CompanionMode.CONTEXT -> shows(OptionalFeature.EXPLORE)
             else -> true
         }
     }
@@ -92,9 +96,24 @@ internal fun CompanionPanel(
                     }
                     state.crossReferences?.let { CrossReferencesContent(it, scripture, onOpen = viewModel::openCrossReference, bottomPadding = bottom) }
                 }
+                CompanionMode.CONTEXT -> {
+                    val language = LocalContext.current.resources.configuration.locales[0].language
+                    val study by produceState(app.studyIfOpen(language), language) { value = withContext(Dispatchers.IO) { app.study(language) } }
+                    val translation = state.chapter?.translation
+                    com.genesis.app.explore.ChapterContextPanel(
+                        chapter = state.chapterId,
+                        study = study,
+                        bibleLanguage = translation?.language ?: "en",
+                        abbreviation = translation?.abbreviation ?: state.bible.id,
+                        verses = viewModel::verses,
+                        onRead = viewModel::openVerse,
+                        bottomPadding = bottom,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 CompanionMode.SEARCH -> {
                     val search by viewModel.search.collectAsStateWithLifecycle()
-                    SearchContent(search, scripture, viewModel::search, onOpen = viewModel::openVerse, modifier = Modifier.fillMaxSize().padding(top = 12.dp))
+                    SearchContent(search, scripture, viewModel, onOpen = viewModel::openVerse, modifier = Modifier.fillMaxSize().padding(top = 12.dp))
                 }
                 CompanionMode.PLAN -> PlansFlow(
                     store = app.userData.plans,
@@ -160,6 +179,7 @@ private val CompanionMode.title: Int
     get() = when (this) {
         CompanionMode.NOTES -> R.string.notes
         CompanionMode.RELATED -> R.string.related
+        CompanionMode.CONTEXT -> R.string.companion_context
         CompanionMode.SEARCH -> R.string.search
         CompanionMode.PLAN -> R.string.reminder_reading_plan
         CompanionMode.PRAYER -> R.string.prayer_journal

@@ -1,5 +1,7 @@
 package com.genesis.app.reader
 
+import com.genesis.app.reader.backdrop.leatherPaper
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -263,7 +265,7 @@ fun ReaderScreen(
     // whole screen, behind the status bar and the tab bar too (as iOS).
     val panelShown = wide && state.companionShown(LocalReaderPreferences.current.twoPageSpread) && viewModel != null
     Row(Modifier.fillMaxSize().background(colors.background)) {
-    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
         val preferences = LocalReaderPreferences.current
         val notedVerses = state.notedVerses
         val playing = listening?.playing
@@ -292,9 +294,26 @@ fun ReaderScreen(
             ?.takeIf { state.chapter != null && !state.showsOriginal }
         val sceneBackdrop = remember { com.genesis.app.reader.backdrop.SceneBackdrop() }
         if (scene != null) key(scene) { com.genesis.app.reader.backdrop.ThemeSceneView(scene, animates = preferences.seasonalEffects, backdrop = sceneBackdrop) }
+        // Leather Bound (Founders): the book behind, and the text on its cream page.
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val leather = if (preferences.theme == com.genesis.core.domain.theme.ReaderTheme.LEATHER && state.chapter != null && !state.showsOriginal) {
+            val safeTop = with(density) {
+                androidx.compose.foundation.layout.WindowInsets.statusBarsIgnoringVisibility
+                    .union(androidx.compose.foundation.layout.WindowInsets.displayCutout).getTop(this).toDp()
+            }
+            val safeBottom = with(density) { androidx.compose.foundation.layout.WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() }
+            remember(maxWidth, maxHeight, safeTop, safeBottom) {
+                com.genesis.core.domain.theme.LeatherBound.book(
+                    com.genesis.core.domain.theme.SceneSize(maxWidth.value.toDouble(), maxHeight.value.toDouble()),
+                    safeTop.value.toDouble(),
+                    safeBottom.value.toDouble(),
+                )
+            }
+        } else null
+        if (leather != null) com.genesis.app.reader.backdrop.LeatherBackdrop(leather)
 
         // Text keeps clear of the system bars' stable insets, so nothing reflows as they show and hide.
-        val textArea = Modifier
+        val textArea = if (leather != null) Modifier.fillMaxSize().leatherPaper(leather) else Modifier
             .fillMaxSize()
             .windowInsetsPadding(
                 androidx.compose.foundation.layout.WindowInsets.statusBarsIgnoringVisibility

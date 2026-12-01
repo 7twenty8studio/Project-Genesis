@@ -80,6 +80,10 @@ internal fun GroupMembers(group: GroupSummary, members: List<GroupMember>, onCha
     var steppingDown by remember { mutableStateOf<GroupMember?>(null) }
     // Members nudged from this screen (the server allows one a day each).
     var nudged by remember(group.id) { mutableStateOf(emptySet<String>()) }
+    // Seals of members who chose to show theirs here (VRS-26), gold first.
+    val seals by androidx.compose.runtime.produceState(emptyMap<String, List<com.genesis.core.domain.supporters.SupporterLevel>>(), group.id, members.size) {
+        value = app.supporters.seals(group.id)
+    }
 
     fun act(action: (CommunityApi) -> Unit) {
         scope.launch { if (store.perform(action)) onChanged() }
@@ -100,6 +104,7 @@ internal fun GroupMembers(group: GroupSummary, members: List<GroupMember>, onCha
                         onMakeOwner = { newOwner = member },
                         onStepDown = { steppingDown = member },
                         nudged = member.userId.lowercase() in nudged,
+                        seals = seals[member.userId.lowercase()].orEmpty(),
                         onNudge = {
                             scope.launch {
                                 if (store.perform { it.nudge(member.userId, group.id) }) nudged = nudged + member.userId.lowercase()
@@ -234,6 +239,7 @@ private fun MemberRow(
     onStepDown: () -> Unit,
     nudged: Boolean = false,
     onNudge: () -> Unit = {},
+    seals: List<com.genesis.core.domain.supporters.SupporterLevel> = emptyList(),
 ) {
     val app = LocalContext.current.applicationContext as VerselyApplication
     val colors = LocalReaderColors.current
@@ -243,11 +249,14 @@ private fun MemberRow(
     val group = member.groupId
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(
-                if (isMe) stringResource(R.string.member_you, member.displayName) else member.displayName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.text,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    if (isMe) stringResource(R.string.member_you, member.displayName) else member.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.text,
+                )
+                if (seals.isNotEmpty()) com.genesis.app.supporters.SupporterSeals(seals, size = 18.dp)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (standing != GroupStanding.MEMBER) Text(stringResource(standing.title(permissions.isChurch)), style = MaterialTheme.typography.labelMedium, color = colors.accent)
                 if (member.isMuted()) Text(stringResource(R.string.muted), style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)

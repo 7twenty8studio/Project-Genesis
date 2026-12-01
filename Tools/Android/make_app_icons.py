@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Android launcher icons for Versely's alternate app icons (Night and the
-seasons), from the iOS icons in Genesis/Resources/Assets.xcassets.
+"""Android launcher icons for Versely's alternate app icons (Night, the
+seasons and the Founders' icon), from the iOS icons in Genesis/Resources/Assets.xcassets.
 
 Each becomes an adaptive icon whose background layer is the picture, scaled
 so the launcher's mask (the middle 72 of 108 dp) shows the open-book V whole;
@@ -13,7 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "Genesis/Resources/Assets.xcassets"
 RES = ROOT / "android/app/src/main/res"
-NAMES = ["Night", "Autumn", "Winter", "Spring", "Summer"]
+NAMES = ["Night", "Autumn", "Winter", "Spring", "Summer", "Founders"]
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 LAYER_DP, PICTURE_DP = 108, 90
 

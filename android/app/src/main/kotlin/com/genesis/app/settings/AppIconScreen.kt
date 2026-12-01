@@ -49,13 +49,14 @@ import com.genesis.app.reader.PremiumTag
 import com.genesis.core.design.LocalReaderColors
 import com.genesis.core.domain.theme.AppIconChoice
 
-/** Settings › App Icon, as AppIconPickerView on iOS: the standard icon, Night, the seasons, or Seasons. */
+/** Settings › App Icon, as AppIconPickerView on iOS: the standard icon, Night, the seasons, Seasons, or the Founders' icon. */
 @Composable
 fun AppIconScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalReaderColors.current
     val context = LocalContext.current
     var chosen by remember { mutableStateOf(AppIcons.choice(context)) }
     val premium = Entitlements.isPremium
+    val founder = Entitlements.isFounder
     Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
         Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -70,14 +71,16 @@ fun AppIconScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             AppIconChoice.entries.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { icon ->
-                        val locked = icon.isPremium && !premium
+                        val locked = if (icon.isFoundersOnly) !founder else icon.isPremium && !premium
                         IconTile(
                             icon = icon,
-                            selected = icon == chosen.shown(premium),
+                            selected = icon == chosen.shown(premium, founder),
                             locked = locked,
                             onClick = {
-                                // The paywall comes with Google Play Billing; a locked icon stays a preview.
-                                if (!locked) { chosen = icon; AppIcons.choose(context, icon) }
+                                // The Founders' icon comes with the Founder's pass (Support Versely), not Premium.
+                                if (locked && icon.isFoundersOnly) com.genesis.app.supporters.SupportPage.open()
+                                else if (locked) com.genesis.app.premium.Paywall.open()
+                                else { chosen = icon; AppIcons.choose(context, icon) }
                             },
                             modifier = Modifier.weight(1f),
                         )
@@ -119,7 +122,8 @@ private fun IconTile(icon: AppIconChoice, selected: Boolean, locked: Boolean, on
         }
         Spacer(Modifier.height(6.dp))
         Text(stringResource(icon.label), color = colors.text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-        if (locked) PremiumTag() else if (selected) Text("✓", color = colors.accent)
+        if (locked && icon.isFoundersOnly) com.genesis.app.supporters.FounderTag()
+        else if (locked) PremiumTag() else if (selected) Text("✓", color = colors.accent)
     }
 }
 
@@ -133,6 +137,7 @@ private val AppIconChoice.label: Int
         AppIconChoice.SPRING -> R.string.theme_spring
         AppIconChoice.SUMMER -> R.string.theme_summer
         AppIconChoice.SEASONS -> R.string.theme_seasons
+        AppIconChoice.FOUNDERS -> R.string.app_icon_founders
     }
 
 /** The picture shown in the picker (Seasons shows today's season). */
@@ -144,5 +149,6 @@ private val AppIconChoice.preview: Int
         AppIconChoice.WINTER -> R.mipmap.ic_launcher_winter_background
         AppIconChoice.SPRING -> R.mipmap.ic_launcher_spring_background
         AppIconChoice.SUMMER -> R.mipmap.ic_launcher_summer_background
+        AppIconChoice.FOUNDERS -> R.mipmap.ic_launcher_founders_background
         else -> R.mipmap.ic_launcher
     }

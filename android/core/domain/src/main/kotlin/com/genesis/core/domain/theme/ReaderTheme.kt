@@ -21,13 +21,28 @@ enum class ReaderTheme {
     AUTOMATIC, PAPER, CREAM, SEPIA, PARCHMENT, SLATE, HIGH_CONTRAST,
     NIGHT, MIDNIGHT, STARLIGHT, SAGE,
     SEASONS, AUTUMN, WINTER, SPRING, SUMMER,
-    FOREST, OCEAN, HEARTH;
+    FOREST, OCEAN, HEARTH,
+    /** The page of a leather-bound Bible, with gilt edges (Founders only, LeatherBound). */
+    LEATHER;
 
     val isDark: Boolean
         get() = this in setOf(SLATE, HIGH_CONTRAST, NIGHT, MIDNIGHT, STARLIGHT, FOREST, OCEAN, HEARTH)
 
     val isPremium: Boolean
-        get() = this !in setOf(AUTOMATIC, PAPER, SEPIA, SLATE, HIGH_CONTRAST, NIGHT)
+        get() = this !in setOf(AUTOMATIC, PAPER, SEPIA, SLATE, HIGH_CONTRAST, NIGHT, LEATHER)
+
+    /** Only for Founders (the Founder's pass), never part of Premium. */
+    val isFoundersOnly: Boolean get() = this == LEATHER
+
+    /**
+     * The theme shown: a Premium theme without Premium, or Leather Bound
+     * without the Founder's pass, shows Paper, keeping the choice.
+     */
+    fun available(premium: Boolean, founder: Boolean): ReaderTheme = when {
+        isFoundersOnly -> if (founder) this else PAPER
+        isPremium && !premium -> PAPER
+        else -> this
+    }
 
     /** The season a theme shows (Seasons resolved first), for its leaves, snow, blossom or sunlight. */
     val season: Season?
@@ -73,6 +88,8 @@ enum class ReaderTheme {
             FOREST -> ThemePalette(0x192D27, 0x213A33, 0xF1EBDA, 0xB9C2B0, 0xA9BE9A, 0x2C463E)
             OCEAN -> ThemePalette(0x1B2632, 0x223040, 0xEAF0F5, 0xA3B2C0, 0x9DB5C7, 0x2E3D4D)
             HEARTH -> ThemePalette(0x211A17, 0x2B231F, 0xF2E6D4, 0xB7A28C, 0xD49A6A, 0x3A302A)
+            // Leather Bound: the book's cream page, walnut ink, a gilt-brown accent.
+            LEATHER -> ThemePalette(0xF4E6CC, 0xEADAB9, 0x2B2018, 0x6E5640, 0x8A5A2B, 0xDCC8A4)
         }
 }
 

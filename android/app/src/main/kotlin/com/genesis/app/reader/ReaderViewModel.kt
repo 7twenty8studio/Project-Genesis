@@ -170,7 +170,24 @@ data class SearchUiState(
     val results: SearchResults = SearchResults(),
     val translationAbbreviation: String = "",
     val language: String = "en",
+    /** Topics matching the text (shown to everyone; opening one is Premium's advanced search). */
+    val topics: List<com.genesis.core.bible.TopicSummary> = emptyList(),
+    /** Premium's filters: one testament or the whole Bible, and the order of results. */
+    val scope: SearchScopeOption = SearchScopeOption.ALL,
+    val order: com.genesis.core.domain.search.SearchOrder = com.genesis.core.domain.search.SearchOrder.RELEVANCE,
 )
+
+/** The testament filter, as SearchScopeOption on iOS. */
+enum class SearchScopeOption {
+    ALL, OLD, NEW;
+
+    val scope: com.genesis.core.domain.search.SearchScope
+        get() = when (this) {
+            ALL -> com.genesis.core.domain.search.SearchScope.WholeBible
+            OLD -> com.genesis.core.domain.search.SearchScope.InTestament(com.genesis.core.domain.bible.Testament.OLD)
+            NEW -> com.genesis.core.domain.search.SearchScope.InTestament(com.genesis.core.domain.bible.Testament.NEW)
+        }
+}
 
 class ReaderViewModel(application: Application) : AndroidViewModel(application) {
     private val repositories = mutableMapOf<InstalledBible, BibleRepository>()
@@ -267,19 +284,40 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val bible = state.value.bible
         searchJob = viewModelScope.launch {
             if (text.isBlank()) {
-                _search.update { it.copy(results = SearchResults()) }
+                _search.update { it.copy(results = SearchResults(), topics = emptyList()) }
                 return@launch
             }
             // A brief pause so fast typists don't search on every keystroke.
             delay(90)
+            // Filters apply only with Premium (advanced search); otherwise the whole Bible by relevance.
+            val premium = com.genesis.app.settings.Entitlements.isPremium
+            val scope = if (premium) _search.value.scope.scope else com.genesis.core.domain.search.SearchScope.WholeBible
+            val order = if (premium) _search.value.order else com.genesis.core.domain.search.SearchOrder.RELEVANCE
+            val appLanguage = getApplication<Application>().resources.configuration.locales[0].language
             val found = withContext(Dispatchers.IO) {
                 runCatching {
                     val repository = repository(bible)
-                    Triple(BibleSearch.run(text, repository), repository.translation.abbreviation, repository.translation.language)
+                    Triple(BibleSearch.run(text, repository, scope, order), repository.translation.abbreviation, repository.translation.language)
                 }.onFailure { Log.e(TAG, "Search failed", it) }.getOrNull()
             } ?: return@launch
-            _search.update { it.copy(results = found.first, translationAbbreviation = found.second, language = found.third) }
+            // A reference like "John 3" isn't a topic search.
+            val topics = if (found.first.reference != null) emptyList() else withContext(Dispatchers.IO) {
+                runCatching { app.topics(appLanguage)?.search(text, limit = 6).orEmpty() }.getOrDefault(emptyList())
+            }
+            _search.update { it.copy(results = found.first, translationAbbreviation = found.second, language = found.third, topics = topics) }
         }
+    }
+
+    /** Premium's search filters; the search runs again with them. */
+    fun setSearchFilters(scope: SearchScopeOption, order: com.genesis.core.domain.search.SearchOrder) {
+        _search.update { it.copy(scope = scope, order = order) }
+        if (_search.value.text.isNotBlank()) search(_search.value.text)
+    }
+
+    /** One topic from the index in the app's language (off the main thread). */
+    suspend fun topic(id: Int): com.genesis.core.bible.Topic? {
+        val appLanguage = getApplication<Application>().resources.configuration.locales[0].language
+        return withContext(Dispatchers.IO) { runCatching { app.topics(appLanguage)?.topic(id) }.getOrNull() }
     }
 
     fun choose(bible: InstalledBible) {

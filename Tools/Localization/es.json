@@ -1,4 +1,15 @@
 {
+ "%@ / year": "%@ / año",
+ "%@ / month": "%@ / mes",
+ "Seasonal, keepsake and photo backgrounds for the verse widget, verses on hope, peace and more or from your own reading, and widgets in your reading theme.": "Fondos de temporada, de recuerdo y con fotos para el widget del versículo, versículos sobre esperanza, paz y más o de tu propia lectura, y widgets con el tema de lectura.",
+ "Add photos and voice recordings to prayers and sermon notes, draw with a stylus or your finger, start from templates and export a beautifully typeset PDF.": "Añade fotos y grabaciones de voz a tus oraciones y notas de sermones, dibuja con un lápiz óptico o con el dedo, empieza con plantillas y exporta un PDF con un diseño cuidado.",
+ "Then %@ a year. Cancel anytime in Google Play before the trial ends and you won't be charged.": "Después, %@ al año. Cancela en Google Play antes de que termine la prueba y no se te cobrará.",
+ "Then %@ a month. Cancel anytime in Google Play before the trial ends and you won't be charged.": "Después, %@ al mes. Cancela en Google Play antes de que termine la prueba y no se te cobrará.",
+ "Your Versely Premium subscription is active on Google Play.": "Tu suscripción a Versely Premium está activa en Google Play.",
+ "No active subscription was found for this Google account.": "No se encontró una suscripción activa para esta cuenta de Google.",
+ "The purchase didn't go through. Please try again.": "La compra no se completó. Inténtalo de nuevo.",
+ "Versely Premium isn't available from Google Play yet. Please check again soon.": "Versely Premium aún no está disponible en Google Play. Vuelve a consultar pronto.",
+ "Payment is charged to your Google Play account. The subscription renews automatically unless canceled before the end of the current period. Manage or cancel it in Google Play › Payments & subscriptions › Subscriptions.": "El pago se carga a tu cuenta de Google Play. La suscripción se renueva automáticamente a menos que la canceles antes de que termine el período actual. Adminístrala o cancélala en Google Play › Pagos y suscripciones › Suscripciones.",
  "This drawing was made on an iPhone or iPad. Open these notes there to see it.": "Este dibujo se hizo en un iPhone o iPad. Abre estas notas allí para verlo.",
  "Standard": "Estándar",
  "Seasons changes the icon through the year: Autumn, Winter, Spring and Summer, by where you live. Your home screen can take a moment to show a new icon.": "Estaciones cambia el icono a lo largo del año: Otoño, Invierno, Primavera y Verano, según donde vives. Tu pantalla de inicio puede tardar un momento en mostrar el icono nuevo.",
@@ -2627,5 +2638,8 @@
  "When we ask for more details, answer right there. Mark it resolved when you're happy, or delete it.": "Cuando te pidamos más detalles, responde ahí mismo. Márcalo como resuelto cuando estés conforme, o elimínalo.",
  "If we reply, we'll send you a notification, and you'll find it in Settings › Your Feedback.": "Si respondemos, te enviaremos una notificación y la encontrarás en Ajustes › Tus comentarios.",
  "If we reply, you'll find it in Settings › Your Feedback on this iPhone.": "Si respondemos, la encontrarás en Ajustes › Tus comentarios en este iPhone.",
- "If we reply, you'll find it on Home and in Settings › Your Feedback.": "Si respondemos, la encontrarás en Inicio y en Ajustes › Tus comentarios."
+ "If we reply, you'll find it on Home and in Settings › Your Feedback.": "Si respondemos, la encontrarás en Inicio y en Ajustes › Tus comentarios.",
+ "Google Play isn't available right now. Please try again later.": "Google Play no está disponible en este momento. Inténtalo de nuevo más tarde.",
+ "No Founder's pass or tips were found for this Google account.": "No se encontró ningún Pase de Fundador ni propinas en esta cuenta de Google.",
+ "Payments go through Google Play. The Founder's pass and tips are separate from Versely Premium: Premium doesn't include them, and they don't include Premium.": "Los pagos se hacen a través de Google Play. El Pase de Fundador y las propinas son aparte de Versely Premium: Premium no los incluye, y ellos no incluyen Premium."
 }

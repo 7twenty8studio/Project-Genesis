@@ -67,6 +67,24 @@ class StudyRepository private constructor(private val connection: SQLiteConnecti
     fun eventsAtPlace(atPlace: Int): List<TimelineEvent> =
         query("$eventColumns JOIN event_places e ON e.event_id = ev.id WHERE e.place_id = ? ORDER BY ev.sort_key", atPlace, map = ::event)
 
+    /** Events told in a chapter (its verse ids book*1,000,000 + chapter*1,000 + 0…999). */
+    fun eventsInChapter(chapter: ChapterId): List<TimelineEvent> {
+        val first = chapter.firstVerse.rawValue - chapter.firstVerse.verse
+        return query("${eventColumns.replaceFirst("SELECT ", "SELECT DISTINCT ")} JOIN event_verses v ON v.event_id = ev.id WHERE v.verse BETWEEN ? AND ? ORDER BY ev.sort_key", first, first + 999, map = ::event)
+    }
+
+    /** People named in a chapter, the best known first. */
+    fun peopleInChapter(chapter: ChapterId, limit: Int = 30): List<PersonSummary> {
+        val first = chapter.firstVerse.rawValue - chapter.firstVerse.verse
+        return query("$personColumns WHERE p.id IN (SELECT person_id FROM person_verses WHERE verse BETWEEN ? AND ?) ORDER BY p.verse_count DESC LIMIT ?", first, first + 999, limit, map = ::personSummary)
+    }
+
+    /** Mapped places named in a chapter. */
+    fun placesInChapter(chapter: ChapterId, limit: Int = 30): List<PlaceSummary> {
+        val first = chapter.firstVerse.rawValue - chapter.firstVerse.verse
+        return query("$placeColumns WHERE p.latitude IS NOT NULL AND p.id IN (SELECT place_id FROM place_verses WHERE verse BETWEEN ? AND ?) ORDER BY p.verse_count DESC LIMIT ?", first, first + 999, limit) { placeSummary(it) }
+    }
+
     // People
 
     /** People whose name (or other name) starts with the text; the best known first. */

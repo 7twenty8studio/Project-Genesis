@@ -294,7 +294,7 @@ private fun DictionaryText(text: String, isTranslated: Boolean) {
     }
 }
 
-/** A Premium part of a free page: what it offers. Unlocking arrives with billing. */
+/** A Premium part of a free page: what it offers; tapping it opens the Premium screen. */
 @Composable
 private fun Teaser(message: String) {
     val colors = LocalReaderColors.current
@@ -302,7 +302,8 @@ private fun Teaser(message: String) {
         message,
         style = MaterialTheme.typography.bodyMedium,
         color = colors.secondaryText,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface)
+            .clickable { com.genesis.app.premium.Paywall.open() }.padding(16.dp),
     )
 }
 
@@ -335,7 +336,7 @@ private fun Title(text: String, large: Boolean = false) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = LocalReaderColors.current.secondaryText, modifier = Modifier.semantics { heading() })
         content()
@@ -345,7 +346,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 /** A wrapping row of tappable chips; the tap gives the chip's index. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(titles: List<String>, onTap: (Int) -> Unit) {
+internal fun Chips(titles: List<String>, onTap: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         titles.forEachIndexed { index, title -> Chip(title) { onTap(index) } }
     }
