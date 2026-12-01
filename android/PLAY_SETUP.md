@@ -114,3 +114,15 @@ Renewals, cancellations, refunds and expiries then reach
 - The app must be installed from a Play testing track (internal testing is
   enough) for Billing to answer. A build run from Android Studio shows
   "Premium isn't available yet".
+
+## Maps (Explore's Map)
+
+1. Google Cloud (the same project as Play and Drive) › APIs & Services ›
+   Library › **Maps SDK for Android** › Enable.
+2. Credentials › Create credentials › API key. Restrict it: Android apps,
+   package `com.seventwenty8studio.versely` with the SHA-1 of the Play app
+   signing key (Play Console › App integrity) and of your upload key
+   (`keytool -list -v -keystore ~/versely-upload-key.jks`); API restriction:
+   Maps SDK for Android only.
+3. Add it to `android/local.properties`: `versely.mapsApiKey=<the key>`.
+   Without it the Map shows the journeys as a list.
