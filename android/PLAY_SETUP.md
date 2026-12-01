@@ -38,7 +38,7 @@ that uses Billing has been uploaded, so this comes first.
    Testers. Install from the opt-in link on an Android phone.
 5. Play Console › App integrity › App signing: copy the **SHA-256** of the
    app signing key. It goes in the sermon App Link file
-   (web/public/.well-known/assetlinks.json) and, with the SHA-1, in Google
+   (web/src/app/.well-known/assetlinks.json, from `androidSha256` in web/src/config.ts; done 1 December 2026) and, with the SHA-1, in Google
    Cloud for Google Drive (android/GOOGLE_DRIVE_SETUP.md) and Maps.
 
 ## 1. Database (once)

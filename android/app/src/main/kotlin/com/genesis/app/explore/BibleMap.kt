@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -35,7 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +51,7 @@ import com.genesis.core.domain.study.PlaceCertainty
 import com.genesis.core.domain.study.PlaceSummary
 import com.genesis.core.domain.study.Route
 import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.Dash
 import com.google.android.gms.maps.model.Gap
@@ -64,6 +68,7 @@ import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /** Egypt to Mesopotamia, Israel in the middle (BibleMapView.biblicalWorld on iOS). */
 private val biblicalWorld = LatLngBounds(LatLng(26.0, 27.5), LatLng(38.0, 43.5))
@@ -108,11 +113,16 @@ internal fun BibleMap(context: ExploreContext) {
     val shownPlaces = route?.stops ?: if (showsUncertain) places else places.filter { it.certainty != PlaceCertainty.UNCERTAIN }
     val accent = colors.accent
     val keyLabel = stringResource(R.string.map_key_label)
+    val density = LocalDensity.current.density
+    val pins = remember(density) { PinIcons(density) }
+    // Balloons where they fit at this zoom, dots elsewhere (as MapKit collapses crowded markers).
+    val zoomStep by remember { derivedStateOf { (camera.position.zoom * 4).roundToInt() / 4f } }
+    val balloons = remember(shownPlaces, zoomStep) { balloonPlaces(shownPlaces, zoomStep) }
     Box(Modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
-            properties = MapProperties(isBuildingEnabled = false),
+            properties = MapProperties(isBuildingEnabled = false, mapStyleOptions = noPlacesOfInterest),
             uiSettings = MapUiSettings(mapToolbarEnabled = false, zoomControlsEnabled = false, compassEnabled = true),
             onMapClick = { selected = null },
         ) {
@@ -131,14 +141,23 @@ internal fun BibleMap(context: ExploreContext) {
                 val latitude = place.latitude ?: return@forEachIndexed
                 val longitude = place.longitude ?: return@forEachIndexed
                 val uncertain = place.certainty == PlaceCertainty.UNCERTAIN
+                val color = tint(place.certainty, accent, colors.secondaryText).toArgb()
+                val isSelected = selected == place.id
+                val isDot = route == null && !isSelected && place.id !in balloons
+                val icon = when {
+                    route != null -> pins.balloon(PinMark.Number(index + 1), color, isSelected)
+                    isDot -> pins.dot(color)
+                    else -> pins.balloon(PinMark.Glyph(place.pinGlyph), color, isSelected)
+                }
                 Marker(
                     state = remember(place.id, routeId) { MarkerState(LatLng(latitude, longitude)) },
                     title = (if (route != null) "${index + 1}. " else "") + place.name + if (uncertain) " (?)" else "",
-                    icon = BitmapDescriptorFactory.defaultMarker(markerHue(place.certainty)),
-                    alpha = if (place.certainty == PlaceCertainty.LIKELY) 0.75f else if (uncertain) 0.55f else 1f,
+                    icon = icon,
+                    anchor = if (isDot) Offset(0.5f, 0.5f) else Offset(0.5f, 1f),
+                    zIndex = if (isSelected) 2f else if (isDot) 0f else 1f,
                     onClick = {
                         selected = place.id
-                        false
+                        true
                     },
                 )
             }
@@ -204,7 +223,7 @@ internal fun BibleMap(context: ExploreContext) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlaceCertainty.entries.forEach { certainty ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(tint(certainty, accent)))
+                            Box(Modifier.padding(top = 4.dp).size(12.dp).clip(CircleShape).background(tint(certainty, accent, colors.secondaryText)))
                             Column(Modifier.semantics(mergeDescendants = true) {}) {
                                 Text(stringResource(certainty.title), style = MaterialTheme.typography.titleSmall, color = colors.text)
                                 Text(stringResource(certainty.explanation), style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
@@ -270,14 +289,11 @@ private fun line(route: Route): List<LatLng> =
     else route.path.map { LatLng(it.latitude, it.longitude) }
 
 /** Known places in the accent colour, likely ones paler, uncertain ones grey (as iOS). */
-private fun tint(certainty: PlaceCertainty, accent: Color): Color = when (certainty) {
+private fun tint(certainty: PlaceCertainty, accent: Color, secondary: Color = Color(0xFF8E8A84)): Color = when (certainty) {
     PlaceCertainty.KNOWN -> accent
     PlaceCertainty.LIKELY -> accent.copy(alpha = 0.55f)
-    PlaceCertainty.UNCERTAIN -> Color(0xFF8E8A84)
+    PlaceCertainty.UNCERTAIN -> secondary
 }
 
-/** Copper-orange for known and likely places (the marker's alpha tells them apart), azure-grey for uncertain ones. */
-private fun markerHue(certainty: PlaceCertainty): Float = when (certainty) {
-    PlaceCertainty.UNCERTAIN -> BitmapDescriptorFactory.HUE_AZURE
-    else -> 25f
-}
+/** Like iOS's pointsOfInterest: .excludingAll, so only Bible places carry pins. */
+private val noPlacesOfInterest = MapStyleOptions("""[{"featureType":"poi","stylers":[{"visibility":"off"}]},{"featureType":"transit","stylers":[{"visibility":"off"}]}]""")
