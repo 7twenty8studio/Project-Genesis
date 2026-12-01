@@ -2,6 +2,7 @@ package com.genesis.app
 
 import androidx.activity.compose.BackHandler
 import com.genesis.app.insights.InsightsScreen
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -292,7 +293,7 @@ fun AppShell(
                 export = reader::exportSource,
             ),
             onDone = { journalOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -337,13 +338,13 @@ fun AppShell(
             openId = sermonNotesId,
             church = churchContext,
             onDone = { sermonNotesId = null },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
 
     churchSermon?.let { slug ->
-        ChurchSermonScreen(slug, churchContext, onDone = { churchSermon = null }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+        ChurchSermonScreen(slug, churchContext, onDone = { churchSermon = null }, modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding())
         return
     }
 
@@ -363,7 +364,7 @@ fun AppShell(
             reader,
             onDone = { studyLibraryOpen = false },
             onOpenVerse = { studyLibraryOpen = false; read(it) },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -384,7 +385,7 @@ fun AppShell(
             startNew = sermonsNew,
             church = churchContext,
             onDone = { sermonsOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -400,7 +401,7 @@ fun AppShell(
                 hasVerse = reader::hasVerse,
             ),
             onDone = { memoriseOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -414,7 +415,7 @@ fun AppShell(
                 read(it.firstVerse)
             },
             onDone = { plansOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -433,14 +434,14 @@ fun AppShell(
             language = state.chapter?.translation?.language ?: "en",
             onDone = { insightsOpen = false },
             onYearInReview = { yearOpen = true },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
 
     if (featuresOpen) {
         BackHandler { featuresOpen = false }
-        com.genesis.app.features.FeaturesScreen(onDone = { featuresOpen = false }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+        com.genesis.app.features.FeaturesScreen(onDone = { featuresOpen = false }, modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding())
         return
     }
 
@@ -448,7 +449,7 @@ fun AppShell(
         BackHandler { goalsOpen = false }
         com.genesis.app.goals.GoalsScreen(
             onDone = { goalsOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -456,7 +457,7 @@ fun AppShell(
     if (notificationsOpen) {
         NotificationSettingsScreen(
             onDone = { notificationsOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -468,7 +469,7 @@ fun AppShell(
             sync = app.sync,
             syncState = syncState,
             onDone = { accountOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -477,7 +478,7 @@ fun AppShell(
         androidx.activity.compose.BackHandler { feedbackRepliesOpen = false }
         com.genesis.app.settings.FeedbackRepliesScreen(
             onDone = { feedbackRepliesOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -487,7 +488,7 @@ fun AppShell(
         com.genesis.app.settings.FeedbackScreen(
             readingContext = "${state.bible.id} ${state.chapterId.description("en")}",
             onDone = { feedbackOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -498,7 +499,7 @@ fun AppShell(
             showsAmbient = features.shows(OptionalFeature.AMBIENT_SOUNDS, flags),
             onPreview = { welcomePreview = true },
             onDone = { welcomeSettingsOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -512,7 +513,7 @@ fun AppShell(
                 app.readerSettings.update { it.copy(theme = com.genesis.core.domain.theme.ReaderTheme.LEATHER) }
                 com.genesis.app.supporters.SupportPage.close()
             },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -521,7 +522,7 @@ fun AppShell(
         androidx.activity.compose.BackHandler { com.genesis.app.premium.Paywall.close() }
         com.genesis.app.premium.PremiumScreen(
             onDone = { com.genesis.app.premium.Paywall.close() },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
@@ -532,26 +533,26 @@ fun AppShell(
             feature = hidden,
             onTurnOn = { app.features.set(hidden, on = true); featureOff = null },
             onDone = { featureOff = null },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         return
     }
 
     if (appIconOpen) {
         androidx.activity.compose.BackHandler { appIconOpen = false }
-        com.genesis.app.settings.AppIconScreen(onDone = { appIconOpen = false }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+        com.genesis.app.settings.AppIconScreen(onDone = { appIconOpen = false }, modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding())
         return
     }
 
     if (widgetPhotoOpen) {
         androidx.activity.compose.BackHandler { widgetPhotoOpen = false }
-        com.genesis.app.widget.WidgetPhotoScreen(onDone = { widgetPhotoOpen = false }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+        com.genesis.app.widget.WidgetPhotoScreen(onDone = { widgetPhotoOpen = false }, modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding())
         return
     }
 
     if (widgetStylesOpen) {
         androidx.activity.compose.BackHandler { widgetStylesOpen = false }
-        com.genesis.app.widget.WidgetStylesScreen(onDone = { widgetStylesOpen = false }, onPhoto = { widgetPhotoOpen = true }, modifier = Modifier.fillMaxSize().navigationBarsPadding())
+        com.genesis.app.widget.WidgetStylesScreen(onDone = { widgetStylesOpen = false }, onPhoto = { widgetPhotoOpen = true }, modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding())
         return
     }
 
@@ -577,7 +578,7 @@ fun AppShell(
             onAppIcon = { appIconOpen = true },
             onSupport = { com.genesis.app.supporters.SupportPage.open() },
             onDone = { settingsOpen = false },
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().background(colors.background).navigationBarsPadding(),
         )
         if (readingSettings) {
             ReaderSettingsSheet(

@@ -146,6 +146,8 @@ internal fun SermonEditor(
     }
 
     CompositionLocalProvider(LocalReaderColors provides colors) {
+        // Church Mode's night colours reach under the gesture bar too.
+        Box(Modifier.fillMaxSize().background(colors.background)) {
         Column(modifier.fillMaxSize().background(colors.background).statusBarsPadding().imePadding()) {
             Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -254,6 +256,7 @@ internal fun SermonEditor(
                 }
                 Spacer(Modifier.size(24.dp))
             }
+        }
         }
 
         if (lookingUp) {
