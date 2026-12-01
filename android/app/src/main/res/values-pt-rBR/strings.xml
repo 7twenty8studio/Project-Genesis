@@ -1958,4 +1958,7 @@
     <string name="support_unavailable">O Google Play não está disponível no momento. Tente de novo mais tarde.</string>
     <string name="support_nothing_to_restore">Nenhum Passe de Fundador ou gorjeta foi encontrado nesta conta do Google.</string>
     <string name="support_payments_footer">Os pagamentos são feitos pelo Google Play. O Passe de Fundador e as gorjetas são separados do Versely Premium: o Premium não os inclui, e eles não incluem o Premium.</string>
+    <string name="account_signed_in_label">Conta, sessão iniciada</string>
+    <string name="account_sign_in_label">Conta, entre para sincronizar</string>
+    <string name="gentle_motion_leather_footer">A luz de uma vela respira sobre a página e, de vez em quando, um brilho percorre as bordas douradas, nunca sobre as palavras. Pausa no Modo Pouca Energia e fica parado com Reduzir Movimento.</string>
 </resources>

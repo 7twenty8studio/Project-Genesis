@@ -148,4 +148,67 @@ object LeatherBound {
         val rule = picture.x(WIDE_OUTER_RULE) ?: side
         return Book(size, picture, paper, outerRoom = ceil(rule - side + FORE_EDGE_GAP))
     }
+
+    // Gentle Motion (as LeatherBound.swift): a candle-warm light breathing
+    // high on the page with a few motes in it, and now and then a glint of
+    // light running down the gilt edges.
+
+    /** The glint's cycle: it sweeps down the gilt for [GLINT_SWEEP] seconds, then rests until the cycle ends. */
+    const val GLINT_PERIOD = 11.0
+    const val GLINT_SWEEP = 4.5
+
+    /** How far down the area the glint is (0 at the top, 1 at the foot), or null while it rests; eased in and out. */
+    fun glint(time: Double): Double? {
+        val local = time % GLINT_PERIOD
+        val phase = if (local < 0) local + GLINT_PERIOD else local
+        if (phase >= GLINT_SWEEP) return null
+        val t = phase / GLINT_SWEEP
+        return t * t * (3 - 2 * t)
+    }
+
+    /** The glint's brightness at its centre (0..1): it catches, then fades. */
+    fun glintStrength(time: Double): Double = glint(time)?.let { kotlin.math.sin(it * kotlin.math.PI) } ?: 0.0
+
+    /** The candle-warm light over the page: slow breathing with a faint flicker (0.85..1). */
+    fun warmth(time: Double): Double {
+        val breath = 0.5 + 0.5 * kotlin.math.sin(time * 2 * kotlin.math.PI / 7.5)
+        val flicker = 0.5 + 0.5 * kotlin.math.sin(time * 2 * kotlin.math.PI / 1.9 + 0.8) * kotlin.math.sin(time * 2 * kotlin.math.PI / 3.3)
+        return 0.85 + 0.11 * breath + 0.04 * flicker
+    }
+
+    /** Where the warm light is centred (shares of the area): high on the left, wandering a little. */
+    fun lightCentre(time: Double): Pair<Double, Double> = Pair(
+        0.22 + 0.04 * kotlin.math.sin(time * 2 * kotlin.math.PI / 23),
+        0.16 + 0.03 * kotlin.math.sin(time * 2 * kotlin.math.PI / 17 + 1),
+    )
+
+    data class Mote(val x: Double, val y: Double, val speed: Double, val drift: Double, val radius: Double, val phase: Double)
+
+    /** A mote's place (in dp) and opacity at a moment. */
+    data class MoteState(val x: Double, val y: Double, val opacity: Double)
+
+    /** A few motes in the light, drifting slowly. */
+    val motes: List<Mote> by lazy {
+        val random = SeededRandom(83)
+        List(14) {
+            Mote(
+                x = random.next(), y = random.next() * 0.55, speed = 2 + random.next() * 4,
+                drift = 4 + random.next() * 8, radius = 0.7 + random.next() * 0.9, phase = random.next() * kotlin.math.PI * 2,
+            )
+        }
+    }
+
+    /** A mote rising slowly through the light and wrapping, brightest near the light's centre. */
+    fun mote(mote: Mote, time: Double, size: SceneSize): MoteState {
+        val height = size.height * 0.6
+        val travelled = if (height > 0) (mote.y * height - time * mote.speed) % height else 0.0
+        val y = if (travelled < 0) travelled + height else travelled
+        val x = mote.x * size.width + mote.drift * kotlin.math.sin(time * 0.3 + mote.phase)
+        val (cx, cy) = lightCentre(time)
+        val dx = x / max(1.0, size.width) - cx
+        val dy = y / max(1.0, size.height) - cy
+        val near = max(0.0, 1 - kotlin.math.sqrt(dx * dx + dy * dy) / 0.45)
+        val twinkle = 0.6 + 0.4 * kotlin.math.sin(time * 0.9 + mote.phase)
+        return MoteState(x, y, 0.32 * near * twinkle)
+    }
 }

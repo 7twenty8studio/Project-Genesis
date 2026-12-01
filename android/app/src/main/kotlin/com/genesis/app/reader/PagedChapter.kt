@@ -80,6 +80,11 @@ internal fun PagedChapter(
     scene: com.genesis.core.domain.theme.ThemeScene? = null,
     /** The live scene, painted under the pages while one curls over it. */
     sceneBackdrop: com.genesis.app.reader.backdrop.SceneBackdrop? = null,
+    /**
+     * Leather Bound: the book's own cream page shows through (with its
+     * candlelight), and a page is painted the theme's cream only while it curls.
+     */
+    clearPages: Boolean = false,
     isSelecting: Boolean = false,
     /** The controls are out: the running head and page number make way for them. */
     hidesPageChrome: Boolean = false,
@@ -138,7 +143,7 @@ internal fun PagedChapter(
 
         @Composable
         fun Sheet(index: Int, turn: (Boolean) -> Unit) {
-            val background = if (scene != null) Color.Transparent else colors.background
+            val background = if (scene != null || (clearPages && curlState?.isTurning != true)) Color.Transparent else colors.background
             // Where this page sits, read as it's drawn (kept outside state so a new page is never a frame late).
             val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
             val paintsScene = scene != null && curlState?.isTurning == true && sceneBackdrop != null
