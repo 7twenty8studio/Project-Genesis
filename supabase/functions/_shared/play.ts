@@ -102,11 +102,78 @@ export function acknowledgeURL(packageName: string, productId: string, purchaseT
   return `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`;
 }
 
+// One-time products: the Founder's pass and tips (VRS-26), bought on Android.
+
+/** The parts of a ProductPurchase (purchases.products.get) this needs. */
+export interface ProductPurchase {
+  purchaseState?: number; // 0 purchased, 1 cancelled, 2 pending
+  consumptionState?: number; // 0 not yet consumed, 1 consumed
+  acknowledgementState?: number; // 0 not yet, 1 acknowledged
+  purchaseType?: number; // 0 test (licence testers), 1 promo, 2 rewarded; absent for real purchases
+  orderId?: string;
+  productId?: string;
+  obfuscatedExternalAccountId?: string;
+}
+
+export interface PlayOneTimePurchase {
+  /** supporter_purchases.transaction_id: "play:<order id>" (or the token's hash when Play gives no order id). */
+  transactionId: string;
+  productId: string;
+  /** "Sandbox" for licence testers, as the App Store's sandbox is recorded. */
+  environment: "Production" | "Sandbox";
+  acknowledged: boolean;
+  consumed: boolean;
+}
+
+/**
+ * What a Play Developer API answer for a one-time product means for an
+ * account. Throws PlayVerificationError when it isn't a completed purchase
+ * of one of the products, or belongs to another account.
+ */
+export function evaluateProductPurchase(
+  purchase: ProductPurchase | null,
+  options: { productId: string; productIds: readonly string[]; userID: string; tokenHash: string },
+): PlayOneTimePurchase {
+  if (!purchase) throw new PlayVerificationError("not_found");
+  const productId = purchase.productId || options.productId;
+  if (!options.productIds.includes(productId) || (purchase.productId && purchase.productId !== options.productId)) {
+    throw new PlayVerificationError("wrong_product");
+  }
+  if ((purchase.purchaseState ?? 0) !== 0) throw new PlayVerificationError("not_active");
+  const owner = purchase.obfuscatedExternalAccountId?.toLowerCase();
+  if (owner && owner !== options.userID.toLowerCase()) throw new PlayVerificationError("wrong_account");
+  return {
+    transactionId: playOrderKey(purchase.orderId, options.tokenHash),
+    productId,
+    environment: purchase.purchaseType === 0 ? "Sandbox" : "Production",
+    acknowledged: purchase.acknowledgementState === 1,
+    consumed: purchase.consumptionState === 1,
+  };
+}
+
+/**
+ * The key a one-time Play purchase is kept under: "play:" and its order id
+ * (GPA.…), or "play:t:" and the first 40 hex digits of the token's SHA-256
+ * when Play gives no order id. Never more than 64 characters.
+ */
+export function playOrderKey(orderId: string | undefined, tokenHash: string): string {
+  const order = (orderId ?? "").trim();
+  if (order && order.length <= 59 && /^[A-Za-z0-9.\-_]+$/.test(order)) return `play:${order}`;
+  return `play:t:${tokenHash.slice(0, 40)}`;
+}
+
+/** The Play Developer API address for one product purchase, and its acknowledge/consume actions. */
+export function productURL(packageName: string, productId: string, purchaseToken: string, action?: "acknowledge" | "consume"): string {
+  return `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}${action ? `:${action}` : ""}`;
+}
+
 export interface DeveloperNotification {
   packageName: string;
   purchaseToken?: string;
   subscriptionId?: string;
   notificationType?: number;
+  /** A refunded or charged-back one-time purchase (or subscription). */
+  voided?: { purchaseToken: string; orderId: string; productType?: number };
   test: boolean;
 }
 
@@ -128,11 +195,15 @@ export function parseDeveloperNotification(body: unknown): DeveloperNotification
   }
   if (typeof decoded?.packageName !== "string") return null;
   const subscription = decoded.subscriptionNotification as Record<string, unknown> | undefined;
+  const voided = decoded.voidedPurchaseNotification as Record<string, unknown> | undefined;
   return {
     packageName: decoded.packageName,
     purchaseToken: isPurchaseToken(subscription?.purchaseToken) ? subscription.purchaseToken : undefined,
     subscriptionId: typeof subscription?.subscriptionId === "string" ? subscription.subscriptionId : undefined,
     notificationType: typeof subscription?.notificationType === "number" ? subscription.notificationType : undefined,
+    voided: isPurchaseToken(voided?.purchaseToken) && typeof voided?.orderId === "string"
+      ? { purchaseToken: voided.purchaseToken, orderId: voided.orderId, productType: typeof voided.productType === "number" ? voided.productType : undefined }
+      : undefined,
     test: decoded.testNotification !== undefined,
   };
 }

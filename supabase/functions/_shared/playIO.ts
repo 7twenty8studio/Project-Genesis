@@ -13,6 +13,8 @@ import {
   PLAY_PRODUCT_IDS,
   type PlaySubscription,
   playKey,
+  type ProductPurchase,
+  productURL,
   type SubscriptionPurchaseV2,
   subscriptionURL,
 } from "./play.ts";
@@ -95,4 +97,36 @@ export async function claimPlayPurchase(admin: Admin, userID: string, purchaseTo
   // A unique clash means another account claimed it at the same moment.
   if (error) return null;
   return { expiresAt: subscription.expiresAt };
+}
+
+/** The Play Developer API's answer for a one-time product purchase; null when Google doesn't know it. */
+export async function fetchProductPurchase(productId: string, purchaseToken: string): Promise<ProductPurchase | null> {
+  if (!tokens) throw new PlayNotConfigured("GOOGLE_PLAY_SERVICE_ACCOUNT isn't set.");
+  const response = await fetch(productURL(PLAY_PACKAGE, productId, purchaseToken), {
+    headers: { authorization: `Bearer ${await tokens.token()}` },
+  });
+  if (response.status === 404 || response.status === 410 || response.status === 400) return null;
+  if (!response.ok) throw new Error(`Play Developer API: HTTP ${response.status}`);
+  return await response.json();
+}
+
+/**
+ * Acknowledges a one-time purchase that's kept (the Founder's pass) or
+ * consumes one that can be bought again (a tip). Failures are only logged:
+ * the app does the same on its side.
+ */
+export async function settleProductPurchase(productId: string, purchaseToken: string, action: "acknowledge" | "consume"): Promise<void> {
+  if (!tokens) return;
+  const response = await fetch(productURL(PLAY_PACKAGE, productId, purchaseToken, action), {
+    method: "POST",
+    headers: { authorization: `Bearer ${await tokens.token()}`, "content-type": "application/json" },
+    body: "{}",
+  }).catch(() => null);
+  if (response && !response.ok) console.warn(`Play ${action}: HTTP ${response.status}`);
+}
+
+/** The token's SHA-256 in hex, for a purchase Play gives no order id. */
+export async function tokenHash(purchaseToken: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(purchaseToken));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }

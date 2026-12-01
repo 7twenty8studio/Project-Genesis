@@ -1,7 +1,8 @@
 // play-notifications: Google Play Real-time Developer Notifications.
 //
 // Google Play publishes to a Pub/Sub topic when a subscription renews, is
-// cancelled, goes on hold, recovers, is revoked or expires; a push
+// cancelled, goes on hold, recovers, is revoked or expires, and when a
+// one-time purchase (the Founder's pass, a tip) is refunded; a push
 // subscription POSTs each message here:
 //   https://<project>.supabase.co/functions/v1/play-notifications?secret=<PLAY_RTDN_SECRET>
 //
@@ -18,8 +19,8 @@
 //   when Google couldn't be asked, so Pub/Sub retries it.
 // - Secrets: PLAY_RTDN_SECRET, GOOGLE_PLAY_SERVICE_ACCOUNT (PLAY_SETUP.md).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { evaluateSubscription, parseDeveloperNotification, PLAY_PRODUCT_IDS, playKey, PlayVerificationError, sameSecret } from "../_shared/play.ts";
-import { acknowledge, fetchSubscription, PLAY_PACKAGE, playConfigured } from "../_shared/playIO.ts";
+import { evaluateSubscription, parseDeveloperNotification, PLAY_PRODUCT_IDS, playKey, playOrderKey, PlayVerificationError, sameSecret } from "../_shared/play.ts";
+import { acknowledge, fetchSubscription, PLAY_PACKAGE, playConfigured, tokenHash } from "../_shared/playIO.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -37,6 +38,19 @@ Deno.serve(async (req) => {
   if (!notification) return json({ ignored: "not_a_notification" });
   if (notification.test) return json({ ignored: "test_notification" });
   if (notification.packageName !== PLAY_PACKAGE) return json({ ignored: "other_package" });
+  // A refunded Founder's pass or tip (VRS-26): its seal goes, as an App Store refund does.
+  // Supporter purchases are matched by their order key only, so a voided
+  // subscription (or anything else) changes nothing here.
+  if (notification.voided) {
+    const key = playOrderKey(notification.voided.orderId, await tokenHash(notification.voided.purchaseToken));
+    const { data, error } = await admin.from("supporter_purchases").update({ revoked_at: new Date().toISOString() })
+      .eq("transaction_id", key).is("revoked_at", null).select("transaction_id");
+    if (error) {
+      console.error("play-notifications: voided", error);
+      return json({ error: "Couldn't save just now." }, 500);
+    }
+    return json({ updated: data && data.length > 0 ? "revoked" : "nothing" });
+  }
   const token = notification.purchaseToken;
   if (!token) return json({ ignored: "not_a_subscription" });
   if (!playConfigured()) {
