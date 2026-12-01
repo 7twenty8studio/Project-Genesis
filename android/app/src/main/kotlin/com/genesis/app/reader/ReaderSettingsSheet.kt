@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -134,11 +135,19 @@ internal fun ReaderSettingsSheet(
                 modifier = Modifier.padding(top = 8.dp),
             ) {
                 items(ReaderTheme.entries) { theme ->
+                    val locked = if (theme.isFoundersOnly) !com.genesis.app.settings.Entitlements.isFounder else theme.isPremium && !premium
                     ThemeSwatch(
                         theme = theme,
                         selected = theme == preferences.theme,
-                        locked = theme.isPremium && !premium,
-                        onClick = { onChange { it.copy(theme = theme) } },
+                        locked = locked,
+                        onClick = {
+                            when {
+                                // Leather Bound comes with the Founder's pass (Support Versely), never Premium.
+                                locked && theme.isFoundersOnly -> com.genesis.app.supporters.SupportPage.open()
+                                locked -> com.genesis.app.premium.Paywall.open()
+                                else -> onChange { it.copy(theme = theme) }
+                            }
+                        },
                     )
                 }
             }
@@ -439,7 +448,7 @@ private fun ThemeSwatch(theme: ReaderTheme, selected: Boolean, locked: Boolean, 
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(64.dp)
-            .selectable(selected = selected, enabled = !locked, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .alpha(if (locked) 0.55f else 1f),
     ) {
         Box(
@@ -452,11 +461,21 @@ private fun ThemeSwatch(theme: ReaderTheme, selected: Boolean, locked: Boolean, 
                     CircleShape,
                 ),
         ) {
+            // Leather Bound's swatch: a glimpse of the page's gilt corner.
+            if (theme == ReaderTheme.LEATHER) {
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(R.drawable.theme_scene_leather),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = Alignment.TopEnd,
+                    modifier = Modifier.matchParentSize().clip(CircleShape),
+                )
+            }
             Text("Aa", color = swatch.text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(6.dp))
         Text(stringResource(theme.title), style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 1)
-        if (locked) PremiumTag()
+        if (locked && theme.isFoundersOnly) com.genesis.app.supporters.FounderTag() else if (locked) PremiumTag()
     }
 }
 
@@ -520,6 +539,7 @@ internal val ReaderTheme.title: Int
         ReaderTheme.FOREST -> R.string.theme_forest
         ReaderTheme.OCEAN -> R.string.theme_ocean
         ReaderTheme.HEARTH -> R.string.theme_hearth
+        ReaderTheme.LEATHER -> R.string.theme_leather
     }
 
 /** A face's name: Android's own faces by their real names, the bundled ones as on iOS. */

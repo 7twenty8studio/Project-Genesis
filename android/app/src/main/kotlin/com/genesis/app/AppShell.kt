@@ -120,6 +120,8 @@ fun AppShell(
         com.genesis.app.push.AndroidPush.sync(app)
         // A Google Play subscription bought before signing in reaches this account too.
         app.billing.syncWithServer()
+        // The Founder's pass and tips: this account's seal, and purchases made before signing in.
+        app.supporters.refresh()
     }
     val syncState by app.sync.state.collectAsStateWithLifecycle()
     val flags by app.flags.values.collectAsStateWithLifecycle()
@@ -501,6 +503,20 @@ fun AppShell(
         return
     }
 
+    if (com.genesis.app.supporters.SupportPage.isShown) {
+        androidx.activity.compose.BackHandler { com.genesis.app.supporters.SupportPage.close() }
+        com.genesis.app.supporters.SupportVerselyScreen(
+            onDone = { com.genesis.app.supporters.SupportPage.close() },
+            onAccount = { accountOpen = true },
+            onReadInLeather = {
+                app.readerSettings.update { it.copy(theme = com.genesis.core.domain.theme.ReaderTheme.LEATHER) }
+                com.genesis.app.supporters.SupportPage.close()
+            },
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        )
+        return
+    }
+
     if (com.genesis.app.premium.Paywall.isShown) {
         androidx.activity.compose.BackHandler { com.genesis.app.premium.Paywall.close() }
         com.genesis.app.premium.PremiumScreen(
@@ -559,6 +575,7 @@ fun AppShell(
             onWidgetStyles = { widgetStylesOpen = true },
             onWidgetPhoto = { widgetPhotoOpen = true },
             onAppIcon = { appIconOpen = true },
+            onSupport = { com.genesis.app.supporters.SupportPage.open() },
             onDone = { settingsOpen = false },
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
         )

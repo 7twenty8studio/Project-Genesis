@@ -95,7 +95,9 @@ fun rememberEffectivePreferences(chosen: ReaderPreferences): ReaderPreferences {
         kotlinx.coroutines.delay(java.time.Duration.between(java.time.ZonedDateTime.now(), next).toMillis().coerceAtLeast(1_000) + 500)
         clock = java.time.ZonedDateTime.now()
     }
-    val theme = com.genesis.core.domain.reader.NightReading.theme(chosen.nightReading, chosen.theme, clock.toLocalDateTime(), systemIsDark, Entitlements.isPremium)
+    // Without Premium (or, for Leather Bound, the Founder's pass) the page shows Paper, keeping the choice.
+    val dayTheme = chosen.theme.available(Entitlements.isPremium, Entitlements.isFounder)
+    val theme = com.genesis.core.domain.reader.NightReading.theme(chosen.nightReading, dayTheme, clock.toLocalDateTime(), systemIsDark, Entitlements.isPremium)
     return chosen.copy(
         theme = theme,
         fontSize = if (chosen.followsDynamicType) chosen.fontSize else chosen.fontSize / fontScale,
@@ -124,6 +126,17 @@ object Entitlements {
         get() = isTestingPremium
         set(value) { isTestingPremium = value }
     private var grant = com.genesis.core.domain.premium.PremiumGrant.NONE
+
+    /**
+     * The Founder's pass, on this Google account or the signed-in account
+     * (Supporters): Leather Bound and the Founders' icon. Never part of Premium.
+     */
+    var isFounder: Boolean by mutableStateOf(false)
+        private set
+
+    fun updateFounder(founder: Boolean) {
+        isFounder = founder
+    }
 
     /** A Google Play subscription this phone's Google account has (PlayBilling). */
     var hasPlaySubscription: Boolean by mutableStateOf(false)

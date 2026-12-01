@@ -48,6 +48,8 @@ class VerselyApplication : Application() {
 
     /** Versely Premium bought through Google Play. */
     val billing: com.genesis.app.premium.PlayBilling by lazy { com.genesis.app.premium.PlayBilling(this) }
+    /** The Founder's pass and tips on Google Play, and the seals they give (VRS-26). */
+    val supporters: com.genesis.app.supporters.Supporters by lazy { com.genesis.app.supporters.Supporters(this) }
 
     /** Journal attachment files backed up to the person's own Google Drive. */
     val attachmentTransfers: com.genesis.app.journal.AttachmentTransfers by lazy {

@@ -129,6 +129,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias
+            android:name=".AppIconFounders"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_founders"
+            android:roundIcon="@mipmap/ic_launcher_founders"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
 
         <!-- Sentry starts from CrashReporter, only when the build has a DSN. -->

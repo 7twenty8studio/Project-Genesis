@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
         }
         // Google Play: prices, and a subscription renewed, ended or bought on another phone.
         (application as VerselyApplication).billing.start()
+        // The Founder's pass and tips: a seal (Leather Bound, the Founders' icon) bought or refunded elsewhere.
+        (application as VerselyApplication).supporters.start()
         // A new day, or a change in Android's notification settings.
         (application as VerselyApplication).refreshReminders()
     }
