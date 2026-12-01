@@ -1890,4 +1890,13 @@
     <string name="events">Acontecimientos</string>
     <string name="context_empty">No hay personas, lugares ni acontecimientos registrados para este capítulo.</string>
     <string name="context_locked">Personas, lugares y acontecimientos de este capítulo, con mapas y la cronología.</string>
+    <string name="map_all_places">Todos los lugares</string>
+    <string name="map_journeys">Recorridos</string>
+    <string name="map_show_uncertain">Mostrar lugares inciertos</string>
+    <string name="map_key_label">Qué tan seguras son las ubicaciones</string>
+    <string name="map_details">Detalles</string>
+    <string name="map_one_mention">%s · 1 mención</string>
+    <string name="map_mentions">%1$s · %2$d menciones</string>
+    <string name="map_key_title">¿Qué tan seguros son estos lugares?</string>
+    <string name="map_key_source">Según OpenBible.info, que reúne más de 70 atlas, diccionarios y comentarios bíblicos.</string>
 </resources>

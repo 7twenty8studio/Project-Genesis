@@ -6,3 +6,8 @@ local.properties
 .kotlin/
 captures/
 build.log
+
+# Play upload key and its passwords (android/PLAY_SETUP.md): never committed.
+*.jks
+*.keystore
+upload-key*

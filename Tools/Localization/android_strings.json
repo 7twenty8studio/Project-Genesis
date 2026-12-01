@@ -1890,6 +1890,15 @@
     "companion_context": "Context",
     "events": "Events",
     "context_empty": "No people, places or events are recorded for this chapter.",
-    "context_locked": "People, places and events in this chapter, with maps and the timeline."
+    "context_locked": "People, places and events in this chapter, with maps and the timeline.",
+    "map_all_places": "All Places",
+    "map_journeys": "Journeys",
+    "map_show_uncertain": "Show Uncertain Places",
+    "map_key_label": "How certain the locations are",
+    "map_details": "Details",
+    "map_one_mention": "%@ · 1 mention",
+    "map_mentions": "%@ · %lld mentions",
+    "map_key_title": "How certain are these places?",
+    "map_key_source": "Based on OpenBible.info, which weighs over 70 Bible atlases, dictionaries and commentaries."
   }
 }

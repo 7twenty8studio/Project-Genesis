@@ -1891,4 +1891,13 @@
     <string name="events">Events</string>
     <string name="context_empty">No people, places or events are recorded for this chapter.</string>
     <string name="context_locked">People, places and events in this chapter, with maps and the timeline.</string>
+    <string name="map_all_places">All Places</string>
+    <string name="map_journeys">Journeys</string>
+    <string name="map_show_uncertain">Show Uncertain Places</string>
+    <string name="map_key_label">How certain the locations are</string>
+    <string name="map_details">Details</string>
+    <string name="map_one_mention">%s · 1 mention</string>
+    <string name="map_mentions">%1$s · %2$d mentions</string>
+    <string name="map_key_title">How certain are these places?</string>
+    <string name="map_key_source">Based on OpenBible.info, which weighs over 70 Bible atlases, dictionaries and commentaries.</string>
 </resources>

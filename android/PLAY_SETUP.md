@@ -6,6 +6,41 @@ place and stays switched off until the steps below are done. Without them,
 the Premium screen says Premium isn't available yet and no push token is
 sent.
 
+## 0. The app and its first upload
+
+Play only lets you create subscriptions and in-app products once a build
+that uses Billing has been uploaded, so this comes first.
+
+1. Play Console › Create app: name "Versely | Bible Study App", default
+   language English (United States), App, Free. The app id is
+   `com.seventwenty8studio.versely` (android/app/build.gradle.kts); it can
+   never change after the first upload.
+2. **Upload key** (once, on the Mac; keep the file and passwords safe, for
+   example in your password manager):
+   ```
+   cd ~/Desktop/7Twenty8/Project-Genesis/android
+   "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" -genkeypair -v \
+     -keystore ~/versely-upload-key.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+   Then add to `android/local.properties` (git-ignored):
+   ```
+   versely.uploadKeystore=/Users/<you>/versely-upload-key.jks
+   versely.uploadKeystorePassword=<the store password>
+   versely.uploadKeyAlias=upload
+   versely.uploadKeyPassword=<the key password>
+   ```
+   Play App Signing (on by default) keeps the real signing key at Google;
+   this key only proves an upload is yours, and Google can reset it if lost.
+3. Build the bundle: `./Scripts/android_release.sh` (from the repository
+   folder). It runs the tests and writes `build/Android/Versely-<build>.aab`.
+4. Play Console › Test and release › Testing › Internal testing › Create
+   new release › upload the .aab, then add yourself (and testers) under
+   Testers. Install from the opt-in link on an Android phone.
+5. Play Console › App integrity › App signing: copy the **SHA-256** of the
+   app signing key. It goes in the sermon App Link file
+   (web/public/.well-known/assetlinks.json) and, with the SHA-1, in Google
+   Cloud for Google Drive (android/GOOGLE_DRIVE_SETUP.md) and Maps.
+
 ## 1. Database (once)
 
 Run `supabase/migrations/20261205000000_android_premium_push.sql`. It adds

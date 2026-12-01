@@ -44,7 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.genesis.app.BuildConfig
 import com.genesis.app.R
+import com.genesis.app.settings.Entitlements
 import com.genesis.app.prayer.Segmented
 import com.genesis.app.prayer.fieldColors
 import com.genesis.core.bible.StudyRepository
@@ -154,7 +156,8 @@ fun ExploreScreen(
         }
         when (section) {
             0 -> TimelineBrowser(context)
-            1 -> MapLocked(study)
+            // Premium's map; free accounts (and builds without a Maps key) see the journeys.
+            1 -> if (Entitlements.isPremium && BuildConfig.HAS_MAPS_KEY) BibleMap(context) else MapLocked(study)
             else -> PeopleBrowser(context)
         }
     }
@@ -280,7 +283,7 @@ private fun PersonRow(person: PersonSummary, modifier: Modifier) {
     }
 }
 
-/** What free accounts see on the Map: the journeys and the way to unlock (with Premium, when billing arrives). */
+/** What free accounts see on the Map: the journeys and the way to unlock with Premium. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MapLocked(study: StudyRepository) {
@@ -293,6 +296,12 @@ private fun MapLocked(study: StudyRepository) {
             color = colors.text,
         )
         Text(stringResource(R.string.map_premium_message), style = MaterialTheme.typography.bodyLarge, color = colors.secondaryText)
+        if (!Entitlements.isPremium) {
+            androidx.compose.material3.Button(
+                onClick = { com.genesis.app.premium.Paywall.open() },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
+            ) { Text(stringResource(R.string.unlock_with_premium)) }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             journeys.forEach { journey ->
                 Text(journey, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText, modifier = Modifier.clip(CircleShape).background(colors.surface).padding(horizontal = 12.dp, vertical = 7.dp))
