@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -153,10 +155,14 @@ internal fun ReaderSettingsSheet(
             }
             BrightnessRow()
             val shown = preferences.theme.resolved(androidx.compose.foundation.isSystemInDarkTheme())
-            if (shown.season != null || shown.isScene) {
+            if (shown.season != null || shown.isScene || shown == ReaderTheme.LEATHER) {
                 val season = shown.season != null
                 SwitchRow(stringResource(if (season) R.string.seasonal_touches else R.string.gentle_motion), preferences.seasonalEffects) { on -> onChange { it.copy(seasonalEffects = on) } }
-                Footer(stringResource(if (season) R.string.seasonal_touches_footer else R.string.gentle_motion_footer))
+                Footer(stringResource(when {
+                    season -> R.string.seasonal_touches_footer
+                    shown == ReaderTheme.LEATHER -> R.string.gentle_motion_leather_footer
+                    else -> R.string.gentle_motion_footer
+                }))
             }
 
             if (onAmbient != null) {
@@ -444,38 +450,99 @@ private fun SectionTitle(@StringRes title: Int) {
 private fun ThemeSwatch(theme: ReaderTheme, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
     val colors = LocalReaderColors.current
     val swatch = theme.resolved(systemIsDark = colors.isDark).let { it.palette.toColors(it.isDark) }
+    // As iOS: the theme's own colour (Automatic: paper to slate), a still glimpse of a scene, its mark at
+    // the lower right, and a lock (or the Founders' seal) at the upper right while it's locked.
+    val own = theme.palette.toColors(theme.isDark)
+    val lockedText = stringResource(if (theme.isFoundersOnly) R.string.for_founders else R.string.premium)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(64.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (locked) 0.55f else 1f),
+            .then(if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(52.dp)
-                .background(swatch.background, CircleShape)
-                .border(
+        Box(Modifier.size(52.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(CircleShape)
+                    .then(
+                        if (theme == ReaderTheme.AUTOMATIC) Modifier.background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color(0xFF000000 or ReaderTheme.PAPER.palette.background.toLong()),
+                                    androidx.compose.ui.graphics.Color(0xFF000000 or ReaderTheme.SLATE.palette.background.toLong()),
+                                ),
+                            ),
+                        ) else Modifier.background(swatch.background),
+                    ),
+            ) {
+                val art = when (theme) {
+                    ReaderTheme.FOREST -> R.drawable.theme_scene_forest
+                    ReaderTheme.OCEAN -> R.drawable.theme_scene_ocean
+                    ReaderTheme.LEATHER -> R.drawable.theme_scene_leather
+                    else -> null
+                }
+                if (art != null) {
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(art),
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        alignment = if (theme == ReaderTheme.LEATHER) Alignment.TopEnd else Alignment.Center,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(Modifier.matchParentSize().background(swatch.background.copy(alpha = 0.45f)))
+                } else if (theme == ReaderTheme.HEARTH) {
+                    // Hearth: its glow rising from the foot.
+                    Box(
+                        Modifier.matchParentSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0.5f to swatch.background,
+                                1f to androidx.compose.ui.graphics.Color(0.78f, 0.45f, 0.23f, 0.7f),
+                            ),
+                        ),
+                    )
+                }
+                Text(
+                    "Aa",
+                    color = if (theme == ReaderTheme.AUTOMATIC) ReaderTheme.PAPER.palette.toColors(false).text else swatch.text,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                )
+            }
+            Box(
+                Modifier.matchParentSize().border(
                     if (selected) BorderStroke(2.5.dp, colors.accent) else BorderStroke(1.dp, colors.separator),
                     CircleShape,
                 ),
-        ) {
-            // Leather Bound's swatch: a glimpse of the page's gilt corner.
-            if (theme == ReaderTheme.LEATHER) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(R.drawable.theme_scene_leather),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    alignment = Alignment.TopEnd,
-                    modifier = Modifier.matchParentSize().clip(CircleShape),
-                )
+            )
+            theme.glyph?.let { glyph ->
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(17.dp).background(own.surface, CircleShape),
+                ) { ThemeGlyphIcon(glyph, own.accent) }
             }
-            Text("Aa", color = swatch.text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            if (locked) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).size(19.dp).background(colors.background, CircleShape),
+                ) {
+                    if (theme.isFoundersOnly) {
+                        androidx.compose.foundation.Image(
+                            androidx.compose.ui.res.painterResource(R.drawable.supporter_seal_founder),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    } else {
+                        LockGlyph(colors.accent)
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(theme.title), style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 1)
-        if (locked && theme.isFoundersOnly) com.genesis.app.supporters.FounderTag() else if (locked) PremiumTag()
+        Text(stringResource(theme.title), style = MaterialTheme.typography.bodyMedium, color = if (selected) colors.accent else colors.secondaryText, maxLines = 1)
     }
 }
 

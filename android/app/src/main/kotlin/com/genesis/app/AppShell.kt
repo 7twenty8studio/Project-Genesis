@@ -632,6 +632,8 @@ fun AppShell(
                 onContinue = { tab = AppTab.READ },
                 onSearch = { searching = true },
                 onSettings = { settingsOpen = true },
+                onAccount = { accountOpen = true },
+                signedIn = account.user != null,
                 onOpenNote = reader::openNote,
                 onSeeAll = {
                     shelf = it

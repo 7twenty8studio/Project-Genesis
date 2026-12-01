@@ -90,6 +90,9 @@ fun HomeScreen(
     onContinue: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    /** Account and sync, as the person button beside Settings on iOS. */
+    onAccount: () -> Unit = {},
+    signedIn: Boolean = false,
     onOpenNote: (String) -> Unit,
     onSeeAll: (LibraryShelf) -> Unit,
     plans: List<PlanEnrollment>,
@@ -153,6 +156,10 @@ fun HomeScreen(
             val settings = stringResource(R.string.settings)
             IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
                 Gear(colors.accent)
+            }
+            val account = stringResource(if (signedIn) R.string.account_signed_in_label else R.string.account_sign_in_label)
+            IconButton(onClick = onAccount, modifier = Modifier.semantics { contentDescription = account }) {
+                PersonCircle(colors.accent, signedIn, colors.background)
             }
         }
 
@@ -426,6 +433,45 @@ private val Greeting.title: Int
         Greeting.AFTERNOON -> R.string.good_afternoon
         Greeting.EVENING -> R.string.good_evening
     }
+
+/**
+ * The account button's person in a circle (person.crop.circle on iOS), with
+ * a check badge while signed in (person.crop.circle.fill.badge.checkmark).
+ */
+@Composable
+private fun PersonCircle(color: androidx.compose.ui.graphics.Color, signedIn: Boolean, background: androidx.compose.ui.graphics.Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+        val d = size.minDimension
+        val stroke = d * 0.075f
+        val c = androidx.compose.ui.geometry.Offset(d * 0.46f, d * 0.5f)
+        val r = d * 0.42f
+        val outline = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
+        if (signedIn) drawCircle(color, r, c) else drawCircle(color, r, c, style = outline)
+        val figure = if (signedIn) background else color
+        // Head and shoulders, clipped to the circle.
+        drawCircle(figure, r * 0.34f, androidx.compose.ui.geometry.Offset(c.x, c.y - r * 0.2f))
+        val body = androidx.compose.ui.graphics.Path().apply {
+            addOval(androidx.compose.ui.geometry.Rect(c.x - r * 0.68f, c.y + r * 0.32f, c.x + r * 0.68f, c.y + r * 1.3f))
+        }
+        val circle = androidx.compose.ui.graphics.Path().apply {
+            addOval(androidx.compose.ui.geometry.Rect(c.x - r + stroke / 2, c.y - r + stroke / 2, c.x + r - stroke / 2, c.y + r - stroke / 2))
+        }
+        drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Intersect, body, circle), figure)
+        if (signedIn) {
+            // The check badge at the lower right.
+            val b = androidx.compose.ui.geometry.Offset(d * 0.8f, d * 0.78f)
+            val br = d * 0.2f
+            drawCircle(background, br + stroke, b)
+            drawCircle(color, br, b)
+            val tick = androidx.compose.ui.graphics.Path().apply {
+                moveTo(b.x - br * 0.5f, b.y)
+                lineTo(b.x - br * 0.12f, b.y + br * 0.4f)
+                lineTo(b.x + br * 0.52f, b.y - br * 0.38f)
+            }
+            drawPath(tick, background, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke * 0.9f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
 
 /** Settings' gear, drawn so the app needs no icon library. */
 @Composable

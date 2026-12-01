@@ -310,7 +310,11 @@ fun ReaderScreen(
                 )
             }
         } else null
-        if (leather != null) com.genesis.app.reader.backdrop.LeatherBackdrop(leather)
+        if (leather != null) {
+            com.genesis.app.reader.backdrop.LeatherBackdrop(leather)
+            // Candlelight, motes and the glint on the gilt (Gentle Motion), under the words: the pages are clear.
+            com.genesis.app.reader.backdrop.LeatherMotion(leather, animates = preferences.seasonalEffects)
+        }
 
         // Text keeps clear of the system bars' stable insets, so nothing reflows as they show and hide.
         val textArea = if (leather != null) Modifier.fillMaxSize().leatherPaper(leather) else Modifier
@@ -359,6 +363,7 @@ fun ReaderScreen(
                         onNoteTap = selection.onNoteTap,
                         scene = scene,
                         sceneBackdrop = sceneBackdrop,
+                        clearPages = leather != null,
                         isSelecting = state.selection.isNotEmpty(),
                         hidesPageChrome = chromeShown,
                         onClearSelection = selection.onDone,

@@ -1959,4 +1959,7 @@
     <string name="support_unavailable">Google Play isn\'t available right now. Please try again later.</string>
     <string name="support_nothing_to_restore">No Founder\'s pass or tips were found for this Google account.</string>
     <string name="support_payments_footer">Payments go through Google Play. The Founder\'s pass and tips are separate from Versely Premium: Premium doesn\'t include them, and they don\'t include Premium.</string>
+    <string name="account_signed_in_label">Account, signed in</string>
+    <string name="account_sign_in_label">Account, sign in to sync</string>
+    <string name="gentle_motion_leather_footer">Candlelight breathes over the page and light catches the gilt edges now and then, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.</string>
 </resources>
