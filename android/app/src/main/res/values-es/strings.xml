@@ -1873,4 +1873,17 @@
     <string name="feedback_problem_too_many">Hoy enviaste muchas respuestas. Inténtalo de nuevo mañana.</string>
     <string name="feedback_problem_length">Escribe entre 1 y 2000 caracteres.</string>
     <string name="feedback_problem_failed">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="search_scope_all">Todo</string>
+    <string name="search_filters_locked">Busca en un testamento o libro, encuentra temas y ordena los resultados</string>
+    <string name="search_order_relevance">Más relevantes</string>
+    <string name="search_order_canonical">Orden bíblico</string>
+    <string name="topics">Temas</string>
+    <string name="topic">Tema</string>
+    <string name="one_passage">1 pasaje</string>
+    <string name="passage_count">%d pasajes</string>
+    <string name="see_also">Ver también</string>
+    <string name="and_more">Y %d más</string>
+    <string name="topic_verses_from">Versículos de la %1$s. %2$s</string>
+    <string name="topic_attribution">Temas de Nave\'s Topical Bible (dominio público), a través de BibleData de Brady Stephenson, CC BY 4.0.</string>
+    <string name="topic_translated_note">Nombres de temas y encabezados traducidos de la Biblia Temática de Nave (1896). No es Escritura.</string>
 </resources>

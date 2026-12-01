@@ -708,7 +708,7 @@ fun AppShell(
         SearchSheet(
             search = search,
             scripture = scriptureStyle(LocalReaderPreferences.current, Entitlements.isPremium),
-            onText = reader::search,
+            viewModel = reader,
             onOpen = {
                 searching = false
                 read(it)

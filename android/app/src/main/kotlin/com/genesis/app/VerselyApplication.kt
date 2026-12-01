@@ -72,6 +72,20 @@ class VerselyApplication : Application() {
     /** The study database if it's already open in that language (no disk work). */
     fun studyIfOpen(language: String): StudyRepository? = studyRepository?.takeIf { it.first == language }?.second
 
+    /** The topical index (Nave's, Topics.sqlite) in the app's language; null if it can't open. */
+    private var topicRepository: Pair<String, com.genesis.core.bible.TopicRepository?>? = null
+
+    /** Opens the topical index (off the main thread: the first open copies it out of the app). */
+    @Synchronized
+    fun topics(language: String): com.genesis.core.bible.TopicRepository? {
+        topicRepository?.let { (open, repository) -> if (open == language) return repository }
+        topicRepository?.second?.close()
+        val repository = runCatching { com.genesis.core.bible.TopicRepository.open(this, language) }
+            .onFailure { android.util.Log.e("Topics", "Couldn't open Topics.sqlite", it) }.getOrNull()
+        topicRepository = language to repository
+        return repository
+    }
+
     /** Hebrew and Greek words, the lexicon and Matthew Henry (WordStudy.sqlite), in the app's language. */
     private var wordStudyRepository: Pair<String, com.genesis.core.bible.WordStudyRepository?>? = null
 

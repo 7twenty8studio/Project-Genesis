@@ -94,7 +94,7 @@ internal fun CompanionPanel(
                 }
                 CompanionMode.SEARCH -> {
                     val search by viewModel.search.collectAsStateWithLifecycle()
-                    SearchContent(search, scripture, viewModel::search, onOpen = viewModel::openVerse, modifier = Modifier.fillMaxSize().padding(top = 12.dp))
+                    SearchContent(search, scripture, viewModel, onOpen = viewModel::openVerse, modifier = Modifier.fillMaxSize().padding(top = 12.dp))
                 }
                 CompanionMode.PLAN -> PlansFlow(
                     store = app.userData.plans,
