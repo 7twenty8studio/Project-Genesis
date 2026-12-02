@@ -260,7 +260,7 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
                     inactiveBorderColor = colors.separator,
                 ),
                 icon = {},
-            ) { Text(title, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+            ) { com.genesis.app.FittedText(title, style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
