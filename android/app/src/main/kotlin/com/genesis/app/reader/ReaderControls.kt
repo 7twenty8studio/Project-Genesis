@@ -78,17 +78,35 @@ internal fun ReaderControls(
     val colors = LocalReaderColors.current
     val language = state.chapter?.translation?.language ?: "en"
     BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        // A large system font or display size leaves less room: the bookmark
-        // and panel go into More, the labels grow only up to 1.3× (as iOS's
-        // toolbar), and the chapter's name gives way before any button does.
-        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-        val overflow = maxWidth < 380.dp || fontScale > 1.15f
-        // Small screen with large text (owner's call): only the Bible picker
-        // stays beside More, which holds listening and reading settings too,
-        // so the chapter's name keeps its size.
-        val compact = fontScale > 1.15f || maxWidth < 340.dp
+        // Everything shows while it fits. When it doesn't (a small screen,
+        // a large font or display size), the bookmark and panel go into More
+        // first; if that still doesn't fit, only the Bible picker stays beside
+        // More, which then holds listening and reading settings too (owner's
+        // call, 2 Dec 2026), so the chapter's name keeps its size. Labels grow
+        // only up to 1.3× (as iOS's toolbar).
         val iconWidth = if (maxWidth < 360.dp) 32.dp else 38.dp
         val titleStyle = cappedStyle(MaterialTheme.typography.titleMedium)
+        val bibleStyle = cappedStyle(MaterialTheme.typography.labelLarge)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val fontScale = density.fontScale
+        val title = state.chapterId.description(language)
+        val bibleLabel = (state.chapter?.translation?.abbreviation ?: state.bible.id) +
+            (if (state.parallelBible != null && state.parallelBible != state.bible || state.showsOriginal) " | ORIG" else "")
+        val (overflow, compact) = remember(title, bibleLabel, titleStyle, bibleStyle, maxWidth, iconWidth, showsListen, listening != null, showsPanelToggle, density) {
+            fun textWidth(text: String, style: androidx.compose.ui.text.TextStyle) = with(density) {
+                measurer.measure(text, style.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false).size.width.toDp()
+            }
+            val button = iconWidth + 2.dp
+            val chapter = 8.dp + button * 2 + textWidth(title, titleStyle) + 8.dp
+            val bible = 8.dp + textWidth(bibleLabel, bibleStyle) + 16.dp
+            val listenButton = if (showsListen && listening != null) button else 0.dp
+            val panel = if (showsPanelToggle) button else 0.dp
+            val everything = chapter + 6.dp + bible + button /* bookmark */ + listenButton + button /* Aa */ + panel
+            val withMore = chapter + 6.dp + bible + listenButton + button /* Aa */ + button /* More */
+            val overflow = everything > maxWidth
+            overflow to (overflow && withMore > maxWidth)
+        }
         // The chapter's capsule takes whatever the buttons leave (no weighted
         // spacer to share it with), its name shrinking a little before it's cut.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
