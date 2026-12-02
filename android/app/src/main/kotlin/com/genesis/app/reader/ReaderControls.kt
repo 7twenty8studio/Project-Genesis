@@ -77,22 +77,29 @@ internal fun ReaderControls(
     val colors = LocalReaderColors.current
     val language = state.chapter?.translation?.language ?: "en"
     BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val overflow = maxWidth < 380.dp
+        // A large system font or display size leaves less room: the bookmark
+        // and panel go into More, the labels grow only up to 1.3× (as iOS's
+        // toolbar), and the chapter's name gives way before any button does.
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val overflow = maxWidth < 380.dp || fontScale > 1.15f
         val iconWidth = if (maxWidth < 360.dp) 32.dp else 38.dp
+        val titleStyle = cappedStyle(MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Capsule {
+            Capsule(Modifier.weight(1f, fill = false)) {
                 ControlButton(stringResource(R.string.previous_chapter), iconWidth, enabled = state.chapterId.previous != null, onClick = onPrevious) {
                     Text("‹", color = colors.text, fontSize = 24.sp)
                 }
                 val pick = stringResource(R.string.choose_book_and_chapter)
                 Text(
                     state.chapterId.description(language),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = titleStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .widthIn(max = if (overflow) 130.dp else 180.dp)
                         .clickable(role = Role.Button, onClick = onChapterPicker)
                         .semantics { contentDescription = pick }
@@ -119,7 +126,7 @@ internal fun ReaderControls(
                     ) { if (playingHere) PauseIcon(colors.text, 20.dp) else HeadphonesIcon(colors.text, 20.dp) }
                 }
                 ControlButton(stringResource(R.string.reading_settings), iconWidth, onClick = onSettings) {
-                    Text("Aa", color = colors.text, style = MaterialTheme.typography.titleMedium)
+                    Text("Aa", color = colors.text, style = titleStyle, maxLines = 1, softWrap = false)
                 }
                 if (showsPanelToggle && !overflow) {
                     ControlButton(stringResource(R.string.toggle_study_panel), iconWidth, onClick = onTogglePanel) { SidebarIcon(colors.text) }
@@ -132,10 +139,10 @@ internal fun ReaderControls(
 
 /** A rounded, nearly opaque capsule over the page (iOS's glass). */
 @Composable
-private fun Capsule(content: @Composable () -> Unit) {
+private fun Capsule(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val colors = LocalReaderColors.current
     Row(
-        Modifier
+        modifier
             .background(colors.surface.copy(alpha = 0.94f), RoundedCornerShape(50))
             .border(BorderStroke(0.5.dp, colors.separator), RoundedCornerShape(50))
             .padding(horizontal = 4.dp)
@@ -187,10 +194,11 @@ private fun BibleMenu(
         val chooseTranslation = stringResource(R.string.choose_translation)
         Text(
             (current?.abbreviation ?: state.bible.id) + (parallelName?.let { " | $it" } ?: ""),
-            style = MaterialTheme.typography.labelLarge,
+            style = cappedStyle(MaterialTheme.typography.labelLarge),
             fontWeight = FontWeight.SemiBold,
             color = colors.text,
             maxLines = 1,
+            softWrap = false,
             modifier = Modifier
                 .clickable(role = Role.Button) { open = true }
                 .semantics { contentDescription = chooseTranslation }
@@ -324,4 +332,12 @@ private fun SidebarIcon(color: Color) {
         val x = size.width * 0.62f
         drawLine(color, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), stroke)
     }
+}
+
+/** [style] grown with the system font only up to [maxScale], as iOS's toolbar text. */
+@Composable
+private fun cappedStyle(style: androidx.compose.ui.text.TextStyle, maxScale: Float = 1.3f): androidx.compose.ui.text.TextStyle {
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (fontScale <= maxScale || !style.fontSize.isSp) return style
+    return style.copy(fontSize = (style.fontSize.value * maxScale / fontScale).sp)
 }
