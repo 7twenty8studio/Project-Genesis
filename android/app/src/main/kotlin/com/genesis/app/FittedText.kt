@@ -45,3 +45,60 @@ fun FittedText(
         ),
     )
 }
+
+/**
+ * One text size for a row of labels that share the width evenly (the tab
+ * bar): the largest size, up to [style]'s grown by at most [maxScale] of the
+ * system font scale, at which every label fits in [itemWidth]. As iOS keeps
+ * its tab bar labels from growing with Dynamic Type, they all stay the same
+ * size and none is cut short.
+ */
+@Composable
+fun rememberSharedLabelStyle(
+    labels: List<String>,
+    itemWidth: androidx.compose.ui.unit.Dp,
+    style: TextStyle,
+    maxScale: Float = 1.3f,
+    minFontSize: TextUnit = 8.sp,
+): TextStyle {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    return androidx.compose.runtime.remember(labels, itemWidth, style, density) {
+        val base = (style.fontSize.takeIf { it.isSpecified } ?: 12.sp).value
+        // sp grows with the font scale; hold it to maxScale of the base.
+        var size = base * minOf(density.fontScale, maxScale) / density.fontScale
+        val available = with(density) { itemWidth.toPx() }
+        while (size > minFontSize.value) {
+            val sized = style.copy(fontSize = size.sp)
+            val widest = labels.maxOfOrNull { measurer.measure(it, sized, maxLines = 1, softWrap = false).size.width } ?: 0
+            if (widest <= available) break
+            size -= 0.5f
+        }
+        style.copy(fontSize = maxOf(size, minFontSize.value).sp)
+    }
+}
+
+/**
+ * Gives [content] one text style for a row of [labels] sharing [modifier]'s
+ * width evenly (a segmented control): every label the same size, the largest
+ * at which all fit on one line once [itemPadding] is taken from each share.
+ */
+@Composable
+fun SharedLabelRow(
+    labels: List<String>,
+    style: TextStyle,
+    itemPadding: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    maxScale: Float = Float.MAX_VALUE,
+    content: @Composable (TextStyle) -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val shared = rememberSharedLabelStyle(
+            labels,
+            itemWidth = maxWidth / maxOf(labels.size, 1) - itemPadding,
+            style = style,
+            maxScale = maxScale,
+        )
+        content(shared)
+    }
+}

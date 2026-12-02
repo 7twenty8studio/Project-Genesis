@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.genesis.app.home.HomeScreen
@@ -604,15 +605,31 @@ fun AppShell(
             androidx.compose.foundation.layout.Column {
             // What's playing, on every tab but the reader (which has its own bar), as iOS's tab-bar accessory.
             if (tab != AppTab.READ) com.genesis.app.audio.NowPlayingAccessory(showsAmbient = features.shows(OptionalFeature.AMBIENT_SOUNDS, flags))
+            // Every tab's label at one size that fits them all on one line,
+            // growing with the system font only up to 1.3×, as iOS's tab bar.
+            val labels = tabs.map { stringResource(it.title) }
+            val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            val labelStyle = com.genesis.app.rememberSharedLabelStyle(
+                labels,
+                itemWidth = (screenWidth - 8.dp * (tabs.size - 1)) / tabs.size - 4.dp,
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            )
             NavigationBar(containerColor = if (tab == AppTab.READ) colors.surface.copy(alpha = 0.94f) else colors.surface) {
                 for (item in tabs) {
                     NavigationBarItem(
                         selected = tab == item,
                         onClick = { tab = item },
                         icon = { TabIcon(item, if (tab == item) colors.accent else colors.secondaryText) },
-                        // One line whatever the font size: "Together" shrinks rather
-                        // than breaking, so every tab keeps its icon on one line.
-                        label = { com.genesis.app.FittedText(stringResource(item.title), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                        label = {
+                            Text(
+                                stringResource(item.title),
+                                style = labelStyle,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = colors.accent,
                             unselectedTextColor = colors.secondaryText,
