@@ -10,7 +10,8 @@ fun cloudSetting(xcconfigKey: String, propertyKey: String): String {
     val local = Properties().apply {
         rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
     }
-    local.getProperty(propertyKey)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    // A value pasted from the xcconfig keeps its $(SLASH) and quotes: undo both.
+    local.getProperty(propertyKey)?.trim()?.replace("\$(SLASH)", "/")?.trim('"')?.takeIf { it.isNotEmpty() }?.let { return it }
     val secrets = rootProject.file("../Config/Secrets.xcconfig").takeIf { it.exists() } ?: return ""
     val line = secrets.readLines().map { it.trim() }.firstOrNull { it.startsWith("$xcconfigKey ") || it.startsWith("$xcconfigKey=") }
         ?: return ""

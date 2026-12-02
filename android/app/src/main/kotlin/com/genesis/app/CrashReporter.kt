@@ -19,6 +19,12 @@ object CrashReporter {
             Log.i(TAG, "Sentry DSN not configured; crash reporting is off.")
             return
         }
+        // A mistyped DSN must never stop Versely from opening.
+        runCatching { init(context, dsn) }
+            .onFailure { Log.e(TAG, "Sentry couldn't start; crash reporting is off.", it) }
+    }
+
+    private fun init(context: Context, dsn: String) {
         SentryAndroid.init(context) { options ->
             options.dsn = dsn
             options.isSendDefaultPii = false
