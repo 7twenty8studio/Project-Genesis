@@ -607,13 +607,10 @@ fun AppShell(
             if (tab != AppTab.READ) com.genesis.app.audio.NowPlayingAccessory(showsAmbient = features.shows(OptionalFeature.AMBIENT_SOUNDS, flags))
             // Every tab's label at one size that fits them all on one line,
             // growing with the system font only up to 1.3×, as iOS's tab bar.
+            // Sized from the label's real width (tabs share the bar evenly).
             val labels = tabs.map { stringResource(it.title) }
             val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-            val labelStyle = com.genesis.app.rememberSharedLabelStyle(
-                labels,
-                itemWidth = (screenWidth - 8.dp * (tabs.size - 1)) / tabs.size - 4.dp,
-                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-            )
+            val labelBase = androidx.compose.material3.MaterialTheme.typography.labelMedium
             NavigationBar(containerColor = if (tab == AppTab.READ) colors.surface.copy(alpha = 0.94f) else colors.surface) {
                 for (item in tabs) {
                     NavigationBarItem(
@@ -621,14 +618,18 @@ fun AppShell(
                         onClick = { tab = item },
                         icon = { TabIcon(item, if (tab == item) colors.accent else colors.secondaryText) },
                         label = {
-                            Text(
-                                stringResource(item.title),
-                                style = labelStyle,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
+                            androidx.compose.foundation.layout.BoxWithConstraints {
+                                val width = if (constraints.hasBoundedWidth) maxWidth else (screenWidth - 16.dp * tabs.size) / tabs.size
+                                val labelStyle = com.genesis.app.rememberSharedLabelStyle(labels, itemWidth = width - 4.dp, style = labelBase)
+                                Text(
+                                    stringResource(item.title),
+                                    style = labelStyle,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                            }
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = colors.accent,

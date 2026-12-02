@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -138,21 +139,12 @@ fun HomeScreen(
             .widthIn(max = 720.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        // Greeting. The date shares its row with the buttons and the greeting
-        // gets the full width below, so a large font never squeezes it into a
-        // narrow column that breaks words.
-        Column(Modifier.padding(top = 24.dp)) {
+        // Greeting, as iOS's Home: the buttons on their own row at the top,
+        // then the date and the greeting at full width, so a large font
+        // wraps them between words instead of squeezing them beside the buttons.
+        Column(Modifier.padding(top = 8.dp)) {
             val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
-            val date = DateTimeFormatter.ofPattern(pattern).format(today)
-            val greetingText = greeting(Greeting.at(LocalTime.now().hour), greetingName)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.genesis.app.FittedText(
-                    date,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondaryText,
-                    minFontSize = 12.sp,
-                    modifier = Modifier.weight(1f),
-                )
+            Row(Modifier.fillMaxWidth().offset(x = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 val search = stringResource(R.string.search)
                 IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = search }) {
                     Magnifier(colors.accent, iconSize = 24.dp)
@@ -166,12 +158,14 @@ fun HomeScreen(
                     PersonCircle(colors.accent, signedIn, colors.background)
                 }
             }
-            Text(
-                greetingText,
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
-                color = colors.text,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                Text(DateTimeFormatter.ofPattern(pattern).format(today), style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
+                Text(
+                    greeting(Greeting.at(LocalTime.now().hour), greetingName),
+                    style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
+                    color = colors.text,
+                )
+            }
         }
 
         // December and January: "Your 2026 in Review".
