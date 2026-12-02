@@ -1218,7 +1218,7 @@
     "read_today_count": "%lld of %lld read today",
     "seasonal_touches": "Seasonal Touches",
     "gentle_motion": "Gentle Motion",
-    "seasonal_touches_footer": "Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and not shown when Reduce Motion is on.",
+    "seasonal_touches_footer": "Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and still when Reduce Motion is on.",
     "gentle_motion_footer": "Mist, swells or embers move gently in the picture, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.",
     "bibles": "Bibles",
     "bibles_free_offline": "Every Bible here is free, and works offline once it's on your device.",

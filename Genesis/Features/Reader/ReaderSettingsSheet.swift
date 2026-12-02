@@ -13,6 +13,36 @@ struct ReaderSettingsSheet: View {
     @State private var showsAmbient = false
     /// Leather Bound, locked: the Founder's pass (Support Versely).
     @State private var showsSupport = false
+    /// The iPhone's Reduce Motion: pages slide and the season or scene
+    /// holds still, so the sheet says why.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    /// What the seasons or scenes do, and why they're still right now
+    /// (Reduce Motion or Low Power Mode) when they are.
+    @ViewBuilder private var motionFooter: some View {
+        let theme = settings.preferences.theme
+        if theme.season != nil || theme.scene != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if theme.season != nil {
+                    Text("Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and still when Reduce Motion is on.")
+                } else if theme.scene == .leather {
+                    Text("Candlelight breathes over the page and light catches the gilt edges now and then, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
+                } else {
+                    Text("Mist, swells or embers move gently in the picture, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
+                }
+                if settings.preferences.seasonalEffects {
+                    if reduceMotion {
+                        Text("Reduce Motion is on in Settings › Accessibility › Motion, so the picture holds still.")
+                            .accessibilityIdentifier("settings.seasonalEffects.reduceMotion")
+                    } else if lowPower {
+                        Text("Low Power Mode is on, so the picture holds still until it's off.")
+                            .accessibilityIdentifier("settings.seasonalEffects.lowPower")
+                    }
+                }
+            }
+        }
+    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -43,13 +73,7 @@ struct ReaderSettingsSheet: View {
                                 .accessibilityIdentifier("settings.seasonalEffects")
                         }
                     } footer: {
-                        if settings.preferences.theme.season != nil {
-                            Text("Leaves, snow, blossom or summer sunlight drift gently across the page while you read. Paused in Low Power Mode and not shown when Reduce Motion is on.")
-                        } else if settings.preferences.theme.scene == .leather {
-                            Text("Candlelight breathes over the page and light catches the gilt edges now and then, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
-                        } else if settings.preferences.theme.scene != nil {
-                            Text("Mist, swells or embers move gently in the picture, never over the words. Paused in Low Power Mode and still when Reduce Motion is on.")
-                        }
+                        motionFooter
                     }
 
                     if features.isOn(.ambientSounds) {
@@ -118,6 +142,12 @@ struct ReaderSettingsSheet: View {
                                 ForEach(PageTurnStyle.allCases) { Text($0.title).tag($0) }
                             }
                             .pickerStyle(.segmented)
+                            if reduceMotion, settings.preferences.pageTurn == .curl {
+                                Text("Reduce Motion is on in Settings › Accessibility › Motion, so pages slide instead of curling.")
+                                    .font(.footnote)
+                                    .foregroundStyle(palette.secondaryText)
+                                    .accessibilityIdentifier("settings.pageTurn.reduceMotion")
+                            }
                             Toggle(isOn: $settings.preferences.twoPageSpread) {
                                 Text("Two-page spread")
                                 Text("On a wide screen held sideways, two pages side by side like an open book. One page while the side panel is open or the screen is upright.")
@@ -152,6 +182,9 @@ struct ReaderSettingsSheet: View {
             .navigationTitle("Reading")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { brightness = DeviceScreen.brightness }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
             .premiumSheet($premium)
             .sheet(isPresented: $showsSupport) {
                 NavigationStack { SupportVerselyView(isSheet: true) }
