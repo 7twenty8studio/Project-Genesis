@@ -138,29 +138,40 @@ fun HomeScreen(
             .widthIn(max = 720.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        // Greeting.
-        Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
-                Text(DateTimeFormatter.ofPattern(pattern).format(today), style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
-                Text(
-                    greeting(Greeting.at(LocalTime.now().hour), greetingName),
-                    style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
-                    color = colors.text,
+        // Greeting. The date shares its row with the buttons and the greeting
+        // gets the full width below, so a large font never squeezes it into a
+        // narrow column that breaks words.
+        Column(Modifier.padding(top = 24.dp)) {
+            val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd")
+            val date = DateTimeFormatter.ofPattern(pattern).format(today)
+            val greetingText = greeting(Greeting.at(LocalTime.now().hour), greetingName)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.genesis.app.FittedText(
+                    date,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondaryText,
+                    minFontSize = 12.sp,
+                    modifier = Modifier.weight(1f),
                 )
+                val search = stringResource(R.string.search)
+                IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = search }) {
+                    Magnifier(colors.accent, iconSize = 24.dp)
+                }
+                val settings = stringResource(R.string.settings)
+                IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
+                    Gear(colors.accent)
+                }
+                val account = stringResource(if (signedIn) R.string.account_signed_in_label else R.string.account_sign_in_label)
+                IconButton(onClick = onAccount, modifier = Modifier.semantics { contentDescription = account }) {
+                    PersonCircle(colors.accent, signedIn, colors.background)
+                }
             }
-            val search = stringResource(R.string.search)
-            IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = search }) {
-                Magnifier(colors.accent, iconSize = 24.dp)
-            }
-            val settings = stringResource(R.string.settings)
-            IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = settings }) {
-                Gear(colors.accent)
-            }
-            val account = stringResource(if (signedIn) R.string.account_signed_in_label else R.string.account_sign_in_label)
-            IconButton(onClick = onAccount, modifier = Modifier.semantics { contentDescription = account }) {
-                PersonCircle(colors.accent, signedIn, colors.background)
-            }
+            Text(
+                greetingText,
+                style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
+                color = colors.text,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         // December and January: "Your 2026 in Review".

@@ -292,20 +292,32 @@ internal fun CategoryChips(selection: PrayerCategory?, includeAll: Boolean, onSe
 @Composable
 internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = LocalReaderColors.current
+    // One size for every option, the largest at which all fit on one line,
+    // so a large font never breaks a word ("Timelin/e").
+    com.genesis.app.SharedLabelRow(
+        options,
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+        itemPadding = 14.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) { shared ->
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.surface).padding(3.dp)) {
         options.forEachIndexed { index, title ->
             Text(
                 title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = shared,
                 fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (index == selected) colors.text else colors.secondaryText,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                     .background(if (index == selected) colors.background else colors.surface)
                     .clickable { onSelect(index) }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
             )
         }
+    }
     }
 }
 

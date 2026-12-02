@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.genesis.app.FittedText
+import com.genesis.app.SharedLabelRow
 import com.genesis.app.R
 import com.genesis.app.reader.Magnifier
 import com.genesis.app.reader.ReaderUiState
@@ -90,7 +91,15 @@ fun LibraryScreen(
             if (shows(com.genesis.core.domain.features.OptionalFeature.STUDY_LIBRARY)) TextButton(onClick = onStudyLibrary) { Text(stringResource(R.string.study_library), color = colors.accent, maxLines = 1) }
             if (shows(com.genesis.core.domain.features.OptionalFeature.SERMONS)) TextButton(onClick = onSermons) { Text(stringResource(R.string.sermons), color = colors.accent, maxLines = 1) }
         }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        // Every shelf's name at one size, the largest at which all three fit.
+        val shelfTitles = LibraryShelf.entries.map { stringResource(it.title) }
+        SharedLabelRow(
+            shelfTitles,
+            style = MaterialTheme.typography.labelLarge,
+            itemPadding = 40.dp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        ) { shared ->
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             LibraryShelf.entries.forEachIndexed { index, item ->
                 SegmentedButton(
                     selected = shelf == item,
@@ -105,8 +114,9 @@ fun LibraryScreen(
                         inactiveBorderColor = colors.separator,
                     ),
                     icon = {},
-                ) { FittedText(stringResource(item.title)) }
+                ) { Text(shelfTitles[index], style = shared, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
             }
+        }
         }
         when (shelf) {
             LibraryShelf.HIGHLIGHTS -> {
