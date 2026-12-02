@@ -159,7 +159,12 @@ fun HomeScreen(
                 }
             }
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                Text(DateTimeFormatter.ofPattern(pattern).format(today), style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
+                // A number stays with its neighbouring word ("December 2", "2 de"), so a
+                // large font wraps after the weekday instead of leaving the day alone.
+                val date = DateTimeFormatter.ofPattern(pattern).format(today)
+                    .replace(Regex("\\s(\\d+)"), "\u00A0$1")
+                    .replace(Regex("(\\d+)\\s"), "$1\u00A0")
+                Text(date, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
                 Text(
                     greeting(Greeting.at(LocalTime.now().hour), greetingName),
                     style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
