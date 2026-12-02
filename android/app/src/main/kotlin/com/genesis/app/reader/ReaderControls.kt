@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -84,7 +85,9 @@ internal fun ReaderControls(
         val overflow = maxWidth < 380.dp || fontScale > 1.15f
         val iconWidth = if (maxWidth < 360.dp) 32.dp else 38.dp
         val titleStyle = cappedStyle(MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // The chapter's capsule takes whatever the buttons leave (no weighted
+        // spacer to share it with), its name shrinking a little before it's cut.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Capsule(Modifier.weight(1f, fill = false)) {
                 ControlButton(stringResource(R.string.previous_chapter), iconWidth, enabled = state.chapterId.previous != null, onClick = onPrevious) {
                     Text("‹", color = colors.text, fontSize = 24.sp)
@@ -98,6 +101,11 @@ internal fun ReaderControls(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = (12f / fontScale).sp,
+                        maxFontSize = titleStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .widthIn(max = if (overflow) 130.dp else 180.dp)
@@ -109,7 +117,7 @@ internal fun ReaderControls(
                     Text("›", color = colors.text, fontSize = 24.sp)
                 }
             }
-            Spacer(Modifier.weight(1f).widthIn(min = 6.dp))
+            Spacer(Modifier.width(6.dp))
             Capsule {
                 BibleMenu(state, showsOriginalItem, onChooseBible, onMoreBibles, onToggleOriginal, onReadInParallel)
                 if (!overflow) BookmarkButton(state.isChapterBookmarked, iconWidth, onBookmark)
