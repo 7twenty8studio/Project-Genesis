@@ -83,6 +83,10 @@ internal fun ReaderControls(
         // toolbar), and the chapter's name gives way before any button does.
         val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
         val overflow = maxWidth < 380.dp || fontScale > 1.15f
+        // Small screen with large text (owner's call): only the Bible picker
+        // stays beside More, which holds listening and reading settings too,
+        // so the chapter's name keeps its size.
+        val compact = fontScale > 1.15f || maxWidth < 340.dp
         val iconWidth = if (maxWidth < 360.dp) 32.dp else 38.dp
         val titleStyle = cappedStyle(MaterialTheme.typography.titleMedium)
         // The chapter's capsule takes whatever the buttons leave (no weighted
@@ -108,7 +112,7 @@ internal fun ReaderControls(
                     ),
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .widthIn(max = if (overflow) 130.dp else 180.dp)
+                        .widthIn(max = if (overflow && !compact) 130.dp else 200.dp)
                         .clickable(role = Role.Button, onClick = onChapterPicker)
                         .semantics { contentDescription = pick }
                         .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -121,25 +125,34 @@ internal fun ReaderControls(
             Capsule {
                 BibleMenu(state, showsOriginalItem, onChooseBible, onMoreBibles, onToggleOriginal, onReadInParallel)
                 if (!overflow) BookmarkButton(state.isChapterBookmarked, iconWidth, onBookmark)
-                if (showsListen && listening != null) {
-                    val current = listening.state
-                    val playingHere = current.isPlaying && current.chapter == state.chapterId && current.bible == state.bible
-                    ControlButton(
-                        stringResource(if (playingHere) R.string.pause_listening else R.string.listen_to_chapter),
-                        iconWidth,
-                        onClick = {
-                            if (current.isActive && current.chapter == state.chapterId && current.bible == state.bible) listening.controls.toggle()
-                            else listening.controls.play(state.bible, state.chapterId)
-                        },
-                    ) { if (playingHere) PauseIcon(colors.text, 20.dp) else HeadphonesIcon(colors.text, 20.dp) }
+                val current = listening?.state
+                val playingHere = current != null && current.isPlaying && current.chapter == state.chapterId && current.bible == state.bible
+                val toggleListening = {
+                    if (listening != null && current != null) {
+                        if (current.isActive && current.chapter == state.chapterId && current.bible == state.bible) listening.controls.toggle()
+                        else listening.controls.play(state.bible, state.chapterId)
+                    }
                 }
-                ControlButton(stringResource(R.string.reading_settings), iconWidth, onClick = onSettings) {
-                    Text("Aa", color = colors.text, style = titleStyle, maxLines = 1, softWrap = false)
+                if (!compact) {
+                    if (showsListen && listening != null) {
+                        ControlButton(
+                            stringResource(if (playingHere) R.string.pause_listening else R.string.listen_to_chapter),
+                            iconWidth,
+                            onClick = toggleListening,
+                        ) { if (playingHere) PauseIcon(colors.text, 20.dp) else HeadphonesIcon(colors.text, 20.dp) }
+                    }
+                    ControlButton(stringResource(R.string.reading_settings), iconWidth, onClick = onSettings) {
+                        Text("Aa", color = colors.text, style = titleStyle, maxLines = 1, softWrap = false)
+                    }
                 }
                 if (showsPanelToggle && !overflow) {
                     ControlButton(stringResource(R.string.toggle_study_panel), iconWidth, onClick = onTogglePanel) { SidebarIcon(colors.text) }
                 }
-                if (overflow) MoreMenu(state.isChapterBookmarked, showsPanelToggle, iconWidth, onBookmark, onTogglePanel)
+                if (overflow) MoreMenu(
+                    state.isChapterBookmarked, showsPanelToggle, iconWidth, onBookmark, onTogglePanel,
+                    listen = if (compact && showsListen && listening != null) (playingHere to toggleListening) else null,
+                    onSettings = if (compact) onSettings else null,
+                )
             }
         }
     }
@@ -296,7 +309,17 @@ private fun BibleMenu(
 }
 
 @Composable
-private fun MoreMenu(bookmarked: Boolean, showsPanelToggle: Boolean, width: Dp, onBookmark: () -> Unit, onTogglePanel: () -> Unit) {
+private fun MoreMenu(
+    bookmarked: Boolean,
+    showsPanelToggle: Boolean,
+    width: Dp,
+    onBookmark: () -> Unit,
+    onTogglePanel: () -> Unit,
+    /** Compact only: whether this chapter is playing, and play/pause. */
+    listen: Pair<Boolean, () -> Unit>? = null,
+    /** Compact only: reading settings (Aa). */
+    onSettings: (() -> Unit)? = null,
+) {
     val colors = LocalReaderColors.current
     var open by remember { mutableStateOf(false) }
     Box {
@@ -304,6 +327,20 @@ private fun MoreMenu(bookmarked: Boolean, showsPanelToggle: Boolean, width: Dp, 
             Text("⋯", color = colors.text, fontSize = 20.sp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (listen != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (listen.first) R.string.pause_listening else R.string.listen_to_chapter)) },
+                    leadingIcon = { if (listen.first) PauseIcon(colors.text, 18.dp) else HeadphonesIcon(colors.text, 18.dp) },
+                    onClick = { open = false; listen.second() },
+                )
+            }
+            if (onSettings != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reading_settings)) },
+                    leadingIcon = { Text("Aa", color = colors.text, style = MaterialTheme.typography.titleSmall) },
+                    onClick = { open = false; onSettings() },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(if (bookmarked) R.string.remove_bookmark else R.string.add_bookmark_menu)) },
                 onClick = { open = false; onBookmark() },
