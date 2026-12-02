@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -77,23 +78,59 @@ internal fun ReaderControls(
     val colors = LocalReaderColors.current
     val language = state.chapter?.translation?.language ?: "en"
     BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val overflow = maxWidth < 380.dp
+        // Everything shows while it fits. When it doesn't (a small screen,
+        // a large font or display size), the bookmark and panel go into More
+        // first; if that still doesn't fit, only the Bible picker stays beside
+        // More, which then holds listening and reading settings too (owner's
+        // call, 2 Dec 2026), so the chapter's name keeps its size. Labels grow
+        // only up to 1.3× (as iOS's toolbar).
         val iconWidth = if (maxWidth < 360.dp) 32.dp else 38.dp
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Capsule {
+        val titleStyle = cappedStyle(MaterialTheme.typography.titleMedium)
+        val bibleStyle = cappedStyle(MaterialTheme.typography.labelLarge)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val fontScale = density.fontScale
+        val title = state.chapterId.description(language)
+        val bibleLabel = (state.chapter?.translation?.abbreviation ?: state.bible.id) +
+            (if (state.parallelBible != null && state.parallelBible != state.bible || state.showsOriginal) " | ORIG" else "")
+        val (overflow, compact) = remember(title, bibleLabel, titleStyle, bibleStyle, maxWidth, iconWidth, showsListen, listening != null, showsPanelToggle, density) {
+            fun textWidth(text: String, style: androidx.compose.ui.text.TextStyle) = with(density) {
+                measurer.measure(text, style.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false).size.width.toDp()
+            }
+            val button = iconWidth + 2.dp
+            val chapter = 8.dp + button * 2 + textWidth(title, titleStyle) + 8.dp
+            val bible = 8.dp + textWidth(bibleLabel, bibleStyle) + 16.dp
+            val listenButton = if (showsListen && listening != null) button else 0.dp
+            val panel = if (showsPanelToggle) button else 0.dp
+            val everything = chapter + 6.dp + bible + button /* bookmark */ + listenButton + button /* Aa */ + panel
+            val withMore = chapter + 6.dp + bible + listenButton + button /* Aa */ + button /* More */
+            val overflow = everything > maxWidth
+            overflow to (overflow && withMore > maxWidth)
+        }
+        // The chapter's capsule takes whatever the buttons leave (no weighted
+        // spacer to share it with), its name shrinking a little before it's cut.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Capsule(Modifier.weight(1f, fill = false)) {
                 ControlButton(stringResource(R.string.previous_chapter), iconWidth, enabled = state.chapterId.previous != null, onClick = onPrevious) {
                     Text("‹", color = colors.text, fontSize = 24.sp)
                 }
                 val pick = stringResource(R.string.choose_book_and_chapter)
                 Text(
                     state.chapterId.description(language),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = titleStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = (12f / fontScale).sp,
+                        maxFontSize = titleStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
                     modifier = Modifier
-                        .widthIn(max = if (overflow) 130.dp else 180.dp)
+                        .weight(1f, fill = false)
+                        .widthIn(max = if (overflow && !compact) 130.dp else 200.dp)
                         .clickable(role = Role.Button, onClick = onChapterPicker)
                         .semantics { contentDescription = pick }
                         .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -102,29 +139,38 @@ internal fun ReaderControls(
                     Text("›", color = colors.text, fontSize = 24.sp)
                 }
             }
-            Spacer(Modifier.weight(1f).widthIn(min = 6.dp))
+            Spacer(Modifier.width(6.dp))
             Capsule {
                 BibleMenu(state, showsOriginalItem, onChooseBible, onMoreBibles, onToggleOriginal, onReadInParallel)
                 if (!overflow) BookmarkButton(state.isChapterBookmarked, iconWidth, onBookmark)
-                if (showsListen && listening != null) {
-                    val current = listening.state
-                    val playingHere = current.isPlaying && current.chapter == state.chapterId && current.bible == state.bible
-                    ControlButton(
-                        stringResource(if (playingHere) R.string.pause_listening else R.string.listen_to_chapter),
-                        iconWidth,
-                        onClick = {
-                            if (current.isActive && current.chapter == state.chapterId && current.bible == state.bible) listening.controls.toggle()
-                            else listening.controls.play(state.bible, state.chapterId)
-                        },
-                    ) { if (playingHere) PauseIcon(colors.text, 20.dp) else HeadphonesIcon(colors.text, 20.dp) }
+                val current = listening?.state
+                val playingHere = current != null && current.isPlaying && current.chapter == state.chapterId && current.bible == state.bible
+                val toggleListening = {
+                    if (listening != null && current != null) {
+                        if (current.isActive && current.chapter == state.chapterId && current.bible == state.bible) listening.controls.toggle()
+                        else listening.controls.play(state.bible, state.chapterId)
+                    }
                 }
-                ControlButton(stringResource(R.string.reading_settings), iconWidth, onClick = onSettings) {
-                    Text("Aa", color = colors.text, style = MaterialTheme.typography.titleMedium)
+                if (!compact) {
+                    if (showsListen && listening != null) {
+                        ControlButton(
+                            stringResource(if (playingHere) R.string.pause_listening else R.string.listen_to_chapter),
+                            iconWidth,
+                            onClick = toggleListening,
+                        ) { if (playingHere) PauseIcon(colors.text, 20.dp) else HeadphonesIcon(colors.text, 20.dp) }
+                    }
+                    ControlButton(stringResource(R.string.reading_settings), iconWidth, onClick = onSettings) {
+                        Text("Aa", color = colors.text, style = titleStyle, maxLines = 1, softWrap = false)
+                    }
                 }
                 if (showsPanelToggle && !overflow) {
                     ControlButton(stringResource(R.string.toggle_study_panel), iconWidth, onClick = onTogglePanel) { SidebarIcon(colors.text) }
                 }
-                if (overflow) MoreMenu(state.isChapterBookmarked, showsPanelToggle, iconWidth, onBookmark, onTogglePanel)
+                if (overflow) MoreMenu(
+                    state.isChapterBookmarked, showsPanelToggle, iconWidth, onBookmark, onTogglePanel,
+                    listen = if (compact && showsListen && listening != null) (playingHere to toggleListening) else null,
+                    onSettings = if (compact) onSettings else null,
+                )
             }
         }
     }
@@ -132,10 +178,10 @@ internal fun ReaderControls(
 
 /** A rounded, nearly opaque capsule over the page (iOS's glass). */
 @Composable
-private fun Capsule(content: @Composable () -> Unit) {
+private fun Capsule(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val colors = LocalReaderColors.current
     Row(
-        Modifier
+        modifier
             .background(colors.surface.copy(alpha = 0.94f), RoundedCornerShape(50))
             .border(BorderStroke(0.5.dp, colors.separator), RoundedCornerShape(50))
             .padding(horizontal = 4.dp)
@@ -187,10 +233,11 @@ private fun BibleMenu(
         val chooseTranslation = stringResource(R.string.choose_translation)
         Text(
             (current?.abbreviation ?: state.bible.id) + (parallelName?.let { " | $it" } ?: ""),
-            style = MaterialTheme.typography.labelLarge,
+            style = cappedStyle(MaterialTheme.typography.labelLarge),
             fontWeight = FontWeight.SemiBold,
             color = colors.text,
             maxLines = 1,
+            softWrap = false,
             modifier = Modifier
                 .clickable(role = Role.Button) { open = true }
                 .semantics { contentDescription = chooseTranslation }
@@ -280,7 +327,17 @@ private fun BibleMenu(
 }
 
 @Composable
-private fun MoreMenu(bookmarked: Boolean, showsPanelToggle: Boolean, width: Dp, onBookmark: () -> Unit, onTogglePanel: () -> Unit) {
+private fun MoreMenu(
+    bookmarked: Boolean,
+    showsPanelToggle: Boolean,
+    width: Dp,
+    onBookmark: () -> Unit,
+    onTogglePanel: () -> Unit,
+    /** Compact only: whether this chapter is playing, and play/pause. */
+    listen: Pair<Boolean, () -> Unit>? = null,
+    /** Compact only: reading settings (Aa). */
+    onSettings: (() -> Unit)? = null,
+) {
     val colors = LocalReaderColors.current
     var open by remember { mutableStateOf(false) }
     Box {
@@ -288,6 +345,20 @@ private fun MoreMenu(bookmarked: Boolean, showsPanelToggle: Boolean, width: Dp, 
             Text("⋯", color = colors.text, fontSize = 20.sp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (listen != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (listen.first) R.string.pause_listening else R.string.listen_to_chapter)) },
+                    leadingIcon = { if (listen.first) PauseIcon(colors.text, 18.dp) else HeadphonesIcon(colors.text, 18.dp) },
+                    onClick = { open = false; listen.second() },
+                )
+            }
+            if (onSettings != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reading_settings)) },
+                    leadingIcon = { Text("Aa", color = colors.text, style = MaterialTheme.typography.titleSmall) },
+                    onClick = { open = false; onSettings() },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(if (bookmarked) R.string.remove_bookmark else R.string.add_bookmark_menu)) },
                 onClick = { open = false; onBookmark() },
@@ -324,4 +395,12 @@ private fun SidebarIcon(color: Color) {
         val x = size.width * 0.62f
         drawLine(color, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), stroke)
     }
+}
+
+/** [style] grown with the system font only up to [maxScale], as iOS's toolbar text. */
+@Composable
+private fun cappedStyle(style: androidx.compose.ui.text.TextStyle, maxScale: Float = 1.3f): androidx.compose.ui.text.TextStyle {
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (fontScale <= maxScale || !style.fontSize.isSp) return style
+    return style.copy(fontSize = (style.fontSize.value * maxScale / fontScale).sp)
 }

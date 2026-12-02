@@ -59,14 +59,22 @@ fun ListeningBar(
     var speedMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+        // With a large font (or a narrow screen) the title gets its own line
+        // above the buttons instead of being squeezed to nothing beside them.
+        val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f ||
+            androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+        val titleBlock: @Composable (Modifier) -> Unit = { blockModifier ->
+            Column(blockModifier.semantics(mergeDescendants = true) {}) {
                 Text(state.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val detail = state.error?.let { stringResource(it) }
                     ?: state.sleepTimer?.let { sleepLabel(it) }
                     ?: stringResource(R.string.device_voice_source, state.abbreviation)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = if (state.error != null) colors.accent else colors.secondaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+        }
+        if (stacked) titleBlock(Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (stacked) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) else titleBlock(Modifier.weight(1f))
             val previous = stringResource(R.string.previous_chapter)
             IconButton(onClick = listening::previousChapter, modifier = Modifier.size(42.dp).semantics { contentDescription = previous }) { SkipIcon(colors.text, forward = false) }
             val toggle = stringResource(if (state.isPlaying) R.string.pause else R.string.play)

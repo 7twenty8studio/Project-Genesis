@@ -68,13 +68,16 @@ fun rememberSharedLabelStyle(
         // sp grows with the font scale; hold it to maxScale of the base.
         var size = base * minOf(density.fontScale, maxScale) / density.fontScale
         val available = with(density) { itemWidth.toPx() }
-        while (size > minFontSize.value) {
+        // The floor is a size on screen: sp grows with the font scale, so a
+        // floor of 8sp at 2× would itself be too big to fit anything.
+        val floor = minFontSize.value / density.fontScale
+        while (size > floor) {
             val sized = style.copy(fontSize = size.sp)
             val widest = labels.maxOfOrNull { measurer.measure(it, sized, maxLines = 1, softWrap = false).size.width } ?: 0
             if (widest <= available) break
             size -= 0.5f
         }
-        style.copy(fontSize = maxOf(size, minFontSize.value).sp)
+        style.copy(fontSize = maxOf(size, floor).sp)
     }
 }
 
