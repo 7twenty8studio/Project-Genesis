@@ -147,7 +147,7 @@ private fun FilterRow(filter: FeedbackTicketFilter, tickets: List<FeedbackTicket
                 ),
                 icon = {},
             ) {
-                Text(stringResource(if (item == FeedbackTicketFilter.OPEN) R.string.feedback_filter_open else R.string.feedback_filter_resolved, count))
+                com.genesis.app.FittedText(stringResource(if (item == FeedbackTicketFilter.OPEN) R.string.feedback_filter_open else R.string.feedback_filter_resolved, count))
             }
         }
     }

@@ -2,6 +2,7 @@ package com.genesis.app.library
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.genesis.app.FittedText
 import com.genesis.app.R
 import com.genesis.app.reader.Magnifier
 import com.genesis.app.reader.ReaderUiState
@@ -46,7 +49,7 @@ enum class LibraryShelf { HIGHLIGHTS, NOTES, BOOKMARKS }
  * first), notes and bookmarks. Verses are shown verbatim from the Bible being
  * read; a tap opens the reader there.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     state: ReaderUiState,
@@ -65,21 +68,27 @@ fun LibraryScreen(
     val colors = LocalReaderColors.current
     val language = state.chapter?.translation?.language ?: "en"
     Column(modifier.statusBarsPadding()) {
+        // The title keeps its own line with Search beside it (as iOS's large
+        // title), and the shortcuts sit under it, wrapping onto more lines
+        // with a large font rather than squeezing the title.
         Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            FittedText(
                 stringResource(R.string.tab_library),
                 style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
                 color = colors.text,
+                minFontSize = 18.sp,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            TextButton(onClick = onBibles) { Text(stringResource(R.string.bibles), color = colors.accent) }
-            val shows = com.genesis.app.features.rememberFeatureShows()
-            if (shows(com.genesis.core.domain.features.OptionalFeature.STUDY_LIBRARY)) TextButton(onClick = onStudyLibrary) { Text(stringResource(R.string.study_library), color = colors.accent) }
-            if (shows(com.genesis.core.domain.features.OptionalFeature.SERMONS)) TextButton(onClick = onSermons) { Text(stringResource(R.string.sermons), color = colors.accent) }
             val search = stringResource(R.string.search)
             IconButton(onClick = onSearch, modifier = Modifier.semantics { contentDescription = search }) {
                 Magnifier(colors.accent, iconSize = 24.dp)
             }
+        }
+        val shows = com.genesis.app.features.rememberFeatureShows()
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            TextButton(onClick = onBibles) { Text(stringResource(R.string.bibles), color = colors.accent, maxLines = 1) }
+            if (shows(com.genesis.core.domain.features.OptionalFeature.STUDY_LIBRARY)) TextButton(onClick = onStudyLibrary) { Text(stringResource(R.string.study_library), color = colors.accent, maxLines = 1) }
+            if (shows(com.genesis.core.domain.features.OptionalFeature.SERMONS)) TextButton(onClick = onSermons) { Text(stringResource(R.string.sermons), color = colors.accent, maxLines = 1) }
         }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             LibraryShelf.entries.forEachIndexed { index, item ->
@@ -96,7 +105,7 @@ fun LibraryScreen(
                         inactiveBorderColor = colors.separator,
                     ),
                     icon = {},
-                ) { Text(stringResource(item.title)) }
+                ) { FittedText(stringResource(item.title)) }
             }
         }
         when (shelf) {

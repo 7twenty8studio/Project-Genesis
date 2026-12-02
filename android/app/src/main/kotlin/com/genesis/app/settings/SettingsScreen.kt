@@ -296,7 +296,7 @@ private fun ListeningSettingsSheet(onDismiss: () -> Unit) {
                         selected = preferences.speed == speed,
                         onClick = { listening.setSpeed(speed) },
                         shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, speeds.size),
-                    ) { Text(com.genesis.core.domain.audio.Narration.speedLabel(speed)) }
+                    ) { com.genesis.app.FittedText(com.genesis.core.domain.audio.Narration.speedLabel(speed)) }
                 }
             }
             Spacer(Modifier.size(20.dp))

@@ -610,7 +610,9 @@ fun AppShell(
                         selected = tab == item,
                         onClick = { tab = item },
                         icon = { TabIcon(item, if (tab == item) colors.accent else colors.secondaryText) },
-                        label = { Text(stringResource(item.title)) },
+                        // One line whatever the font size: "Together" shrinks rather
+                        // than breaking, so every tab keeps its icon on one line.
+                        label = { com.genesis.app.FittedText(stringResource(item.title), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = colors.accent,
                             unselectedTextColor = colors.secondaryText,

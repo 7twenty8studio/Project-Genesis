@@ -181,7 +181,7 @@ private fun SignedOut(account: AccountService, state: AccountUiState, onApple: (
                     inactiveBorderColor = colors.separator,
                 ),
                 icon = {},
-            ) { Text(stringResource(if (mode) R.string.create_account else R.string.sign_in)) }
+            ) { com.genesis.app.FittedText(stringResource(if (mode) R.string.create_account else R.string.sign_in)) }
         }
     }
     val fieldColors = OutlinedTextFieldDefaults.colors(

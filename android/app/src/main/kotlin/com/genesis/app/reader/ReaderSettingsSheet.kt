@@ -394,7 +394,7 @@ private fun <T> Segmented(choices: List<T>, selected: T, label: @Composable (T) 
                 selected = choice == selected,
                 onClick = { onPick(choice) },
                 shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-            ) { Text(label(choice)) }
+            ) { com.genesis.app.FittedText(label(choice)) }
         }
     }
 }

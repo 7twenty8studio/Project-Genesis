@@ -117,7 +117,7 @@ internal fun BookPicker(language: String, current: ChapterId, onPick: (ChapterId
                                 onClick = { testament = choice },
                                 shape = SegmentedButtonDefaults.itemShape(index, Testament.entries.size),
                                 colors = SegmentedButtonDefaults.colors(activeContainerColor = colors.surface, activeContentColor = colors.text, inactiveContainerColor = colors.background, inactiveContentColor = colors.text),
-                            ) { Text(stringResource(if (choice == Testament.OLD) R.string.old_testament else R.string.new_testament)) }
+                            ) { com.genesis.app.FittedText(stringResource(if (choice == Testament.OLD) R.string.old_testament else R.string.new_testament)) }
                         }
                     }
                 } else Spacer(Modifier.size(10.dp))
